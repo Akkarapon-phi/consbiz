@@ -5,7 +5,7 @@
 // base       path ของแอป เช่น "/conserp", "/conserp/office" (router: <base>/<หมวด>/<หน้า>/<params...>)
 // storage    prefix ของค่าที่จำในเครื่อง เช่น "consbiz.site" (ห้ามเปลี่ยนของแอปเดิม ไม่งั้นค่าที่ผู้ใช้จำไว้หาย)
 // title      ชื่อแอป (โลโก้ใน Dock)
-// sections   หมวดงาน {key: {label, title, icon, home, theme, colors, tabs, badge, lazy}}
+// sections   หมวดงาน {key: {label, title, icon, home, tabs, badge, lazy}}
 // routes     หน้า → {section, params} ชื่อหน้าห้ามซ้ำข้ามหมวด เพราะ go("<หน้า>") หาหมวดจากชื่อหน้า
 // views      หน้า → component
 // parent_tab หน้าย่อย → เมนูที่ไฮไลต์ในแถบข้าง

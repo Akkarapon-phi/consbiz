@@ -3,13 +3,73 @@
 		class="ss-app"
 		:class="{ 'has-nav': show_nav, 'has-side': has_shell }"
 		:data-section="state.section"
-		:data-look="NEW_LOOK.has(state.section) ? 'new' : null"
 	>
+		<a class="ss-skip-link" href="#ss-main" @click.prevent="focus_main">ข้ามไปที่เนื้อหา</a>
 		<!-- แถบล่าง/ปุ่มลอยของแต่ละหน้า (Teleport มาที่นี่: ไม่ให้ transform ตอนเปลี่ยนหน้าดึงตำแหน่ง fixed) -->
 		<div id="ss-layer"></div>
-		<!-- แถบบน (TopBar.vue ของหน้า Teleport มาที่นี่): แถวบนสุดของโครง เต็มความกว้าง Dock และเนื้อหาอยู่ใต้แถวนี้ -->
+		<!-- แถบบน (TopBar.vue ของหน้า Teleport มาที่นี่): แถวบนสุดของโครง เต็มความกว้าง Sidebar และเนื้อหาอยู่ใต้แถวนี้ -->
 		<div id="ss-header"></div>
-		<main class="ss-stage">
+		<!-- เมนูหลักบนแท็บเล็ตและเดสก์ท็อป -->
+		<aside v-if="has_shell" class="ss-rail" aria-label="เมนูหลัก">
+			<button
+				type="button"
+				class="ss-rail-row ss-rail-logo"
+				:class="{ 'is-active': desktop }"
+				title="หน้าแรก"
+				:aria-current="desktop ? 'page' : undefined"
+				aria-label="หน้าแรก"
+				@click="switch_section('desktop')"
+			>
+				<span class="ss-rail-icon"><Icon name="grid-circles" :size="20" /></span>
+				<span class="ss-rail-text ss-rail-brand">ConsERP</span>
+			</button>
+			<nav id="ss-module-nav" class="ss-rail-list" aria-label="หมวดงาน">
+				<template v-for="m in rail_modules" :key="m.key">
+					<component
+						:is="m.local ? 'button' : 'a'"
+						:type="m.local ? 'button' : undefined"
+						:href="m.local ? undefined : m.url"
+						class="ss-rail-row ss-rail-mod"
+						:class="{
+							'is-open': is_open(m),
+							'is-active': is_open(m) && active_view === section.home,
+						}"
+						:aria-current="is_open(m) ? 'true' : undefined"
+						:title="module_label(m)"
+						:aria-label="module_label(m)"
+						@click="m.local && switch_section(m.section)"
+					>
+						<span class="ss-rail-icon">
+							<Icon :name="m.icon" :size="18" :stroke="2.1" />
+							<span v-if="module_badge(m, state)" class="ss-rail-badge" aria-hidden="true"></span>
+						</span>
+						<span class="ss-rail-text">{{ m.label }}</span>
+					</component>
+				</template>
+			</nav>
+			<div class="ss-rail-foot">
+				<button
+					type="button"
+					class="ss-rail-row ss-rail-toggle"
+					:title="pin_label"
+					:aria-label="pin_label"
+					:aria-expanded="side === 'expanded'"
+					aria-controls="ss-module-nav"
+					@click="toggle_side"
+				>
+					<span class="ss-rail-icon">
+						<Icon
+							:name="side === 'expanded' ? 'chevrons-left' : 'chevron-right'"
+							:size="18"
+							:stroke="2.1"
+						/>
+					</span>
+					<span class="ss-rail-text">{{ pin_label }}</span>
+				</button>
+			</div>
+		</aside>
+
+		<main id="ss-main" class="ss-stage" tabindex="-1" ref="main">
 			<Transition :name="`ss-${state.direction}`">
 				<component
 					:is="view"
@@ -20,96 +80,6 @@
 				/>
 			</Transition>
 		</main>
-
-		<!-- แท็บเล็ต/จอใหญ่: Dock แถบเดียว (กว้างเท่า Dock ของ Frappe) หมวดของกลุ่มแอปนี้
-		     เมนูของหมวดอยู่บนแถบบนของหน้า (SectionTabs.vue) พับ = ไอคอน, ปักหมุด = ไอคอน + ชื่อ -->
-		<Transition name="ss-rail">
-			<aside v-if="has_shell" class="ss-rail" aria-label="เมนูหลัก">
-				<button
-					type="button"
-					class="ss-rail-row ss-rail-logo"
-					:class="{ 'is-active': desktop }"
-					title="หน้าแรก"
-					@click="switch_section('desktop')"
-				>
-					<span v-if="NEW_LOOK.has(state.section)" class="ss-rail-icon ss-rail-home-icon"
-						><Icon name="grid-circles" :size="20"
-					/></span>
-					<img v-else class="ss-rail-logo-img" :src="LOGO" alt="" />
-					<span class="ss-rail-text ss-rail-brand">ConsERP</span>
-				</button>
-				<nav class="ss-rail-list">
-					<template v-for="m in rail_modules" :key="m.key">
-						<component
-							:is="m.local ? 'button' : 'a'"
-							:type="m.local ? 'button' : undefined"
-							:href="m.local ? undefined : m.url"
-							class="ss-rail-row ss-rail-mod"
-							:class="{
-								'is-open': is_open(m),
-								'is-active': is_open(m) && active_view === section.home,
-							}"
-							:style="{ '--sw': m.colors[0], '--sw2': m.colors[1] }"
-							:title="m.title"
-							@click="m.local && switch_section(m.section)"
-						>
-							<span class="ss-rail-icon">
-								<Icon :name="m.icon" :size="18" :stroke="2.1" />
-								<span v-if="module_badge(m, state)" class="ss-rail-badge" :title="`งานรอ ${module_badge(m, state)} รายการ`">{{
-									module_badge(m, state)
-								}}</span>
-							</span>
-							<span class="ss-rail-text">{{ m.label }}</span>
-						</component>
-					</template>
-				</nav>
-				<!-- ท้าย Dock: บริษัท (ออฟฟิศ) + ผู้ใช้ (เมนู: ระบบเต็ม / ออกจากระบบ) แบบ Dock ของ Frappe -->
-				<div class="ss-rail-foot">
-					<!-- ปุ่มพับ/กาง Dock: แถวบนสุดของโซนท้าย Dock -->
-					<button
-						type="button"
-						class="ss-rail-row ss-rail-toggle"
-						:title="pin_label"
-						:aria-pressed="side === 'expanded' || peek"
-						@click="toggle_side"
-					>
-						<span class="ss-rail-icon">
-							<Icon
-								:name="side === 'expanded' || peek ? 'chevrons-left' : 'chevron-right'"
-								:size="18"
-								:stroke="2.1"
-							/>
-						</span>
-						<span class="ss-rail-text">{{ pin_label }}</span>
-					</button>
-					<button
-						v-if="!boot.guest"
-						ref="user_button"
-						type="button"
-						class="ss-rail-row ss-rail-ctx ss-rail-user"
-						:class="{ 'is-open': dock_menu === 'user' }"
-						:title="boot.full_name"
-						aria-haspopup="menu"
-						:aria-expanded="dock_menu === 'user'"
-						@click="toggle_dock_menu('user')"
-					>
-						<span
-							class="ss-avatar ss-user-avatar"
-							:class="`tone-${tone(boot.user || '')}`"
-						>
-							<img v-if="boot.user_image" :src="boot.user_image" alt="" />
-							<template v-else>{{
-								initials(boot.full_name || boot.user || "")
-							}}</template>
-						</span>
-						<span class="ss-rail-text ss-rail-ctx-text">
-							<span>{{ boot.full_name }}</span>
-							<small>{{ boot.user }}</small>
-						</span>
-					</button>
-				</div>
-			</aside>
-		</Transition>
 
 		<AppTooltip />
 		<GlobalSearch v-if="!boot.guest" :open="search_open" @close="search_open = false" />
@@ -122,11 +92,11 @@
 		/>
 
 		<DockMenu
-			:open="dock_menu === 'user'"
-			:anchor="header_user_anchor || user_button"
-			:placement="header_user_anchor ? 'below' : 'side'"
+			:open="user_menu"
+			:anchor="header_user_anchor"
+			placement="below"
 			:groups="user_groups"
-			@close="dock_menu = ''"
+			@close="user_menu = false"
 		/>
 
 		<!-- มือถือ: แถบเมนูล่างของหมวด (เฉพาะหน้าหลักของแต่ละเมนู) -->
@@ -137,16 +107,16 @@
 				:style="{ '--count': nav_tabs.length }"
 				aria-label="เมนูของหมวด"
 			>
-				<span class="ss-nav-pill" :style="{ '--tab': tab_index }"></span>
 				<button
-					v-for="(tab, i) in nav_tabs"
+					v-for="tab in nav_tabs"
 					:key="`${state.section}:${tab.view}`"
 					type="button"
 					class="ss-nav-item"
 					:class="{ 'is-active': tab.view === MORE ? more_active : tab.view === active_view }"
 					:title="tab.label"
 					:aria-haspopup="tab.view === MORE || tab.menu ? 'dialog' : undefined"
-					:style="{ '--i': i }"
+					:aria-current="tab.view === active_view ? 'page' : undefined"
+					:aria-expanded="tab.view === MORE ? more_open : tab.menu ? group_sheet?.group === tab.group : undefined"
 					@click="tap_nav(tab)"
 				>
 					<span class="ss-nav-icon">
@@ -208,6 +178,9 @@
 				<input
 					v-model="project_txt"
 					type="search"
+					name="project-search"
+					autocomplete="off"
+					aria-label="ค้นหาชื่อหรือรหัสโครงการ"
 					placeholder="ค้นหาชื่อหรือรหัสโครงการ"
 				/>
 			</div>
@@ -233,12 +206,11 @@
 					<Icon v-if="!state.project" name="check" :size="18" />
 				</button>
 				<button
-					v-for="(p, i) in filtered_projects"
+					v-for="p in filtered_projects"
 					:key="p.name"
 					type="button"
 					class="ss-option ss-option--project"
 					:class="{ 'is-active': p.name === state.project?.name }"
-					:style="{ '--i': i }"
 					@click="choose_project(p)"
 				>
 					<span class="ss-avatar" :class="`tone-${tone(p.name)}`">{{
@@ -287,7 +259,7 @@
 					@click="choose_company(c.name)"
 				>
 					<span class="ss-avatar" :class="{ 'has-logo': c.company_logo }">
-						<img v-if="c.company_logo" :src="c.company_logo" alt="" />
+						<img v-if="c.company_logo" :src="c.company_logo" alt="" width="24" height="24" />
 						<template v-else>{{ initials(c.name) }}</template>
 					</span>
 					<span class="ss-option-main">
@@ -352,7 +324,7 @@ import { module_pages, personal_pages } from "./settings_pages.js";
 import SectionLauncher from "./components/SectionLauncher.vue";
 import Desktop from "./components/Desktop.vue";
 import { app, app_of, is_desktop, is_filter_section, is_tab } from "./app.js";
-import { group_of, is_company_section, module_badge, module_list, MODULE_META, NEW_LOOK } from "./modules.js";
+import { group_of, is_company_section, module_badge, module_list, MODULE_META } from "./modules.js";
 import {
 	boot,
 	call,
@@ -376,7 +348,12 @@ import {
 init_app();
 const SECTIONS = app.sections;
 const VIEWS = { ...app.views, desktop: Desktop };
-const LOGO = "/assets/consbiz/site_app/logo-96.png";
+const main = ref(null);
+
+function focus_main() {
+	main.value?.focus({ preventScroll: true });
+	main.value?.scrollIntoView({ block: "start" });
+}
 
 const section = computed(() => SECTIONS[state.section]);
 const view = computed(() => VIEWS[state.route.view] || VIEWS[section.value.home]);
@@ -466,7 +443,7 @@ const group_sheet = ref(null);
 function tap_nav(tab) {
 	if (tab.view === MORE) more_open.value = true;
 	else if (tab.menu)
-		group_sheet.value = { label: group_label(tab.group), tabs: group_members(tab.group) };
+		group_sheet.value = { group: tab.group, label: group_label(tab.group), tabs: group_members(tab.group) };
 	else open_tab(tab.view);
 }
 function close_nav_menu() {
@@ -540,14 +517,6 @@ watch(
 		if (group) last_in_group.value[`${state.section}:${group}`] = view;
 	}
 );
-// ตำแหน่งแถบไฮไลต์ของแถบล่าง (มือถือไม่มีเมนู wide_only)
-const tab_index = computed(() =>
-	Math.max(
-		0,
-		more_active.value ? NAV_MAX - 1 : nav_tabs.value.findIndex((t) => t.view === active_view.value)
-	)
-);
-
 function open_tab(name) {
 	if (name === state.route.view) {
 		window.scrollTo({ top: 0, behavior: "smooth" });
@@ -671,73 +640,42 @@ provide("choose_project", (project) => choose_project(project));
 
 const launcher = ref(false);
 
-// Dock แท็บเล็ต/จอใหญ่ (ความกว้างใน --ss-side ดู style.css)
-// - พับ (ค่าเริ่มต้น): ไอคอนอย่างเดียว (ชี้แล้วไม่กางเอง ชื่อเมนูดูจาก tooltip)
-//   จอสัมผัส = กดปุ่มพับ/กางในโซนท้าย Dock แล้วกางทับเนื้อหา (html[data-peek]) เลือกเมนู/แตะนอกแถบแล้วพับ
-// - ปักหมุด (expanded): กางค้างและดันเนื้อหา (ปุ่มพับ/กาง) จำในเครื่อง
-// ทุกแอปใน ConsERP ใช้ค่าเดียวกัน (สลับหมวดข้าม bundle แล้ว Dock ไม่เปลี่ยนสถานะ)
+// เก็บสถานะแถบข้างข้ามแอป ทั้งจอสัมผัสและจอเมาส์
 const SIDE_KEY = "consbiz.conserp.sidebar";
-const can_hover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 function saved_side() {
 	try {
-		return localStorage.getItem(SIDE_KEY);
+		const value = localStorage.getItem(SIDE_KEY);
+		if (value === "expanded" || value === "collapsed") return value;
 	} catch {
-		return null;
+		// Keep the default when storage is unavailable.
 	}
+	return app.side_default;
 }
-const side = ref(
-	["expanded", "collapsed"].includes(saved_side()) ? saved_side() : app.side_default
-);
-const peek = ref(false);
+const side = ref(saved_side());
 document.documentElement.dataset.side = side.value;
-
-watch(peek, (value) => {
-	if (value) document.documentElement.dataset.peek = "1";
-	else delete document.documentElement.dataset.peek;
-});
-const pin_label = computed(() => {
-	if (side.value === "expanded") return "พับแถบเมนู";
-	return can_hover ? "กางแถบเมนู" : peek.value ? "ซ่อนชื่อเมนู" : "แสดงชื่อเมนู";
-});
-
+const pin_label = computed(() => side.value === "expanded" ? "พับแถบเมนู" : "กางแถบเมนู");
 function toggle_side() {
-	// จอสัมผัสตอนพับ: กาง/ซ่อนชั่วคราว (ไม่ปักหมุด เพื่อไม่บังเนื้อหาถาวรบนจอแท็บเล็ต)
-	if (!can_hover && side.value === "collapsed") {
-		peek.value = !peek.value;
-		return;
-	}
 	side.value = side.value === "expanded" ? "collapsed" : "expanded";
-	peek.value = false;
 	document.documentElement.dataset.side = side.value;
 	try {
 		localStorage.setItem(SIDE_KEY, side.value);
 	} catch {
-		// private mode
+		// The sidebar still works for this session.
 	}
 }
 
-// เปลี่ยนหน้า / แตะนอกแถบ: พับกลับ
-watch(
-	() => state.route,
-	() => (peek.value = false)
-);
-function close_peek(event) {
-	if (peek.value && !event.target.closest?.(".ss-rail, .ss-menu")) peek.value = false;
+function module_label(module) {
+	const count = module_badge(module, state);
+	return count ? `${module.title} (งานรอ ${count} รายการ)` : module.title;
 }
 
-// ---------------------------------------------------------------- เมนูท้าย Dock (ผู้ใช้)
-
-const dock_menu = ref("");
-const user_button = ref(null);
+const user_menu = ref(false);
 const header_user_anchor = ref(null);
-function toggle_dock_menu(name) {
-	if (name === "user") header_user_anchor.value = null;
-	dock_menu.value = dock_menu.value === name ? "" : name;
-}
 function toggle_header_user_menu(anchor) {
 	header_user_anchor.value = anchor;
-	dock_menu.value = dock_menu.value === "user" ? "" : "user";
+	user_menu.value = !user_menu.value;
 }
+
 // หน้าต่างตั้งค่าเดียว 2 ชุดหัวข้อ: ส่วนตัว (avatar) / ของหมวด (⋯ ในหัวรายการ)
 const settings = ref({ open: false, pages: [], title: "ตั้งค่า", initial: null });
 const PERSONAL = personal_pages();
@@ -781,8 +719,6 @@ async function logout() {
 	}
 	window.location.href = "/login";
 }
-document.addEventListener("pointerdown", close_peek);
-onBeforeUnmount(() => document.removeEventListener("pointerdown", close_peek));
 provide("open_launcher", () => (launcher.value = true));
 // ค้นหาทั้งระบบ: ปุ่มบนแถบบน + Ctrl/⌘ + G (ทับ "ค้นหาถัดไป" ของเบราว์เซอร์) ผู้เปิดจากลิงก์ไม่ login ไม่มี
 const search_open = ref(false);
@@ -797,7 +733,7 @@ if (!boot.guest) {
 	window.addEventListener("keydown", on_search_key);
 	onBeforeUnmount(() => window.removeEventListener("keydown", on_search_key));
 }
-provide("open_user_menu", toggle_header_user_menu);
+provide("user_menu", { open: user_menu, toggle: toggle_header_user_menu });
 // เมนูของหมวดบนแถบบน (SectionTabs.vue ใน TopBar จอ ≥768)
 provide("section_nav", { tabs, active_view, open_tab, group_members, group_label });
 // heads = จำนวน ListHead ที่แสดงอยู่ (หน้าที่ไม่มีหัวรายการ เช่น มือถือของหน้าเวลาทำงาน TopBar แสดงปุ่มตั้งค่าแทน)

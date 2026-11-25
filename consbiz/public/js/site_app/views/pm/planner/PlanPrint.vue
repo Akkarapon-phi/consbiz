@@ -384,9 +384,64 @@ function reset_columns() {
 	slide_columns(() => (options.columns = default_columns()));
 }
 
+// สีของแบบ "ตามหน้าจอ" = สีกลางของแอป (--ss-*, กรอบสถานะ = .tone-*) ของธีมสว่างเสมอ (กระดาษขาว) แม้เปิดโหมดมืด
+// อ่านผ่าน element ทดสอบ ให้ var()/color-mix() เป็นสีจริง แล้วแปลงเป็น hex ทึบบนพื้นขาว (HTML ส่งไปสร้าง PDF ที่ server)
+const PALETTE_VARS = { brand: "--ss-brand", brand2: "--ss-brand-2", success: "--ss-success", danger: "--ss-danger", warning: "--ss-warning" };
+const PILL_TONES = ["green", "blue", "teal", "amber", "rose", "gray"];
+// รับ rgb()/rgba() และ color(srgb r g b / a) (ผลของ color-mix) สีแบบอื่น = null ใช้ค่าเดิมของงานพิมพ์
+function to_hex(css) {
+	const srgb = css.startsWith("color(srgb");
+	if (!srgb && !css.startsWith("rgb")) return null;
+	const nums = (css.match(/[\d.]+/g) || []).map(Number);
+	const [r, g, b] = nums.slice(0, 3).map((v) => (srgb ? v * 255 : v));
+	const a = nums[3] ?? 1;
+	if (b === undefined || !a) return null;
+	return `#${[r, g, b].map((v) => Math.round(v * a + 255 * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+}
+function screen_palette() {
+	const root = document.documentElement;
+	const theme = root.getAttribute("data-theme");
+	if (theme === "dark") root.setAttribute("data-theme", "light");
+	const box = document.createElement("div");
+	const probe = document.createElement("i");
+	box.style.display = "none";
+	box.append(probe);
+	document.body.append(box);
+	const out = { pills: {} };
+	try {
+		for (const [key, name] of Object.entries(PALETTE_VARS)) {
+			probe.style.color = `var(${name})`;
+			if (getComputedStyle(root).getPropertyValue(name).trim()) out[key] = to_hex(getComputedStyle(probe).color);
+		}
+		// หน้าจอไฮไลต์วันนี้ด้วยสีหลัก (.pl-today)
+		out.today = out.brand;
+		probe.style.color = "var(--tone)";
+		probe.style.background = "var(--tone-bg)";
+		// ช่องแผนของป้ายท้ายแถบ = สีหลักบนพื้นสีหลักอ่อน (.pl-pill .is-plan)
+		probe.style.background = "var(--ss-brand-soft)";
+		const plan_bg = to_hex(getComputedStyle(probe).backgroundColor);
+		if (plan_bg && out.brand) out.pills.plan = [plan_bg, out.brand];
+		probe.style.background = "var(--tone-bg)";
+		for (const tone of PILL_TONES) {
+			box.className = `tone-${tone}`;
+			const style = getComputedStyle(probe);
+			const pill = [to_hex(style.backgroundColor), to_hex(style.color)];
+			if (pill[0] && pill[1]) out.pills[tone] = pill;
+		}
+	} finally {
+		box.remove();
+		if (theme === "dark") root.setAttribute("data-theme", theme);
+	}
+	return out;
+}
+const palette = screen_palette();
+
 const result = computed(() =>
 	font_tick.value >= 0 &&
-	build_print(build_print_model(props.p, props.settings, rows.value, options, fit_widths.value), options)
+	build_print(build_print_model(props.p, props.settings, rows.value, options, fit_widths.value), {
+		...options,
+		palette,
+	})
 );
 
 // ---------- ลากเรียงคอลัมน์ ---------- แถวย้ายจริงระหว่างลาก แถวอื่นเลื่อนหลบด้วย animation (กฎเดียวกับ BOQ ใน Design.md)

@@ -14782,5 +14782,36 @@
   "translatable": 0,
   "unique": 0,
   "width": null
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Construction Management",
+  "fieldname": "custom_contract_signed_date",
+  "fieldtype": "Date",
+  "insert_after": "contract_no",
+  "label": "ลงวันที่สัญญา",
+  "module": "ConsBiz",
+  "name": "Construction Management-custom_contract_signed_date"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "Construction Management",
+  "fieldname": "custom_contractor_representative",
+  "fieldtype": "Data",
+  "insert_after": "contractor",
+  "label": "ตัวแทนผู้รับจ้าง",
+  "module": "ConsBiz",
+  "name": "Construction Management-custom_contractor_representative"
+ },
+ {
+  "doctype": "Custom Field",
+  "dt": "File",
+  "fieldname": "custom_project_document_title",
+  "fieldtype": "Data",
+  "depends_on": "eval:doc.attached_to_doctype == 'Project'",
+  "insert_after": "attached_to_name",
+  "label": "ชื่อเอกสารโครงการ",
+  "module": "ConsBiz",
+  "name": "File-custom_project_document_title"
  }
 ]

@@ -38,7 +38,7 @@
 						</button>
 					</div>
 				</template>
-				<template v-if="wide && (step === 2 || step === 3)" #tools>
+				<template v-if="wide && (step === 2 || step === 3)" #primary>
 					<button
 						v-if="step === 2"
 						type="button"
@@ -352,7 +352,7 @@ load();
 	flex-direction: column;
 	gap: 2px;
 	padding: 10px 12px;
-	border: 1px solid var(--ss-border);
+	box-shadow: var(--ss-shadow-sm);
 	border-radius: 10px;
 	background: var(--ss-surface);
 	color: var(--ss-muted);
@@ -364,7 +364,6 @@ load();
 	font-size: var(--ss-fs-sm);
 }
 .hr-steps li.is-current {
-	border-color: var(--ss-brand);
 	background: var(--ss-brand-soft);
 }
 .hr-steps li.is-done b::after {

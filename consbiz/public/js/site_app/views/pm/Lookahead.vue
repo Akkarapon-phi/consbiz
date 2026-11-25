@@ -479,7 +479,7 @@ function print() {
 			.ss-cal-legend { margin-top: 8px; }
 			@media screen { body { padding: 8mm; } }
 		</style></head><body>
-		<div class="ss-app" data-look="new" style="min-height:0;padding:0">
+		<div class="ss-app" style="min-height:0;padding:0">
 			<div class="ss-la-print-title">${esc(title)}</div>
 			<div class="ss-la-print-sub">ณ วันที่ ${esc(thai_date(ref_date.value, { year: true }))} · ${esc(
 		thai_date(shown[0].date)

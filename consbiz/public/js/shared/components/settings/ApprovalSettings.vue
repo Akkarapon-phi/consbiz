@@ -164,7 +164,7 @@ load();
 	padding: 2px 6px 2px 10px;
 	border-radius: 999px;
 	background: var(--ss-surface-2);
-	border: 1px solid var(--ss-border);
+
 	font-size: var(--ss-fs-sm);
 }
 .aps-chip button { display: inline-flex; padding: 2px; border: 0; background: none; color: var(--ss-muted); cursor: pointer; }

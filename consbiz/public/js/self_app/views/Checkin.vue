@@ -73,23 +73,23 @@
 
 				<!-- ตัวเลขของเดือน -->
 				<section class="ss-work-stats ss-self-stats" aria-label="สรุปการทำงาน">
-					<button type="button" class="is-featured" @click="scroll_to_calendar">
-						<span>มาทำงาน <i><Icon name="check" :size="15" /></i></span>
+					<button type="button" class="tone-green" @click="scroll_to_calendar">
+						<span>มาทำงาน <i class="ss-kpi-chip"><Icon name="check" :size="15" /></i></span>
 						<strong>{{ days_text(totals.present + totals.half / 2) }}</strong>
 						<small>{{ month_label }} · ครึ่งวัน {{ totals.half }} · หยุด {{ totals.off }}</small>
 					</button>
-					<button type="button" @click="go('leave')">
-						<span>ลา <i><Icon name="calendar" :size="15" /></i></span>
+					<button type="button" class="tone-blue" @click="go('leave')">
+						<span>ลา <i class="ss-kpi-chip"><Icon name="calendar" :size="15" /></i></span>
 						<strong>{{ totals.leave }}</strong>
 						<small>ปีนี้ {{ data.year.leave_count }} ครั้ง · {{ days_text(data.year.leave_days) }} วัน</small>
 					</button>
-					<button type="button" @click="absent_action">
-						<span>ขาด <i><Icon name="ban" :size="15" /></i></span>
-						<strong>{{ totals.absent }}</strong>
+					<button type="button" :class="totals.absent ? 'tone-rose' : 'tone-gray'" @click="absent_action">
+						<span>ขาด <i class="ss-kpi-chip"><Icon name="ban" :size="15" /></i></span>
+						<strong class="ss-kpi-value" :class="{ 'is-danger': totals.absent }">{{ totals.absent }}</strong>
 						<small>ปีนี้ {{ data.year.absent }} วัน</small>
 					</button>
-					<button type="button" @click="scroll_to_calendar">
-						<span>สาย <i><Icon name="clock" :size="15" /></i></span>
+					<button type="button" :class="totals.late_count ? 'tone-amber' : 'tone-gray'" @click="scroll_to_calendar">
+						<span>สาย <i class="ss-kpi-chip"><Icon name="clock" :size="15" /></i></span>
 						<strong>{{ totals.late_count }}</strong>
 						<small>{{ totals.late_min ? `${num(totals.late_min)} นาที · ` : "" }}ปีนี้ {{ data.year.late_count }} ครั้ง</small>
 					</button>

@@ -1,5 +1,5 @@
 <!-- หัวรายการกลางของทุกหน้า (.ss-list-head) แก้ที่นี่ที่เดียวมีผลทุกหน้า (ตกลง 2026-11-17)
-     แถว 1: แท็บสถานะ (tabs + v-model) หรือ slot lead (เช่น เลือกเดือน) → slot tools (ปุ่มของหน้า) → โหลดใหม่ → ⋯ → ปุ่มสร้าง (ขวาสุด)
+     แถว 1: แท็บสถานะ (tabs + v-model) หรือ slot lead (เช่น เลือกเดือน) → slot tools (ปุ่มของหน้า) → โหลดใหม่ → ⋯ → ปุ่มหลัก (create หรือ slot primary)
        ⋯ (ตกลง 2026-11-18) = ตั้งค่าของหมวด (AppShell provide "module_settings", หัวข้อใน settings_pages.js) + menu (คำสั่งของหน้า รูปแบบ DockMenu items)
        ไม่มีทั้งสองอย่าง = ไม่มีปุ่ม ตั้งค่าส่วนตัวอยู่เมนู avatar ไม่อยู่ที่นี่
      แถว 2 (แถวตัวกรอง): ค้นหา (v-model:search, มีปุ่ม X) → slot filters (ตัวกรองแบบเลือก) → ปุ่มตัวกรองรวม (ขวาสุด)
@@ -12,6 +12,7 @@
 	<div class="ss-list-head" :class="{ 'ss-list-head--many': many }">
 		<StatusTabs
 			v-if="tabs"
+			class="ss-list-tabs--fit"
 			:model-value="modelValue"
 			:options="tabs"
 			@update:model-value="$emit('update:modelValue', $event)"
@@ -44,18 +45,20 @@
 			>
 				<Icon name="more" :size="18" :stroke="2.6" />
 			</button>
-			<button
-				v-if="create && onCreate"
-				type="button"
-				class="ss-btn ss-btn--primary ss-list-create"
-				:aria-label="create"
-				:title="create_title"
-				:disabled="create_disabled"
-				@click="onCreate"
-			>
-				<Icon :name="create_icon" :size="18" :stroke="2.6" />
-				<span>{{ create }}</span>
-			</button>
+			<slot name="primary">
+				<button
+					v-if="create && onCreate"
+					type="button"
+					class="ss-btn ss-btn--primary ss-list-create"
+					:aria-label="create"
+					:title="create_title"
+					:disabled="create_disabled"
+					@click="onCreate"
+				>
+					<Icon :name="create_icon" :size="18" :stroke="2.6" />
+					<span>{{ create }}</span>
+				</button>
+			</slot>
 		</div>
 		<div
 			v-if="show_filterbar"
@@ -144,7 +147,7 @@ const more_groups = computed(() =>
 );
 const more_items = computed(() => more_groups.value.flatMap((g) => g.items));
 const show_tools = computed(
-	() => !!(slots.tools || props.onRefresh || more_items.value.length || (props.create && props.onCreate))
+	() => !!(slots.tools || slots.primary || props.onRefresh || more_items.value.length || (props.create && props.onCreate))
 );
 const show_filterbar = computed(
 	() => props.search !== undefined || !!slots.filters || !!props.onFilters

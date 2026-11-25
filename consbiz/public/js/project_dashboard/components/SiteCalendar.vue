@@ -536,12 +536,12 @@ const request_tone = (row) => document_indicator(row)?.color || "gray";
 	justify-content: space-between;
 	gap: 8px;
 	padding: 10px 12px;
-	border: 1px solid var(--pd-border);
 	border-radius: var(--pd-radius-sm);
-	background: var(--card-bg);
+	background: var(--consbiz-surface);
 	color: var(--text-color);
 	text-align: left;
 	transition: background 0.15s ease;
+	box-shadow: var(--consbiz-shadow-md);
 }
 .pdc-doc:hover {
 	background: var(--fg-hover-color);

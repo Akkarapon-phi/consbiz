@@ -12,6 +12,7 @@ import {
 	periods,
 	sample_curve,
 	segments,
+	split_dividers,
 	summary_values,
 	to_day,
 	today,
@@ -165,7 +166,7 @@ const bars = computed(() =>
 			width: bar_width,
 			progress_width: (bar_width * Math.min(actual, 100)) / 100,
 			// เส้นแบ่งช่วงบนแถบงานที่กำหนด % แผนเอง
-			dividers: custom ? parts.slice(1).map((part) => x(part.start)) : [],
+			dividers: custom ? split_dividers(start, end, distribution, props.units.bottom).map((day) => x(day)) : [],
 			// % ของแต่ละช่วงบนแถบ (เฉพาะช่วงที่กว้างพอจะอ่านได้)
 			// % บนแถบตามช่องเวลาที่ดูอยู่ (การแบ่งจริงยังเป็นหน่วยที่กำหนดไว้ เช่นรายสัปดาห์)
 			split:

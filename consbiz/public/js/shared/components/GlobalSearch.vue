@@ -15,6 +15,9 @@
 				ref="input"
 				v-model="txt"
 				type="search"
+				name="global-search"
+				autocomplete="off"
+				aria-label="ค้นหาเลขที่เอกสารหรือชื่อเรื่อง"
 				placeholder="พิมพ์อย่างน้อย 2 ตัวอักษร"
 				enterkeyhint="search"
 				@keydown.down.prevent="move(1)"
@@ -22,8 +25,10 @@
 				@keydown.enter.prevent="pick(flat[active])"
 			/>
 		</div>
-		<div v-if="loading && !groups.length" class="ss-options-note"><span class="ss-spinner"></span></div>
-		<div v-else-if="txt.trim().length >= 2 && !loading && !groups.length" class="ss-options-note">
+		<div v-if="loading && !groups.length" class="ss-options-note" role="status" aria-label="กำลังค้นหา">
+			<span class="ss-spinner" aria-hidden="true"></span>
+		</div>
+		<div v-else-if="txt.trim().length >= 2 && !loading && !groups.length" class="ss-options-note" role="status">
 			ไม่พบเอกสารที่ตรงกับ “{{ txt.trim() }}”
 		</div>
 		<div v-else class="ss-global-results">

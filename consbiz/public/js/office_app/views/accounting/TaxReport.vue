@@ -53,7 +53,6 @@
 				</div>
 			</div>
 			<ListHead v-if="wide" v-model="report" :tabs="tabs">
-				<!-- ปุ่ม Excel (ลิงก์) เป็นปุ่มหลักขวาสุด: โหลดใหม่จึงอยู่ใน tools ก่อนหน้า -->
 				<template #tools>
 					<button
 						type="button"
@@ -75,6 +74,8 @@
 					>
 						<Icon name="printer" :size="17" />
 					</button>
+				</template>
+				<template #primary>
 					<a class="ss-btn ss-btn--primary ss-list-create" :href="excel_url">
 						<Icon name="file" :size="18" /> <span>Excel</span>
 					</a>

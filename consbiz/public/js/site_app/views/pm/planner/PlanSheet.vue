@@ -351,6 +351,7 @@ import {
 	sample_curve,
 	segments,
 	smooth_path,
+	split_dividers,
 	summary_values,
 	to_day,
 	today,
@@ -620,7 +621,7 @@ const splits = computed(() => {
 		const parts = segments(start, end, distribution.unit);
 		if (parts.length !== distribution.weights.length) continue;
 		result.set(task.name, {
-			dividers: parts.slice(1).map((part) => x(part.start) - x(start)),
+			dividers: split_dividers(start, end, distribution, scale.value.bottom).map((day) => x(day) - x(start)),
 			labels: show.value.split
 				? period_shares(start, end, distribution, p.value.counting, scale.value.bottom)
 						.map((part) => ({

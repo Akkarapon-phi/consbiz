@@ -5,6 +5,8 @@
  "engine": "InnoDB",
  "field_order": [
   "company",
+  "section_cycle",
+  "pay_cycles",
   "section_direct",
   "wage_expense_account",
   "employer_sso_expense_account",
@@ -30,6 +32,18 @@
    "reqd": 1,
    "unique": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "section_cycle",
+   "fieldtype": "Section Break",
+   "label": "รอบค่าแรง",
+   "description": "ไม่มีแถว = ครึ่งเดือน 1-15 / 16-สิ้นเดือน เปลี่ยนรอบได้ด้วยการเพิ่มแถวที่มีวันเริ่มใช้ใหม่ ใบที่สร้างแล้วไม่เปลี่ยนตาม"
+  },
+  {
+   "fieldname": "pay_cycles",
+   "fieldtype": "Table",
+   "label": "รอบค่าแรง",
+   "options": "Labour Pay Cycle"
   },
   {
    "fieldname": "section_direct",
@@ -126,7 +140,7 @@
  ],
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-11-14 16:00:00.000000",
+ "modified": "2026-11-23 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Labour Settings",

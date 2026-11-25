@@ -818,8 +818,7 @@ load();
 	overflow: auto;
 	max-height: calc(100vh - 170px);
 	background: var(--ss-surface);
-	border: 1px solid var(--ss-border);
-	border-top: 0;
+	box-shadow: var(--ss-shadow-sm);
 	border-radius: 0 0 10px 10px;
 }
 .hr-grid {

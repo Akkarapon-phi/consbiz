@@ -8,13 +8,12 @@
 			<div class="ss-module-grid">
 				<component
 					:is="m.local ? 'button' : 'a'"
-					v-for="(m, i) in g.modules"
+					v-for="m in g.modules"
 					:key="m.key"
 					:type="m.local ? 'button' : undefined"
 					:href="m.local ? undefined : m.url"
 					class="ss-module"
 					:class="{ 'is-active': m.local && m.section === state.section }"
-					:style="{ '--i': i, '--sw': m.colors[0], '--sw2': m.colors[1] }"
 					:title="m.note"
 					@click="m.local && choose(m.section)"
 				>
@@ -33,7 +32,6 @@
 					class="ss-module"
 					href="/app"
 					title="เอกสารและรายงานทั้งหมด"
-					:style="{ '--sw': '#64748b', '--sw2': '#334155' }"
 				>
 					<span class="ss-module-icon"><Icon name="monitor" :size="24" :stroke="2" /></span>
 					<span class="ss-module-label">ระบบเต็ม</span>

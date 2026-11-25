@@ -33,19 +33,7 @@
 		<div class="ss-content ss-list-page">
 			<!-- แท็บสถานะ พร้อมจำนวนตามตัวกรองปัจจุบัน -->
 			<!-- มือถือ: แท็บสถานะ / จอ ≥768: แท็บอยู่ในหัวรายการ ต่อเป็นการ์ดเดียวกับตาราง -->
-			<nav v-if="!wide" class="ss-tabs" aria-label="สถานะ">
-				<button
-					v-for="f in tabs"
-					:key="f.value"
-					type="button"
-					class="ss-tab"
-					:class="{ 'is-active': filter === f.value }"
-					@click="filter = f.value"
-				>
-					{{ f.label }}
-					<span v-if="counts" class="ss-tab-count">{{ counts[f.value] ?? 0 }}</span>
-				</button>
-			</nav>
+			<StatusTabs v-if="!wide" v-model="filter" :options="status_options" class="ss-list-tabs--mobile" />
 
 			<!-- จอ ≥768: หัวรายการกลาง (แท็บ / ส่งออก โหลดใหม่ สร้าง / ค้นหา ตัวกรอง ตัวกรองรวม) -->
 			<ListHead
@@ -464,6 +452,7 @@ import DocTable from "./DocTable.vue";
 import DocPreview from "./DocPreview.vue";
 import ProjectFilter from "./ProjectFilter.vue";
 import ListHead from "../components/ListHead.vue";
+import StatusTabs from "../components/StatusTabs.vue";
 import { use_shortcuts } from "../shortcuts.js";
 import { app } from "../app.js";
 import { DOC_KINDS, can_doc, doc_kind, go_doc } from "./kinds.js";

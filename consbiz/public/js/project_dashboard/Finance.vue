@@ -409,9 +409,8 @@ function open_evm_report() {
 	align-items: center;
 	gap: 8px;
 	padding: 4px 4px 4px 14px;
-	border: 1px solid var(--pd-border);
 	border-radius: var(--radius);
-	background: var(--card-bg);
+	background: var(--consbiz-surface);
 	box-shadow: var(--pd-shadow);
 }
 .pf-toolbar-icon {
@@ -459,9 +458,8 @@ function open_evm_report() {
 	flex-direction: column;
 	gap: 4px;
 	padding: 16px 18px;
-	border: 1px solid var(--pd-border);
 	border-radius: var(--pd-radius);
-	background: var(--card-bg);
+	background: var(--consbiz-surface);
 	box-shadow: var(--pd-shadow);
 }
 .pf-tile-label {

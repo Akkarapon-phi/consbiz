@@ -12,7 +12,9 @@
 				type="text"
 				role="combobox"
 				autocomplete="off"
-				:aria-label="label"
+				:aria-label="input_label || label"
+				:aria-invalid="error ? true : undefined"
+				:aria-describedby="error ? error_id : undefined"
 				:aria-expanded="open"
 				:placeholder="placeholder || 'พิมพ์เพื่อค้นหา'"
 				:value="open ? txt : display"
@@ -35,6 +37,7 @@
 			</button>
 			<Icon name="chevron-down" :size="15" class="ss-combo-caret" />
 		</span>
+		<small v-if="error" :id="error_id" class="ss-field-error">{{ error }}</small>
 		<Teleport to="#ss-layer">
 			<ul
 				v-if="open"
@@ -66,22 +69,25 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import Icon from "./Icon.vue";
 
 const props = defineProps({
 	modelValue: { type: [String, Number], default: null },
 	label: String,
+	input_label: String,
 	placeholder: String,
 	options: { type: Array, default: () => [] },
 	remote_fn: Function,
 	display_value: String,
 	required: Boolean,
+	error: String,
 	clearable: Boolean,
 	empty_text: String,
 });
 const emit = defineEmits(["update:modelValue", "select"]);
 
+const error_id = `ss-combo-error-${getCurrentInstance().uid}`;
 const input = ref(null);
 const list = ref(null);
 const open = ref(false);

@@ -3,7 +3,7 @@
 // ค่าของแต่ละแอป (หมวด/หน้า/base) อยู่ใน app.js (configure ใน bundle ของแอป)
 import { reactive } from "vue";
 import { app, is_desktop, is_filter_section, is_tab, route_in, section_for, section_of } from "./app.js";
-import { NEW_LOOK, is_company_section } from "./modules.js";
+import { is_company_section } from "./modules.js";
 
 const API = "consbiz.store_app.";
 const section_key = () => `${app.storage}.section`;
@@ -94,10 +94,13 @@ export function strip_html(html) {
 export async function call(method, args = {}, { post = false } = {}) {
 	// ชื่อสั้น = ฟังก์ชันใน store_app.py, มีจุด = path เต็ม
 	const url = `/api/method/${method.includes(".") ? method : API + method}`;
-	const body = new URLSearchParams();
-	for (const [key, value] of Object.entries(args)) {
-		if (value === undefined || value === null) continue;
-		body.append(key, typeof value === "object" ? JSON.stringify(value) : value);
+	const multipart = post && args instanceof FormData;
+	const body = multipart ? args : new URLSearchParams();
+	if (!multipart) {
+		for (const [key, value] of Object.entries(args)) {
+			if (value === undefined || value === null) continue;
+			body.append(key, typeof value === "object" ? JSON.stringify(value) : value);
+		}
 	}
 	const options = {
 		method: post ? "POST" : "GET",
@@ -110,7 +113,7 @@ export async function call(method, args = {}, { post = false } = {}) {
 	let request = url;
 	if (post) {
 		options.body = body;
-		options.headers["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8";
+		if (!multipart) options.headers["Content-Type"] = "application/x-www-form-urlencoded; charset=UTF-8";
 	} else if ([...body].length) {
 		request += `?${body.toString()}`;
 	}
@@ -280,14 +283,7 @@ function set_section(section, force = false) {
 	state.section = section;
 	// เปิด <base> เปล่าครั้งหน้า = หมวดงานล่าสุด (ไม่ใช่หน้าแรก)
 	if (!is_desktop(section)) remember_section(section);
-	// สีหลักตามหมวด: ใส่ที่ <html> ด้วย (sheet ถูก Teleport ไปที่ body อยู่นอก .ss-app)
 	document.documentElement.dataset.section = section;
-	// หน้าตาใหม่ (NEW_LOOK) = data-look="new" สีกรมท่าทุกหมวด
-	const new_look = NEW_LOOK.has(section);
-	if (new_look) document.documentElement.dataset.look = "new";
-	else delete document.documentElement.dataset.look;
-	// สีแถบสถานะของมือถือ/แถบเบราว์เซอร์ตามหมวด
-	document.getElementById("theme-color")?.setAttribute("content", new_look ? "#17233f" : app.sections[section].theme);
 }
 
 // สลับหมวด: ไปหน้าหลักล่าสุดของหมวดนั้น (ไม่สร้างประวัติ: ปุ่มย้อนกลับไม่วนสลับหมวด)
@@ -542,10 +538,12 @@ const THAI_MONTHS = [
 	"พ.ย.",
 	"ธ.ค.",
 ];
+// year: true = ปี 2 หลัก (69) สำหรับตาราง/รายการ, "full" = ปีเต็ม (2569) ใช้ในหน้าเอกสาร ให้ตรงกับช่องกรอกวันที่
 export function thai_date(value, { year = false } = {}) {
 	if (!value) return "";
 	const [y, m, d] = String(value).slice(0, 10).split("-").map(Number);
-	return `${d} ${THAI_MONTHS[m - 1]}${year ? ` ${(y + 543) % 100}` : ""}`;
+	const be = y + 543;
+	return `${d} ${THAI_MONTHS[m - 1]}${year ? ` ${year === "full" ? be : be % 100}` : ""}`;
 }
 
 export function relative_date(value) {

@@ -13,6 +13,7 @@
 			class="ss-stepper-input"
 			type="number"
 			inputmode="decimal"
+			:aria-invalid="invalid || undefined"
 			:value="modelValue"
 			:min="min"
 			:max="max"
@@ -40,6 +41,7 @@ const props = defineProps({
 	min: { type: Number, default: 0 },
 	max: { type: Number, default: null },
 	step: { type: Number, default: 1 },
+	invalid: Boolean,
 	tone: { type: String, default: "brand" },
 });
 const emit = defineEmits(["update:modelValue"]);

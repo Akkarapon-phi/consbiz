@@ -1,15 +1,10 @@
-<!-- แถบบนของทุกหน้า แถวเดียว สีพื้นตามหมวด สูงเท่ากันทุกหน้า ปุ่มจึงไม่ขยับเมื่อเปลี่ยนหน้า
-     หมวด (จอ ≥768 ไอคอน + ชื่อ, มือถือ ไอคอน = ปุ่มเปลี่ยนหมวด) / ย้อนกลับ / ชื่อหน้า / โครงการ / ปุ่มของหน้า (slot actions) / แจ้งเตือน
-     โครงการ: หน้างาน = โครงการที่ทำงาน, ออฟฟิศ = ตัวกรองโครงการ (ว่าง = ทุกโครงการ) กดแล้วเปิดหน้าเลือกโครงการของ AppShell
-     แสดงเฉพาะหน้าเมนูหลัก (ไม่มีปุ่มย้อนกลับ) หน้าดู/ฟอร์มไม่ให้เปลี่ยนโครงการกลางคัน มือถือเหลือ avatar
-     กลุ่มออฟฟิศ (is_company_section): ปุ่มบริษัทแทนปุ่มโครงการ (ดูเอกสารทุกโครงการ) เปิดหน้าเลือกบริษัทของ AppShell -->
 <template>
 	<!-- แถบบนอยู่ในโครงแอป (#ss-header ของ AppShell: แถวบนเต็มความกว้าง Dock/เนื้อหาอยู่ใต้) ไม่ใช่ในหน้า
 	     ตอนเปลี่ยนหน้ามี 2 ชุดชั่วครู่ CSS แสดงเฉพาะชุดล่าสุด (.ss-head:last-child) -->
 	<Teleport to="#ss-header"><div class="ss-head">
 	<header
 		class="ss-topbar"
-		:class="{ 'is-scrolled': scrolled, 'ss-topbar--hero': hero, 'has-tabs': show_tabs }"
+		:class="{ 'has-tabs': show_tabs, 'has-breadcrumb': breadcrumb }"
 	>
 		<component
 			:is="show_launcher ? 'button' : 'div'"
@@ -20,18 +15,8 @@
 			:aria-label="show_launcher ? 'เปลี่ยนหมวดงาน' : undefined"
 			@click="show_launcher && open_launcher()"
 		>
-			<!-- หน้าตาใหม่: โลโก้แอป (ไอคอนหมวดอยู่ใน Dock แล้ว) -->
-			<span v-if="new_look" class="ss-topbar-module-icon is-logo"><img :src="LOGO" alt="" /></span>
-			<span v-else class="ss-topbar-module-icon"
-				><Icon :name="section.icon" :size="16" :stroke="2.2"
-			/></span>
-			<span class="ss-topbar-module-name">{{ section.title }}</span>
-			<!-- มีงานรอในหมวดอื่น = จุด (หน้าตาใหม่ไม่มี: ดูที่ Dock/ตารางหมวด) -->
-			<span
-				v-if="show_launcher && others && !new_look"
-				class="ss-topbar-launch-dot is-dot"
-				:title="`งานรอในหมวดอื่น ${others} รายการ`"
-			></span>
+			<span class="ss-topbar-module-icon"><img :src="LOGO" alt="" width="28" height="28" /></span>
+			<span v-if="show_tabs" class="ss-topbar-module-name">{{ section.label }}</span>
 		</component>
 		<button
 			v-if="back_to"
@@ -43,7 +28,9 @@
 			<Icon name="chevron-left" :size="20" :stroke="2.4" />
 		</button>
 		<div class="ss-topbar-title">
-			<div class="ss-topbar-main">{{ title }}</div>
+			<div class="ss-topbar-main" :title="title">
+				<span v-if="breadcrumb" class="ss-topbar-crumb">{{ breadcrumb }}<span aria-hidden="true">›</span></span>{{ title }}
+			</div>
 			<div v-if="subtitle" class="ss-topbar-sub" :class="{ 'is-project': sub_is_project }">
 				{{ subtitle }}
 			</div>
@@ -56,12 +43,13 @@
 			v-if="show_company"
 			type="button"
 			class="ss-topbar-project ss-topbar-company"
+			aria-haspopup="dialog"
 			:class="{ 'is-active': state.company }"
 			:title="`บริษัท: ${company_label}`"
 			@click="open_company()"
 		>
 			<span class="ss-avatar" :class="{ 'has-logo': company?.company_logo }">
-				<img v-if="company?.company_logo" :src="company.company_logo" alt="" />
+				<img v-if="company?.company_logo" :src="company.company_logo" alt="" width="24" height="24" />
 				<Icon v-else-if="!state.company" name="layers" :size="15" />
 				<template v-else>{{ initials(state.company) }}</template>
 			</span>
@@ -72,6 +60,7 @@
 			v-if="show_project"
 			type="button"
 			class="ss-topbar-project"
+			aria-haspopup="dialog"
 			:class="{ 'is-active': state.project }"
 			:title="state.project ? `โครงการ: ${project_name}` : 'กรองโครงการ'"
 			@click="open_picker()"
@@ -117,10 +106,11 @@
 			:title="boot.full_name"
 			aria-label="เปิดเมนูผู้ใช้"
 			aria-haspopup="menu"
-			@click="toggle_header_user"
+			:aria-expanded="user_menu.open.value"
+			@click="user_menu.toggle(header_user_button)"
 		>
 			<span class="ss-avatar ss-user-avatar" :class="`tone-${tone(boot.user || '')}`">
-				<img v-if="boot.user_image" :src="boot.user_image" alt="" />
+				<img v-if="boot.user_image" :src="boot.user_image" alt="" width="24" height="24" />
 				<template v-else>{{ user_initials }}</template>
 			</span>
 		</button>
@@ -128,7 +118,7 @@
 	<!-- มือถือ: ปุ่มบริษัท (กลุ่มออฟฟิศ) / ปุ่มโครงการ เต็มแถวใต้แถบบน -->
 	<button v-if="show_company" type="button" class="ss-project-bar ss-company-bar" @click="open_company()">
 		<span class="ss-avatar" :class="{ 'has-logo': company?.company_logo }">
-			<img v-if="company?.company_logo" :src="company.company_logo" alt="" />
+			<img v-if="company?.company_logo" :src="company.company_logo" alt="" width="24" height="24" />
 			<Icon v-else-if="!state.company" name="layers" :size="17" />
 			<template v-else>{{ initials(state.company) }}</template>
 		</span>
@@ -153,16 +143,17 @@
 </template>
 
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, inject, ref } from "vue";
 import Icon from "./Icon.vue";
 import SectionTabs from "./SectionTabs.vue";
 import NotificationBell from "./NotificationBell.vue";
 import { app } from "../app.js";
 import { back, boot, initials, project_abbr, state, tone } from "../api.js";
-import { is_company_section, module_list, NEW_LOOK } from "../modules.js";
+import { is_company_section, module_list } from "../modules.js";
 
 const props = defineProps({
 	title: String,
+	breadcrumb: String,
 	subtitle: String,
 	back_to: [String, Boolean],
 	back_params: { type: Object, default: () => ({}) },
@@ -174,7 +165,7 @@ const props = defineProps({
 const open_picker = inject("open_project_picker", null);
 const open_company = inject("open_company_picker", null);
 const open_launcher = inject("open_launcher", null);
-const open_user_menu = inject("open_user_menu", null);
+const user_menu = inject("user_menu", null);
 const open_global_search = inject("open_global_search", null);
 const module_settings = inject("module_settings", null);
 const settings_here = computed(
@@ -184,9 +175,8 @@ const settings_here = computed(
 const search_key = "⌘G";
 const header_user_button = ref(null);
 const section = computed(() => app.sections[state.section]);
-const new_look = computed(() => NEW_LOOK.has(state.section));
 const LOGO = "/assets/consbiz/site_app/logo-96.png";
-const show_header_user = computed(() => NEW_LOOK.has(state.section) && !boot.guest && open_user_menu);
+const show_header_user = computed(() => !boot.guest && user_menu);
 const user_initials = computed(() => initials(boot.full_name || boot.user || ""));
 const project_name = computed(() => state.project?.project_name || state.project?.name || "");
 const project_initials = computed(() =>
@@ -222,12 +212,6 @@ const show_launcher = computed(
 		state.section !== "desktop" &&
 		(module_list().length > 1 || boot.desk)
 );
-// งานที่รอในหมวดอื่น (เตือนให้สลับไปดู)
-const others = computed(() =>
-	(boot.sections || [])
-		.filter((key) => key !== state.section)
-		.reduce((sum, key) => sum + (app.sections[key]?.badge?.(state.summaries[key]) || 0), 0)
-);
 // แท็บเมนูของหมวด: เฉพาะหน้าเมนูหลัก (หน้าดู/ฟอร์มไม่ให้กดออกกลางคัน) และหมวดมีเมนูมากกว่า 1 (เงื่อนไขเดียวกับ SectionTabs)
 // ไม่มีแท็บ (เช่น หน้าแรก) = แสดงชื่อหน้าแทน ชื่อหน้าดันปุ่มขวาไปชิดขวา
 const section_nav = inject("section_nav", null);
@@ -235,16 +219,20 @@ const show_tabs = computed(() => !props.back_to && (section_nav?.tabs.value.leng
 // คำอธิบาย = ชื่อโครงการ: จอ ≥768 ซ่อน (ปุ่มโครงการบอกแล้ว)
 const sub_is_project = computed(() => show_project.value && props.subtitle === project_name.value);
 
-const scrolled = ref(false);
-const on_scroll = () => (scrolled.value = window.scrollY > 6);
-onMounted(() => window.addEventListener("scroll", on_scroll, { passive: true }));
-onBeforeUnmount(() => window.removeEventListener("scroll", on_scroll));
-
 function go_back() {
 	back(typeof props.back_to === "string" ? props.back_to : "home", props.back_params);
 }
 
-function toggle_header_user() {
-	open_user_menu?.(header_user_button.value);
-}
 </script>
+
+<style scoped>
+.ss-topbar-crumb {
+	color: var(--ss-muted);
+	font-weight: 600;
+}
+.ss-topbar-crumb > span { margin-inline: 4px; }
+@media (max-width: 767px) {
+	.ss-topbar.has-breadcrumb { gap: 4px; }
+	.ss-topbar-crumb { display: none; }
+}
+</style>

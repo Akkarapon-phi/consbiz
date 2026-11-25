@@ -21,7 +21,9 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, getdate, nowdate
+from frappe.query_builder import Case
+from frappe.query_builder.functions import Count, Sum
+from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from consbiz import app_settings, row_social, store_app
 from consbiz.site_stock import construction_management_of
@@ -1045,15 +1047,57 @@ def plan_of(project):
 @frappe.whitelist()
 def get_pm_summary(project):
 	"""ภาพรวม = Tab ภาพรวมของ CM (dashboard.get_dashboard)"""
-	from consbiz.consbiz.doctype.construction_management.dashboard import get_dashboard
+	from consbiz.consbiz.doctype.construction_management.dashboard import MATERIAL_DUE_DAYS, get_dashboard
 
-	cm = plan_of(project)
+	info, cm = check_project(project)
 	if not cm:
 		return None
 	data = get_dashboard(cm)
+	data["project_name"] = info.project_name
 	data["construction_management"] = cm
 	data["can_edit_plan"] = bool(frappe.has_permission("Construction Management", "write", cm))
+	data["can_view_vo"] = readable("Variation Order")
+	data["can_view_eot"] = readable("Extension of Time")
+	data["daily_reports"] = pm_daily_report_totals(project, data["date"])
+	data["vo"] = pm_variation_totals(cm, data["show_values"])
+	if data["materials"] is None:
+		data["materials"] = {"days": MATERIAL_DUE_DAYS, "due": 0, "late": 0}
 	return data
+
+
+def pm_daily_report_totals(project, day):
+	report = frappe.qb.DocType("Daily Report")
+	return (
+		frappe.qb.from_(report)
+		.select(
+			Count("*").as_("total"),
+			Count(Case().when(report.date[day.replace(day=1) : day], 1)).as_("this_month"),
+			Count(Case().when(report.date[add_days(day, -6) : day], 1)).as_("last_7_days"),
+		)
+		.where((report.project == project) & (report.docstatus != 2))
+		.run(as_dict=True)[0]
+	)
+
+
+def pm_variation_totals(cm, show_values):
+	order = frappe.qb.DocType("Variation Order")
+	submitted = order.docstatus == 1
+	query = (
+		frappe.qb.from_(order)
+		.select(
+			Count("*").as_("count"),
+			Count(Case().when(submitted & (order.employer_status == "Approved"), 1)).as_("approved"),
+			Count(Case().when(submitted & (order.employer_status == "Pending"), 1)).as_("pending"),
+			Count(Case().when(order.docstatus == 0, 1)).as_("draft"),
+		)
+		.where((order.construction_management == cm) & (order.docstatus != 2))
+	)
+	if show_values:
+		query = query.select(Sum(order.net_amount).as_("net_amount"))
+	totals = query.run(as_dict=True)[0]
+	if show_values:
+		totals["net_amount"] = flt(totals["net_amount"])
+	return totals
 
 
 @frappe.whitelist()

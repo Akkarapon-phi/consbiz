@@ -5,7 +5,7 @@
 -->
 <template>
 	<Transition name="ss-menu">
-		<div v-if="open && anchor" ref="panel" class="ss-menu" role="menu" :style="position">
+		<div v-if="open && anchor" ref="panel" class="ss-menu" role="menu" :aria-label="menu_label" :style="position">
 			<div v-for="(group, g) in groups" :key="g" class="ss-menu-group" role="group">
 				<div v-if="group.label" class="ss-menu-label">{{ group.label }}</div>
 				<component
@@ -28,6 +28,8 @@
 							v-if="item.avatar.image && !broken.has(item.key)"
 							:src="item.avatar.image"
 							alt=""
+							width="30"
+							height="30"
 							@error="broken.add(item.key)"
 						/>
 						<template v-else>{{ item.avatar.text }}</template>
@@ -37,6 +39,8 @@
 						class="ss-menu-image"
 						:src="item.image"
 						alt=""
+						width="16"
+						height="16"
 						@error="broken.add(item.key)"
 					/>
 					<Icon v-else-if="item.icon" :name="item.icon" :size="16" />
@@ -52,7 +56,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, reactive, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import Icon from "./Icon.vue";
 
 const props = defineProps({
@@ -71,6 +75,9 @@ const OFFSET = 12;
 const panel = ref(null);
 const position = ref({});
 const broken = reactive(new Set());
+const menu_label = computed(() =>
+	props.anchor?.getAttribute("aria-label") || props.anchor?.title || props.anchor?.textContent.trim()
+);
 
 function activate(item) {
 	item.onclick?.();
@@ -85,8 +92,14 @@ function on_pointerdown(event) {
 
 function on_keydown(event) {
 	if (event.key === "Escape") {
+		event.stopPropagation();
 		emit("close");
 		props.anchor?.focus({ preventScroll: true });
+		return;
+	}
+	if (event.key === "Tab") {
+		props.anchor?.focus({ preventScroll: true });
+		emit("close");
 		return;
 	}
 	if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || !panel.value) return;
@@ -114,10 +127,12 @@ function unbind() {
 
 watch(
 	() => props.open,
-	(open) => {
+	async (open) => {
 		unbind();
 		if (!open || !props.anchor) return;
-		const rect = props.anchor.getBoundingClientRect();
+		const anchor = props.anchor;
+		const rect = anchor.getBoundingClientRect();
+		const viewport = document.documentElement.clientWidth;
 		position.value =
 			props.placement === "above"
 				? {
@@ -126,7 +141,7 @@ watch(
 						...(rect.left < window.innerWidth / 2
 							? { left: `${Math.max(rect.left, 8)}px`, transformOrigin: "bottom left" }
 							: {
-									right: `${Math.max(window.innerWidth - rect.right, 8)}px`,
+								right: `${Math.max(viewport - rect.right, 8)}px`,
 									transformOrigin: "bottom right",
 							  }),
 						maxHeight: `${rect.top - 16}px`,
@@ -134,14 +149,14 @@ watch(
 				: props.placement === "below-start"
 				? {
 						top: `${rect.bottom + 8}px`,
-						left: `${Math.max(8, Math.min(rect.left, window.innerWidth - 248))}px`,
+						left: "8px",
 						maxHeight: `${window.innerHeight - rect.bottom - 16}px`,
 						transformOrigin: "top left",
 				  }
 				: props.placement === "below"
 				? {
 						top: `${rect.bottom + 8}px`,
-						right: `${window.innerWidth - rect.right}px`,
+						right: `${Math.max(viewport - rect.right, 8)}px`,
 						maxHeight: `${window.innerHeight - rect.bottom - 16}px`,
 						transformOrigin: "top right",
 				  }
@@ -154,6 +169,12 @@ watch(
 		document.addEventListener("pointerdown", on_pointerdown);
 		document.addEventListener("keydown", on_keydown);
 		window.addEventListener("resize", on_resize);
+		await nextTick();
+		if (!props.open || props.anchor !== anchor || !panel.value) return;
+		if (props.placement === "below-start")
+			position.value.left = `${Math.max(8, Math.min(rect.left, viewport - panel.value.offsetWidth - 8))}px`;
+		if (document.activeElement === anchor)
+			panel.value.querySelector(".ss-menu-item")?.focus({ preventScroll: true });
 	}
 );
 onBeforeUnmount(unbind);

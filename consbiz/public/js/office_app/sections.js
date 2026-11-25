@@ -449,7 +449,7 @@ export const ROUTES = {
 	mr: { section: "purchase", params: ["filter"] },
 	po: { section: "purchase", params: ["filter"] },
 	pi: { section: "purchase", params: ["filter"] },
-	"buy-doc": { section: "purchase", params: ["kind", "name"] },
+	"buy-doc": { section: "purchase", params: ["kind", "name"], query_params: ["tab"] },
 	// สร้าง/แก้ไขร่าง: name = new (ใหม่) หรือเลขที่ร่าง, source = เอกสารต้นทาง (สร้างเอกสารถัดไป)
 	"buy-form": { section: "purchase", params: ["kind", "name", "source"] },
 	sell: { section: "sales", params: [] },

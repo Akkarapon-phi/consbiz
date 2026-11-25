@@ -21,6 +21,7 @@ import Rebar from "./views/work/Rebar.vue";
 import RebarPlan from "./views/work/RebarPlan.vue";
 // แผนงาน
 import PmHome from "./views/pm/PmHome.vue";
+import PmInfo from "./views/pm/PmInfo.vue";
 import Plan from "./views/pm/Plan.vue";
 import PlanEdit from "./views/pm/PlanEdit.vue";
 import Lookahead from "./views/pm/Lookahead.vue";
@@ -52,6 +53,7 @@ export default {
 	"report-view": ReportView,
 	inspections: Inspections,
 	pm: PmHome,
+	"pm-info": PmInfo,
 	plan: Plan,
 	"plan-edit": PlanEdit,
 	lookahead: Lookahead,

@@ -1,14 +1,14 @@
 <!-- รายละเอียดเอกสารจัดซื้อ/ขาย: หัวเอกสาร, ความคืบหน้า, รายการ, ยอดรวม, เอกสารต้นทาง/ปลายทาง, PDF, ส่งเอกสาร -->
 <template>
-<div>
-		<TopBar :title="config.label" :subtitle="params.name" :back_to="list_view">
+<div :class="{ 'ss-purchase-page': sheet_view }">
+		<TopBar :title="config.label" :breadcrumb="sheet_view ? 'จัดซื้อ' : undefined" :subtitle="params.name" :back_to="list_view">
 			<template #status>
 				<span v-if="doc" class="ss-tag" :class="`tone-${doc.status_tone}`">{{ doc.status_label }}</span>
 			</template>
 			<template #actions>
 				<!-- เปิด/ปิด sidebar ขวา (มอบหมาย ไฟล์แนบ ความคิดเห็น ความเคลื่อนไหว) -->
 				<button
-					v-if="doc"
+					v-if="doc && !sheet_view"
 					type="button"
 					class="ss-icon-btn"
 					:class="{ 'is-on': side_open }"
@@ -22,24 +22,41 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content ss-docview">
-			<!-- แท็บ (ติดบนจอ) + การ์ดเนื้อหาเป็นชิ้นเดียวกัน (ตกลง 2026-11-18) -->
-			<div class="ss-doc-frame">
-			<!-- ติดบนจอ: กล่องเหลี่ยมพื้นหน้ารองแถวแท็บ มุมโค้งจึงไม่เห็นเนื้อหาที่เลื่อนผ่าน -->
-			<div v-if="doc" class="ss-doc-stick">
+		<div class="ss-content ss-docview" :class="{ 'ss-purchase-view ss-purchase-content': sheet_view }">
+			<div class="ss-doc-frame" :class="{ 'has-rail': sheet_view && doc && xl && side_open }">
+			<div v-if="doc" ref="doc_stick" class="ss-doc-stick" :class="{ 'is-stuck': purchase_stuck }">
 				<FormHead
-					v-if="doc"
-					model-value="main"
-					:tabs="[{ value: 'main', label: config.label }]"
+					:model-value="active_tab"
+					:tabs="tabs"
 					:actions="actions"
 					:menu="menu"
 					:busy="busy"
 					:on-print="print"
-				/>
+					@update:model-value="select_tab"
+				>
+					<template v-if="sheet_view" #header-tools>
+						<button
+							type="button"
+							class="ss-icon-btn ss-doc-rail-toggle"
+							:class="{ 'is-on': side_open }"
+							:aria-expanded="side_open"
+							:aria-label="rail_label"
+							title="ข้อมูลเพิ่มเติม"
+							@click="toggle_side"
+						>
+							<Icon name="panel-right" :size="19" />
+							<span v-if="!side_open && activity_count !== null" class="ss-doc-rail-badge" aria-hidden="true">{{ activity_count }}</span>
+						</button>
+					</template>
+				</FormHead>
 			</div>
 			<Skeleton v-if="!doc" :rows="3" />
-			<div v-else class="ss-doc-sheet">
-				<MiniSteps :steps="doc.steps" />
+			<div v-else-if="active_tab === 'main'" class="ss-doc-sheet" :class="{ 'ss-purchase-paper': sheet_view, 'ss-po-layout': sheet_view }" :role="sheet_view ? 'tabpanel' : null" :aria-label="sheet_view ? 'รายละเอียด' : null">
+				<header v-if="sheet_view" class="ss-purchase-head">
+					<MiniSteps :steps="doc.steps" show-progress />
+				</header>
+				<MiniSteps v-else :steps="doc.steps" />
+
 				<!-- หัวเอกสารแบบการ์ด (ตกลง 2026-11-18): ข้อมูลเอกสาร | รายละเอียดการจัดซื้อ/ขาย เลขที่/สถานะอยู่แถบบน ขั้นตอนอยู่ใต้แท็บ -->
 				<div class="ss-doc-cards">
 					<section class="ss-doc-card">
@@ -61,13 +78,16 @@
 							</div>
 							<div>
 								<dt>วันที่เอกสาร</dt>
-								<dd>{{ thai_date(doc.date, { year: true }) }}</dd>
+								<dd :class="{ 'is-empty': sheet_view && !doc.date }">
+									{{ thai_date(doc.date, { year: 'full' }) || (sheet_view ? "—" : "") }}
+								</dd>
 							</div>
-							<div v-if="doc.po_no && !edit.po_no">
+							<PurchaseField v-if="sheet_view" label="บริษัท" :value="doc.company" />
+							<div v-if="!sheet_view && doc.po_no && !edit.po_no">
 								<dt>เลขที่ใบสั่งซื้อลูกค้า</dt>
 								<dd>{{ doc.po_no }}</dd>
 							</div>
-							<div v-if="doc.bill_no">
+							<div v-if="!sheet_view && doc.bill_no">
 								<dt>เลขที่บิลผู้ขาย</dt>
 								<dd>{{ doc.bill_no }}</dd>
 							</div>
@@ -76,11 +96,13 @@
 								<dd :class="{ 'is-empty': !doc.project }" :title="doc.project_name">
 									<template v-if="doc.project"
 										>{{ doc.project_name || doc.project }}
-										<small>({{ doc.project }})</small></template
+										<small v-if="!sheet_view || (doc.project_name && doc.project_name !== doc.project)">({{ doc.project }})</small></template
 									>
-									<template v-else>–</template>
+									<template v-else>{{ sheet_view ? "—" : "–" }}</template>
 								</dd>
 							</div>
+							<PurchaseField v-if="Object.hasOwn(purchase, 'cost_center')" label="ศูนย์ต้นทุน" :value="purchase.cost_center" />
+							<PurchaseField v-if="sheet_view" label="ผู้จัดทำ" :value="doc.owner_name" icon="user" />
 						</dl>
 					</section>
 					<section class="ss-doc-card">
@@ -89,19 +111,19 @@
 							{{ detail_title }}
 						</h2>
 						<dl class="ss-doc-fields">
-							<div v-if="doc.purpose">
+							<div v-if="doc.purpose" :class="{ 'is-wide': sheet_view }">
 								<dt>วัตถุประสงค์</dt>
 								<dd>{{ doc.purpose }}</dd>
 							</div>
-							<div v-if="doc.due || edit[due_field]">
-								<dt>{{ config.due || "วันที่ต้องการ" }}</dt>
-								<dd :class="{ 'is-due': overdue }">
+							<div v-if="sheet_view || doc.due || edit[due_field]">
+								<dt>{{ sheet_view && (is_mr || params.kind === "po") ? "วันที่ต้องการ" : config.due || "วันที่ต้องการ" }}</dt>
+								<dd :class="{ 'is-due': overdue, 'is-empty': !doc.due && !edit[due_field] }">
 									<InlineEdit
 										v-if="edit[due_field]"
 										fieldtype="Date"
 										:model-value="doc.due"
-										:label="edit[due_field].label"
-										:display="thai_date(doc.due, { year: true })"
+										:label="sheet_view && (is_mr || params.kind === 'po') ? 'วันที่ต้องการ' : edit[due_field].label"
+										:display="thai_date(doc.due, { year: 'full' })"
 										:min="doc.date"
 										:apply_label="
 											item_date_field === due_field ? 'ใช้วันนี้กับทุกรายการ' : null
@@ -110,34 +132,47 @@
 										editable
 										:save="(v, apply) => save_field(due_field, v, apply)"
 									/>
-									<template v-else>{{ thai_date(doc.due, { year: true }) }}</template>
+									<template v-else>{{ thai_date(doc.due, { year: 'full' }) || "—" }}</template>
 								</dd>
 							</div>
-							<div>
+							<template v-if="sheet_view">
+								<PurchaseField
+									v-for="field in purchasing_fields"
+									:key="field.fieldname"
+									v-bind="field"
+									:editable="!!edit[field.fieldname]"
+									:save="(value) => save_field(field.fieldname, value)"
+								/>
+								<PurchaseField :label="doc.approval?.words.who || (is_mr ? 'ผู้อนุมัติ' : 'ผู้ลงนาม')" :value="signer_name" />
+								<PurchaseField v-if="is_mr" label="ผู้ขอซื้อ" :value="doc.request_by" />
+							</template>
+							<div v-else>
 								<dt>{{ is_mr ? "ผู้ขอซื้อ" : "ผู้จัดทำ" }}</dt>
 								<dd class="ss-doc-person">
 									<Icon name="user" :size="15" />{{ doc.request_by || doc.owner_name }}
 								</dd>
 							</div>
-							<div v-if="is_mr || doc.approval">
+							<div v-if="!sheet_view && (is_mr || doc.approval)">
 								<dt>{{ doc.approval?.words.who || "ผู้อนุมัติ" }}</dt>
 								<dd :class="{ 'is-empty': !signer_name }">{{ signer_name || "–" }}</dd>
 							</div>
 							<!-- ช่องที่แก้ได้หลังส่ง (เลขที่ใบกำกับภาษี, เลขที่ PO ลูกค้า ฯลฯ) ที่ไม่ได้แสดงที่อื่น -->
-							<div v-for="f in extra_fields" :key="f.fieldname">
+							<div v-for="f in sheet_view ? [] : extra_fields" :key="f.fieldname">
 								<dt>{{ f.label }}</dt>
-								<dd>
+								<dd :class="{ 'is-empty': f.read_only && !f.value }">
 									<InlineEdit
+										v-if="!f.read_only"
 										:model-value="f.value"
 										:label="f.label"
 										add_label=""
 										:fieldtype="f.fieldtype"
 										:display="
-											f.fieldtype === 'Date' ? thai_date(f.value, { year: true }) : f.value
+											f.fieldtype === 'Date' ? thai_date(f.value, { year: 'full' }) : f.value
 										"
 										editable
 										:save="(v) => save_field(f.fieldname, v)"
 									/>
+									<template v-else>{{ f.value || "—" }}</template>
 								</dd>
 							</div>
 						</dl>
@@ -145,7 +180,7 @@
 				</div>
 
 				<!-- ขั้นอนุมัติ/ลงนาม (consbiz/doc_approval.py): รออยู่ / ส่งกลับแก้ไข + เหตุผล / ลงนามแล้ว (บันทึกแทน + ไฟล์ที่เซ็น) -->
-				<div v-if="approval_banner" class="ss-banner" :class="`tone-${approval_banner.tone}`">
+				<div v-if="params.kind !== 'po' && approval_banner" class="ss-banner" :class="`tone-${approval_banner.tone}`">
 					<Icon :name="approval_banner.icon" :size="22" />
 					<div class="ss-grow">
 						<div class="ss-banner-title">{{ approval_banner.title }}</div>
@@ -170,7 +205,7 @@
 							{{ doc.revision.note || "ฉบับตามสัญญาเดิม" }}
 							<template v-if="!doc.revision.pending && doc.revision.sent_by_name">
 								· ส่งโดย {{ doc.revision.sent_by_name }}
-								{{ thai_date(doc.revision.sent_on, { year: true }) }}
+								{{ thai_date(doc.revision.sent_on, { year: 'full' }) }}
 							</template>
 							<template v-for="f in doc.revision.snapshots" :key="f.file_url">
 								· <a :href="f.file_url" target="_blank">{{ f.file_name }}</a>
@@ -195,8 +230,17 @@
 					</h2>
 
 					<!-- จอกว้าง: ตารางรายการ -->
-					<div v-if="wide" class="ss-doc-table-wrap">
+					<div v-if="wide" class="ss-doc-table-wrap" :tabindex="sheet_view ? 0 : null" :role="sheet_view ? 'region' : null" :aria-label="sheet_view ? items_title : null">
 						<table class="ss-table ss-table--doc ss-doc-table">
+							<colgroup v-if="sheet_view">
+								<col class="c-idx" />
+								<col />
+								<col class="c-qty" />
+								<col class="c-uom" />
+								<col class="c-rate" />
+								<col class="c-amount" />
+								<col v-if="has_item_date" class="c-date" />
+							</colgroup>
 							<thead>
 								<tr>
 									<th class="is-idx">#</th>
@@ -238,7 +282,7 @@
 											:model-value="it[item_date_field]"
 											:label="item_date_label"
 											:subtitle="it.item_name || it.item_code"
-											:display="thai_date(it[item_date_field], { year: true })"
+											:display="thai_date(it[item_date_field], { year: 'full' })"
 											:min="doc.date"
 											required
 											editable
@@ -246,7 +290,7 @@
 										/>
 										<template v-else>{{
 											thai_date(it.schedule_date || it.delivery_date, {
-												year: true,
+												year: 'full',
 											})
 										}}</template>
 									</td>
@@ -313,41 +357,55 @@
 					</div>
 				</section>
 
-				<!-- ท้ายเอกสาร: ตัวเลือกภาษี + หมายเหตุ (ซ้าย) / สรุปยอด (ขวา) -->
-				<div class="ss-doc-foot">
-					<div class="ss-doc-notes">
-						<div v-if="is_mr" class="ss-dv-flags">
-							<span class="ss-flag" :class="{ 'is-on': doc.included_vat }">
-								<span class="ss-checkmark" :class="{ 'is-on': doc.included_vat }"
-									><Icon v-if="doc.included_vat" name="check" :size="12" :stroke="3.2"
-								/></span>
-								มูลค่ารวมภาษี
-							</span>
-							<span class="ss-flag" :class="{ 'is-on': doc.vat_override }">
-								<span class="ss-checkmark" :class="{ 'is-on': doc.vat_override }"
-									><Icon v-if="doc.vat_override" name="check" :size="12" :stroke="3.2"
-								/></span>
-								แก้ไขภาษี
-							</span>
-						</div>
-						<div v-if="doc.remarks || edit[remarks_field] || is_mr" class="ss-doc-remarks">
-							<span class="ss-doc-remarks-label"><Icon name="message" :size="17" /> หมายเหตุ</span>
-							<InlineEdit
-								v-if="edit[remarks_field]"
-								:model-value="doc.remarks"
-								label="หมายเหตุ"
-								add_label=""
-								multiline
-								editable
-								:save="(v) => save_field(remarks_field, v)"
-								><div class="ss-text-block">{{ doc.remarks || "–" }}</div></InlineEdit
-							>
-							<div v-else class="ss-text-block" :class="{ 'is-empty': !doc.remarks }">
-								{{ doc.remarks || "–" }}
-							</div>
-						</div>
+				<section v-if="sheet_view && accounting_fields.length" class="ss-doc-card">
+					<h2 class="ss-doc-card-title"><Icon name="calculator" :size="18" /> บัญชี</h2>
+					<dl class="ss-doc-fields ss-purchase-accounting">
+						<PurchaseField v-for="field in accounting_fields" :key="field.label" v-bind="field" />
+					</dl>
+					<div v-if="is_mr" class="ss-dv-flags">
+						<span class="ss-flag" :class="{ 'is-on': doc.included_vat }">
+							<span class="ss-checkmark" :class="{ 'is-on': doc.included_vat }"
+								><Icon v-if="doc.included_vat" name="check" :size="12" :stroke="3.2"
+							/></span>
+							มูลค่ารวมภาษี
+						</span>
+						<span class="ss-flag" :class="{ 'is-on': doc.vat_override }">
+							<span class="ss-checkmark" :class="{ 'is-on': doc.vat_override }"
+								><Icon v-if="doc.vat_override" name="check" :size="12" :stroke="3.2"
+							/></span>
+							แก้ไขภาษี
+						</span>
 					</div>
-					<div class="ss-doc-totals">
+				</section>
+
+				<div class="ss-doc-foot">
+					<div class="ss-doc-foot-notes">
+						<section class="ss-doc-notes" :class="{ 'ss-doc-card': sheet_view }">
+							<h2 v-if="sheet_view" class="ss-doc-card-title"><Icon name="message" :size="18" /> หมายเหตุ</h2>
+							<div v-if="sheet_view || doc.remarks || edit[remarks_field]" class="ss-doc-remarks">
+								<span v-if="!sheet_view" class="ss-doc-remarks-label"><Icon name="message" :size="17" /> หมายเหตุ</span>
+								<InlineEdit
+									v-if="edit[remarks_field]"
+									:model-value="doc.remarks"
+									label="หมายเหตุ"
+									add_label=""
+									multiline
+									editable
+									:save="(v) => save_field(remarks_field, v)"
+									><div class="ss-text-block">{{ doc.remarks || "—" }}</div></InlineEdit
+								>
+								<div v-else class="ss-text-block" :class="{ 'is-empty': !doc.remarks }">
+									{{ doc.remarks || "—" }}
+								</div>
+							</div>
+						</section>
+						<section v-if="sheet_view && doc.delivery" class="ss-doc-card">
+							<h2 class="ss-doc-card-title"><Icon name="truck" :size="18" /> สถานที่จัดส่ง</h2>
+							<PurchaseDelivery :delivery="doc.delivery" />
+						</section>
+					</div>
+					<PurchaseTotals v-if="sheet_view" :summary="doc.summary" :outstanding="doc.totals.outstanding_amount" :currency="doc.currency" />
+					<div v-else class="ss-doc-totals">
 						<span class="ss-doc-totals-icon"><Icon name="calculator" :size="20" /></span>
 						<div class="ss-totals">
 							<div v-for="r in doc.summary.rows" :key="r.label">
@@ -378,12 +436,78 @@
 						</div>
 					</div>
 				</div>
+
+				<section v-if="sheet_view" class="ss-doc-card ss-purchase-more">
+					<h2 class="ss-doc-card-title">
+						<button type="button" class="ss-purchase-more-toggle" :aria-expanded="show_more" aria-controls="purchase-more-fields" @click="show_more = !show_more">
+							เพิ่มเติม
+							<Icon :name="show_more ? 'chevron-up' : 'chevron-down'" :size="18" />
+						</button>
+					</h2>
+					<div v-show="show_more" id="purchase-more-fields" class="ss-purchase-more-fields">
+						<dl v-if="additional_fields.length" class="ss-doc-fields ss-purchase-accounting">
+							<PurchaseField
+								v-for="field in additional_fields"
+								:key="field.fieldname"
+								v-bind="field"
+								:editable="!!edit[field.fieldname]"
+								:save="(value) => save_field(field.fieldname, value)"
+							/>
+						</dl>
+						<span v-else class="ss-muted">—</span>
+					</div>
+				</section>
 			</div>
+			<PurchaseViewTab v-else :key="active_tab" :tab="tab_content[active_tab]" :currency="doc.currency" />
+			<aside v-if="sheet_view && doc && xl" v-show="side_open" class="ss-purchase-rail" aria-label="ข้อมูลเพิ่มเติม">
+				<div ref="docked_rail" class="ss-purchase-rail-scroll" />
+			</aside>
 			</div>
 		</div>
 
+		<Sheet
+			v-if="sheet_view"
+			:open="!!doc && side_open && !xl"
+			:side="wide"
+			:half="!wide"
+			title="ข้อมูลเพิ่มเติม"
+			@close="side_open = false"
+		>
+			<div ref="sheet_rail" />
+		</Sheet>
+
+		<!-- Keep the activity mounted for the closed badge and preserve the comment draft across breakpoints. -->
+		<div v-if="sheet_view" v-show="false" ref="hidden_rail" />
+		<Teleport v-if="doc && rail_target" :to="rail_target">
+			<DocActivity
+				ref="activity"
+				class="ss-purchase-activity"
+				:kind="params.kind"
+				:name="params.name"
+				:doctype="config.doctype"
+				:comments_only="params.kind === 'po'"
+				@count="activity_count = $event"
+			>
+				<template #approval>
+					<section v-if="approval_banner || approval_summary" class="ss-act-block">
+						<h3>การอนุมัติ/ลงนาม</h3>
+						<div v-if="approval_banner" class="ss-purchase-approval ss-banner" :class="`tone-${approval_banner.tone}`">
+							<Icon :name="approval_banner.icon" :size="18" />
+							<div>
+								<div class="ss-banner-title">{{ approval_banner.title }}</div>
+								<div class="ss-banner-text">{{ approval_banner.text }}</div>
+								<a v-if="doc.approval.proof" :href="doc.approval.proof" target="_blank" rel="noopener">เอกสารที่ลงนาม</a>
+							</div>
+						</div>
+						<p v-else class="ss-act-muted">{{ approval_summary }}</p>
+					</section>
+				</template>
+				<DocRelated :links="related" :label="link_label" always @open="open_link" />
+			</DocActivity>
+		</Teleport>
+
 		<!-- sidebar ขวาแยกจากเนื้อหา: จอ ≥1480 กางค้างและดันเนื้อหา (html[data-rside]) จอเล็กกว่าเลื่อนทับพร้อมพื้นหลังมืด -->
-		<Teleport to="#ss-layer">
+		<Teleport v-if="!sheet_view" to="#ss-layer">
 			<Transition name="ss-rside-fade">
 				<div v-if="side_open && !xl" class="ss-rside-backdrop" @click="side_open = false"></div>
 			</Transition>
@@ -412,30 +536,7 @@
 							:name="params.name"
 							:doctype="config.doctype"
 						>
-							<section v-if="related.length" class="ss-act-block">
-								<h3>เอกสารที่เกี่ยวข้อง</h3>
-								<div class="ss-flow">
-									<button
-										v-for="l in related"
-										:key="l.doctype + l.name"
-										type="button"
-										class="ss-flow-item"
-										@click="open_link(l)"
-									>
-										<Icon
-											:name="l.dir === 'before' ? 'chevron-left' : 'chevron-right'"
-											:size="16"
-										/>
-										<span class="ss-flow-main">
-											<small>{{ link_label(l.doctype) }}</small>
-											<b>{{ l.name }}</b>
-										</span>
-										<span class="ss-tag" :class="`tone-${l.status_tone}`">{{
-											l.status_label
-										}}</span>
-									</button>
-								</div>
-							</section>
+							<DocRelated :links="related" :label="link_label" @open="open_link" />
 						</DocActivity>
 					</div>
 				</aside>
@@ -575,39 +676,14 @@
 			@done="after_pay"
 		/>
 
-		<HtmlViewer
-			v-if="doc?.print_html"
-			:open="html_open"
-			:html="print_html"
-			:width="PRINT_W"
-			:height="1123"
-			:document_kind="config.doctype"
-			fit_height
+		<DocPrint
+			v-if="doc"
+			ref="printer"
+			:doctype="config.doctype"
 			:name="params.name"
 			:title="config.label"
-			:fetch_file="fetch_pdf"
-			:file_key="copies.join(',')"
-			@close="html_open = false"
-		>
-			<template #tools>
-				<label v-for="c in COPY_OPTIONS" :key="c.value" class="ss-checkline ss-pdf-check">
-					<input
-						type="checkbox"
-						:checked="copies.includes(c.value)"
-						:disabled="copies.length === 1 && copies.includes(c.value)"
-						@change="toggle_copy(c.value)"
-					/>
-					<span>{{ c.label }}</span>
-				</label>
-			</template>
-		</HtmlViewer>
-
-		<PdfViewer
-			:open="pdf"
-			:url="doc?.pdf_url"
-			:name="params.name"
-			:title="config.label"
-			@close="pdf = false"
+			:format="doc.print_html?.format"
+			:pdf_url="doc.pdf_url"
 		/>
 	</div>
 </template>
@@ -621,11 +697,16 @@ import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "..
 import TopBar from "../components/TopBar.vue";
 import Skeleton from "../components/Skeleton.vue";
 import Sheet from "../components/Sheet.vue";
-import PdfViewer from "../components/PdfViewer.vue";
-import HtmlViewer from "../components/HtmlViewer.vue";
+import DocPrint from "./DocPrint.vue";
 import DeleteSheet from "../components/DeleteSheet.vue";
 import RichText from "../components/RichText.vue";
 import DocActivity from "./DocActivity.vue";
+import DocRelated from "./DocRelated.vue";
+import PurchaseViewTab from "./PurchaseViewTab.vue";
+import PurchaseDelivery from "./PurchaseDelivery.vue";
+import PurchaseField from "./PurchaseField.vue";
+import PurchaseTotals from "./PurchaseTotals.vue";
+import { purchase_accounting, purchase_additional, purchase_header_fields, purchase_tabs, use_purchase_sticky } from "./purchase_view.js";
 import PaymentSheet from "./PaymentSheet.vue";
 import InlineEdit from "../components/InlineEdit.vue";
 import SelectBox from "../components/SelectBox.vue";
@@ -642,6 +723,7 @@ import {
 	money,
 	num,
 	post,
+	replace_params,
 	show_error,
 	state,
 	thai_date,
@@ -655,11 +737,31 @@ const params = { ...state.route.params, kind: doc_kind(state.route.params.kind) 
 const list_view = doc_list_view(params.kind);
 const form_target = doc_target(DOC_KINDS[params.kind] ? params.kind : "po", "form");
 const config = DOC_KINDS[params.kind] || DOC_KINDS.po;
+const sheet_view = !!config.sheet_view;
+const view = state.route.view;
 
 const doc = ref(null);
+const { doc_stick, purchase_stuck } = use_purchase_sticky(sheet_view);
 const busy = ref(false);
 const confirm = ref(false);
-const pdf = ref(false);
+const printer = ref(null);
+const print = () => printer.value?.print();
+const tab_content = computed(() => sheet_view && doc.value ? purchase_tabs(doc.value) : {});
+const tabs = computed(() => [
+	{ value: "main", label: sheet_view ? "รายละเอียด" : config.label },
+	...Object.entries(tab_content.value).map(([value, tab]) => ({ value, label: tab.label })),
+]);
+const active_tab = computed(() => {
+	const tab = state.route.params.tab;
+	return sheet_view && Object.hasOwn(tab_content.value, tab) ? tab : "main";
+});
+function select_tab(tab) {
+	if (!sheet_view || active_tab.value === tab) return;
+	const params = { ...state.route.params };
+	if (tab === "main") delete params.tab;
+	else params.tab = tab;
+	replace_params(view, params);
+}
 
 // แท็บเล็ต/จอใหญ่: ตารางรายการ + ช่องข้อมูลหลายคอลัมน์, มือถือ: การ์ด
 const mq_wide = window.matchMedia("(min-width: 768px)");
@@ -703,20 +805,23 @@ const edit = computed(() => Object.fromEntries((after.value?.fields || []).map((
 const due_field = computed(() => after.value?.due_field);
 const remarks_field = computed(() => after.value?.remarks_field);
 // ช่องที่ไม่มีที่แสดงในหน้าดู: ต่อท้ายช่องข้อมูล
-const extra_fields = computed(() =>
-	(after.value?.fields || []).filter(
-		(f) =>
-			![due_field.value, remarks_field.value].includes(f.fieldname) &&
-			!(f.fieldname === "title" && !config.party)
-	)
-);
+const extra_fields = computed(() => (after.value?.fields || []).filter(
+	(f) =>
+		![due_field.value, remarks_field.value].includes(f.fieldname) &&
+		!(f.fieldname === "title" && !config.party)
+));
+const purchase = computed(() => doc.value?.purchase_view || {});
+const purchasing_fields = computed(() => purchase_header_fields(purchase.value));
+const accounting_fields = computed(() => purchase_accounting(purchase.value));
+const additional_fields = computed(() => purchase_additional(purchase.value));
+const show_more = ref(state.route.params.tab === "more");
 const item_date_field = computed(
 	() => (after.value?.items || []).find((f) => ["schedule_date", "delivery_date"].includes(f)) || null
 );
 const item_date_head = computed(() =>
 	["po", "so"].includes(params.kind) ? (params.kind === "so" ? "กำหนดส่งมอบ" : "กำหนดส่ง") : "วันที่ต้องการ"
 );
-const item_date_label = computed(() => (item_date_field.value === "delivery_date" ? "กำหนดส่ง" : "ต้องการ"));
+const item_date_label = computed(() => (params.kind === "po" || item_date_field.value === "delivery_date" ? "กำหนดส่ง" : "ต้องการ"));
 
 async function save_after(values, items, apply) {
 	try {
@@ -738,10 +843,10 @@ async function save_after(values, items, apply) {
 const save_field = (field, value, apply) => save_after({ [field]: value }, null, apply);
 const save_item = (it, value) => save_after({}, [{ name: it.name, [item_date_field.value]: value }]);
 // ---------------------------------------------------------------- sidebar ขวา
-const SIDE_KEY = "consbiz.site.doc_side";
-const mq_xl = window.matchMedia("(min-width: 1480px)");
+const SIDE_KEY = sheet_view ? "consbiz.doc.sheet_rail" : "consbiz.site.doc_side";
+const mq_xl = window.matchMedia(sheet_view ? "(min-width: 1280px)" : "(min-width: 1480px)");
 const xl = ref(mq_xl.matches);
-const saved_side = (() => {
+let saved_side = (() => {
 	try {
 		return localStorage.getItem(SIDE_KEY);
 	} catch {
@@ -750,11 +855,22 @@ const saved_side = (() => {
 })();
 // จอใหญ่: ค่าเริ่มต้นเปิด (จำในเครื่อง) จอเล็ก: ปิดจนกดปุ่ม
 const side_open = ref(xl.value && saved_side !== "closed");
+const activity_count = ref(null);
+const hidden_rail = ref(null);
+const docked_rail = ref(null);
+const sheet_rail = ref(null);
+const rail_target = computed(() => (xl.value ? docked_rail.value : sheet_rail.value) || hidden_rail.value);
+const rail_label = computed(() => {
+	const count = activity_count.value;
+	return !side_open.value && count !== null ? `ข้อมูลเพิ่มเติม (${count} ไฟล์แนบและความเห็น)` : "ข้อมูลเพิ่มเติม";
+});
 function toggle_side() {
 	side_open.value = !side_open.value;
 	if (xl.value) {
+		const preference = side_open.value ? "open" : "closed";
+		if (sheet_view) saved_side = preference;
 		try {
-			localStorage.setItem(SIDE_KEY, side_open.value ? "open" : "closed");
+			localStorage.setItem(SIDE_KEY, preference);
 		} catch {
 			/* เก็บไม่ได้: ใช้ค่าเริ่มต้น */
 		}
@@ -765,20 +881,29 @@ const on_xl = () => {
 	side_open.value = xl.value && saved_side !== "closed";
 };
 mq_xl.addEventListener("change", on_xl);
+if (sheet_view) {
+	watch(wide, () => {
+		if (!xl.value) side_open.value = false;
+	}, { flush: "sync" });
+}
 const on_key = (e) => e.key === "Escape" && !xl.value && (side_open.value = false);
-window.addEventListener("keydown", on_key);
-watch(
-	() => side_open.value && xl.value,
-	(push) => {
-		if (push) document.documentElement.dataset.rside = "open";
-		else delete document.documentElement.dataset.rside;
-	},
-	{ immediate: true }
-);
+if (!sheet_view) {
+	window.addEventListener("keydown", on_key);
+	watch(
+		() => side_open.value && xl.value,
+		(push) => {
+			if (push) document.documentElement.dataset.rside = "open";
+			else delete document.documentElement.dataset.rside;
+		},
+		{ immediate: true }
+	);
+}
 onBeforeUnmount(() => {
 	mq_xl.removeEventListener("change", on_xl);
-	window.removeEventListener("keydown", on_key);
-	delete document.documentElement.dataset.rside;
+	if (!sheet_view) {
+		window.removeEventListener("keydown", on_key);
+		delete document.documentElement.dataset.rside;
+	}
 });
 
 // เอกสารถัดไปสร้างได้เฉพาะชนิดที่แอปนี้ดูแล (หน้างานขอซื้อได้ สั่งซื้อทำที่แอปออฟฟิศ)
@@ -826,73 +951,6 @@ const actions = computed(() => {
 		],
 	});
 });
-// ---------------------------------------------------------------- พิมพ์ (ตกลง 2026-11-19 ใช้จริง)
-// แบบพิมพ์ที่ตั้งในแอปเป็น HTML ของ ConsERP (doc.print_html, ตั้งค่าจัดซื้อ > แบบฟอร์มพิมพ์ เช่น ใบสั่งซื้อรูปแบบที่ 4)
-// = หน้าตัวอย่าง iframe ของหน้าพิมพ์ Frappe (/printview เอกสารแบ่งหน้าเองด้วย paginate.js) ติ๊กต้นฉบับ/สำเนา PDF แชร์/ดาวน์โหลด = แบบเดียวกันผ่าน Chrome
-// แบบอื่น (Print Designer ฯลฯ) = PdfViewer ตามเดิม
-const PRINT_W = 794;
-function print() {
-	if (!doc.value) return;
-	if (doc.value.print_html) open_html();
-	else pdf.value = true;
-}
-const html_open = ref(false);
-const html_loading = ref(false);
-const print_html = ref("");
-const PRINT_FIX = `<style>
-.action-banner { display: none !important; }
-html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
-.print-format-gutter { margin: 0 !important; padding: 0 !important; background: #fff !important; }
-@media screen {
-	html, body, .print-format-gutter { background: #e9ebef !important; }
-	.print-format { margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important;
-		min-height: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: none !important; }
-	.ec-sheet { margin: 0 0 14px; box-shadow: 0 1px 6px rgba(0,0,0,.18); }
-}
-</style>`;
-// ฉบับที่พิมพ์ (ติ๊กในหน้าตัวอย่าง อย่างน้อย 1 ฉบับ) ต้นฉบับ + สำเนา = ไฟล์เดียว เลขหน้านับใหม่ต่อฉบับ (purchase_order_print.copies_of)
-const COPY_OPTIONS = [
-	{ value: "original", label: "ต้นฉบับ" },
-	{ value: "copy", label: "สำเนา" },
-];
-const copies = ref(["original"]);
-function toggle_copy(value) {
-	const next = copies.value.includes(value) ? copies.value.filter((v) => v !== value) : [...copies.value, value];
-	if (!next.length) return;
-	copies.value = COPY_OPTIONS.map((c) => c.value).filter((v) => next.includes(v));
-	open_html();
-}
-const print_args = () => ({
-	doctype: config.doctype,
-	name: params.name,
-	format: doc.value.print_html.format,
-	no_letterhead: "1",
-	copies: copies.value.join(","),
-});
-const fetch_pdf = () =>
-	fetch(
-		`/api/method/frappe.utils.print_format.download_pdf?${new URLSearchParams({ ...print_args(), pdf_generator: "chrome" })}`,
-		{ credentials: "same-origin" }
-	);
-async function open_html() {
-	const q = new URLSearchParams(print_args());
-	html_loading.value = true;
-	try {
-		const res = await fetch(`/printview?${q}`, { credentials: "same-origin" });
-		if (!res.ok) throw new Error(`เปิดหน้าพิมพ์ไม่สำเร็จ (${res.status})`);
-		let html = await res.text();
-		// ลิงก์ CSS/ฟอนต์แบบ path ของไซต์ต้องอ้างจากไซต์ (iframe ที่เขียนด้วย document.write ไม่มี URL ของตัวเอง)
-		html = html.replace(/<head([^>]*)>/i, `<head$1><base href="${location.origin}/">`);
-		html = html.replace(/<\/head>/i, `${PRINT_FIX}</head>`);
-		print_html.value = html;
-		html_open.value = true;
-	} catch (error) {
-		show_error(error);
-	} finally {
-		html_loading.value = false;
-	}
-}
-
 const menu = computed(() => {
 	const d = doc.value;
 	if (!d) return [];
@@ -924,15 +982,6 @@ function after_delete() {
 	reload_summary();
 	go(list_view, {}, { replace: true });
 }
-
-const progress = computed(() =>
-	doc.value?.docstatus === 1
-		? (config.progress || [])
-				// null = ไม่มีขั้นนี้ (สั่งซื้อของใบขอซื้อผู้ว่าจ้างจัดหา)
-				.filter(([field]) => doc.value.progress[field] != null)
-				.map(([field, label]) => ({ label, value: doc.value.progress[field] || 0 }))
-		: []
-);
 
 const LINK_LABELS = {
 	"Material Request": "ใบขอซื้อ",
@@ -1026,7 +1075,13 @@ const signer_name = computed(() => {
 	if (ap?.signed_by_name && doc.value.docstatus === 1) return ap.signed_by_name;
 	return ap?.approver_name || (is_mr ? doc.value?.approve_by : null);
 });
-const when = (v) => (v ? thai_date(String(v).slice(0, 10), { year: true }) : "");
+const approval_summary = computed(() => {
+	const ap = doc.value?.approval;
+	if (ap && signer_name.value) return `${ap.words.who} ${signer_name.value}`;
+	if (ap?.status === "Approved") return null;
+	return "ยังไม่มีบันทึกการอนุมัติ/ลงนาม";
+});
+const when = (v) => (v ? thai_date(String(v).slice(0, 10), { year: 'full' }) : "");
 const approval_banner = computed(() => {
 	const d = doc.value;
 	const ap = d?.approval;
@@ -1164,3 +1219,64 @@ use_shortcuts({
 	i: () => doc.value && toggle_side(),
 });
 </script>
+
+<style scoped>
+.ss-purchase-view .ss-doc-frame {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto 1fr;
+	width: 100%;
+}
+.ss-purchase-view .ss-doc-frame.has-rail {
+	grid-template-columns: minmax(0, 1fr) 300px;
+}
+.ss-purchase-rail {
+	min-width: 0;
+	border-inline-start: 1px solid var(--ss-work-line, var(--ss-border));
+}
+.ss-purchase-rail-scroll {
+	position: sticky;
+	top: calc(var(--ss-head-h) + 60px);
+	max-height: calc(100dvh - var(--ss-head-h) - 72px);
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.ss-purchase-activity { gap: 0; }
+.ss-purchase-activity :deep(.ss-act-block) {
+	padding: 14px 16px;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.ss-purchase-activity :deep(.ss-act-block + .ss-act-block) {
+	border-top: 1px solid var(--ss-work-line, var(--ss-border));
+}
+.ss-purchase-approval {
+	align-items: flex-start;
+	margin: 0;
+	padding: 8px;
+}
+.ss-purchase-approval .ss-icon { flex: none; }
+.ss-doc-rail-toggle {
+	position: relative;
+}
+.ss-doc-rail-toggle.is-on {
+	background: var(--ss-brand-soft);
+	color: var(--ss-brand);
+}
+.ss-doc-rail-badge {
+	position: absolute;
+	right: -3px;
+	top: -3px;
+	min-width: 15px;
+	padding: 0 3px;
+	border-radius: var(--ss-radius-badge);
+	background: var(--ss-accent);
+	color: var(--ss-navy);
+	font-size: var(--ss-fs-sm);
+	line-height: 15px;
+}
+@media (max-width: 767px) {
+	.ss-doc-rail-toggle { margin-inline: 4px 8px; }
+}
+</style>

@@ -199,12 +199,10 @@ class ConstructionManagement(Document):
 
 	def set_duration(self):
 		"""ระยะเวลาสัญญา (วัน) นับรวมวันแรก"""
-		if self.start_date and self.finish_date:
-			if getdate(self.finish_date) < getdate(self.start_date):
-				frappe.throw(_("วันที่สิ้นสุดสัญญาต้องไม่ก่อนวันที่เริ่มสัญญา"))
-			self.duration = (getdate(self.finish_date) - getdate(self.start_date)).days + 1
-		else:
-			self.duration = 0
+		duration = contract_days(self.start_date, self.finish_date)
+		if duration is not None and duration <= 0:
+			frappe.throw(_("วันที่สิ้นสุดสัญญาต้องไม่ก่อนวันที่เริ่มสัญญา"))
+		self.duration = duration or 0
 
 	def apply_extensions(self):
 		"""วันสิ้นสุดสัญญาปรับปรุง = วันสิ้นสุดเดิม + วันที่อนุมัติของ EOT ทุกฉบับ (วันปฏิทิน)"""
@@ -484,6 +482,13 @@ def count_working_days(start_date, end_date, holidays):
 	if not holidays or days <= 0:
 		return max(days, 0)
 	return sum(1 for n in range(days) if start + datetime.timedelta(days=n) not in holidays)
+
+
+def contract_days(start_date, finish_date):
+	"""จำนวนวันปฏิทิน นับทั้งวันเริ่มและวันสิ้นสุด"""
+	if start_date and finish_date:
+		return (getdate(finish_date) - getdate(start_date)).days + 1
+	return None
 
 
 def add_working_days(start_date, duration, holidays):

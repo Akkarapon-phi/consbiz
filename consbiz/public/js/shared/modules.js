@@ -1,4 +1,4 @@
-// หมวดงาน (module) ของทุกแอปใน ConsERP ที่ติดตั้งตัวเดียว: ชื่อ/ไอคอน/สีของหมวด อยู่ที่นี่ที่เดียว
+// หมวดงาน (module) ของทุกแอปใน ConsERP ที่ติดตั้งตัวเดียว: ชื่อและไอคอนของหมวด อยู่ที่นี่ที่เดียว
 // sections.js ของแต่ละแอปดึงค่าจากที่นี่ (หน้า/เมนูย่อย/ตัวเลข อยู่ใน sections.js)
 // หน้า Desktop และ Dock แสดงหมวดของแอปอื่นด้วย (ลิงก์ไป bundle ของแอปนั้น โหลดหน้าใหม่)
 // รายการหมวดที่ผู้ใช้มีสิทธิ์ของทุกแอปมาจาก server: boot.modules (site_app.app_modules)
@@ -22,11 +22,6 @@ export const GROUPS = [
 	{ key: "contractor", label: "ผู้รับเหมา" },
 ];
 
-// หน้าตาใหม่ (กรมท่า + ทอง, Design.md "สิ่งที่ตกลงแล้ว" 2026-11-16) ใช้ทุกหมวดทุกแอป
-// CSS ใช้ [data-look="new"] (api.js set_section / AppShell) หมวดที่ยังต้องใช้หน้าตาเดิมใส่ใน OLD_LOOK
-const OLD_LOOK = new Set([]);
-export const NEW_LOOK = { has: (section) => !OLD_LOOK.has(section) };
-
 export const MODULE_META = {
 	site: {
 		store: {
@@ -34,24 +29,18 @@ export const MODULE_META = {
 			title: "สโตร์หน้างาน",
 			note: "รับของ เบิก ยืม-คืน คลัง",
 			icon: "package",
-			theme: "#1f6feb",
-			colors: ["#1f6feb", "#5b3df5"],
 		},
 		work: {
 			label: "ควบคุมงาน",
 			title: "ควบคุมงาน",
 			note: "ความคืบหน้า รายงานประจำวัน คอนกรีต ตรวจงาน",
 			icon: "hardhat",
-			theme: "#e8590c",
-			colors: ["#e8590c", "#d6336c"],
 		},
 		pm: {
 			label: "แผนงาน",
 			title: "แผนงาน",
 			note: "ภาพรวม แผนงาน Look-ahead ทรัพยากร การเงิน เอกสาร",
 			icon: "gantt",
-			theme: "#1e3a8a",
-			colors: ["#1e3a8a", "#0369a1"],
 		},
 		// ขอซื้อ: หน้างานขอวัสดุ/สิ่งของไปยังออฟฟิศ (หน้าใบขอซื้อชุดเดียวกับจัดซื้อ)
 		buy: {
@@ -59,8 +48,6 @@ export const MODULE_META = {
 			title: "ขอซื้อ",
 			note: "ขอวัสดุ/สิ่งของที่ต้องการจากออฟฟิศ ติดตามการสั่งซื้อ/รับของ",
 			icon: "cart",
-			theme: "#0d9488",
-			colors: ["#0d9488", "#0284c7"],
 		},
 		// แผนตัดเหล็ก (เดิมเป็นเมนูในควบคุมงาน) consbiz/bar_cut_app.py
 		rebar: {
@@ -68,8 +55,6 @@ export const MODULE_META = {
 			title: "แผนการตัดเหล็ก",
 			note: "แผนตัดเหล็ก ผลการตัด",
 			icon: "scissors",
-			theme: "#9333ea",
-			colors: ["#9333ea", "#4f46e5"],
 		},
 	},
 	office: {
@@ -80,32 +65,24 @@ export const MODULE_META = {
 			group: "project_admin",
 			note: "ลงเวลาคนงานรายวัน เบิกล่วงหน้า ทะเบียนคนงาน",
 			icon: "briefcase",
-			theme: "#475569",
-			colors: ["#475569", "#0f766e"],
 		},
 		purchase: {
 			label: "จัดซื้อ",
 			title: "จัดซื้อ",
 			note: "ขอซื้อ สั่งซื้อ ใบแจ้งหนี้ซื้อ",
 			icon: "cart",
-			theme: "#0d9488",
-			colors: ["#0d9488", "#0284c7"],
 		},
 		sales: {
 			label: "ขาย",
 			title: "ขาย",
 			note: "ใบเสนอราคา ใบสั่งขาย ใบแจ้งหนี้",
 			icon: "trending",
-			theme: "#c026d3",
-			colors: ["#c026d3", "#7c3aed"],
 		},
 		boq: {
 			label: "BOQ",
 			title: "BOQ",
 			note: "ประมาณราคา รายการงานและราคาต่อหน่วย",
 			icon: "calculator",
-			theme: "#b45309",
-			colors: ["#b45309", "#a16207"],
 		},
 		// ฝ่ายบุคคล: สรุปวันทำงาน → Attendance (consbiz/hr_attendance.py) เฉพาะ HR
 		hr: {
@@ -113,8 +90,6 @@ export const MODULE_META = {
 			title: "ฝ่ายบุคคล",
 			note: "สรุปวันทำงาน บันทึก Attendance",
 			icon: "users",
-			theme: "#be123c",
-			colors: ["#be123c", "#c2410c"],
 		},
 		// สารบรรณ: หนังสือเข้า-ออก ใบนำส่งเอกสาร ใบปะหน้าซอง (consbiz/saraban.py)
 		saraban: {
@@ -123,8 +98,6 @@ export const MODULE_META = {
 			title: "งานสารบรรณ",
 			note: "หนังสือเข้า-ออก ใบนำส่งเอกสาร ใบปะหน้าซอง",
 			icon: "send",
-			theme: "#0e7490",
-			colors: ["#0e7490", "#4f46e5"],
 		},
 		// ผู้รับเหมาช่วง: สัญญาจ้างเหมาช่วง + ใบเบิกงวด (consbiz/subcontract_app.py)
 		subcontract: {
@@ -133,8 +106,6 @@ export const MODULE_META = {
 			title: "ผู้รับเหมาช่วง",
 			note: "สัญญาจ้างเหมาช่วง ใบเบิกงวด",
 			icon: "hardhat",
-			theme: "#9a3412",
-			colors: ["#9a3412", "#b45309"],
 		},
 		// บัญชี: รับ-จ่ายชำระ ภาษี หัก ณ ที่จ่าย (consbiz/accounting_app.py) + เงินประกันผลงาน (consbiz/retention_app.py)
 		accounting: {
@@ -142,8 +113,6 @@ export const MODULE_META = {
 			title: "บัญชี",
 			note: "รับ-จ่ายชำระ ภาษีซื้อ-ขาย หัก ณ ที่จ่าย เงินประกันผลงาน",
 			icon: "wallet",
-			theme: "#1d4ed8",
-			colors: ["#1d4ed8", "#0f766e"],
 		},
 		// ข้อมูลหลัก: พนักงาน สินค้า/วัสดุ ลูกค้า ผู้ขาย โครงการ (consbiz/master_data.py)
 		master: {
@@ -151,8 +120,6 @@ export const MODULE_META = {
 			title: "ข้อมูลหลัก",
 			note: "พนักงาน สินค้า/วัสดุ ลูกค้า ผู้ขาย โครงการ",
 			icon: "grid",
-			theme: "#4d7c0f",
-			colors: ["#4d7c0f", "#0f766e"],
 		},
 	},
 	self: {
@@ -161,8 +128,6 @@ export const MODULE_META = {
 			title: "Self Service",
 			note: "ลงเวลา ขอลา สลิปเงินเดือน",
 			icon: "user",
-			theme: "#15803d",
-			colors: ["#15803d", "#0f766e"],
 		},
 		// รวมเอกสารที่รออนุมัติทุกชนิดไว้ที่เดียว (ตอนนี้งาน HR) consbiz/approvals.py
 		approve: {
@@ -170,19 +135,15 @@ export const MODULE_META = {
 			title: "อนุมัติ",
 			note: "ใบลา ลงเวลา เบิกเงิน เคลียร์ค่าใช้จ่าย",
 			icon: "clipboard-check",
-			theme: "#4338ca",
-			colors: ["#4338ca", "#7c3aed"],
 		},
 	},
-	// แอปผู้รับเหมาช่วง (/contractor, คนนอก) consbiz/contractor_app.py สีเดียวกับหมวด ผรม. ของออฟฟิศ
+	// แอปผู้รับเหมาช่วง (/contractor, คนนอก) consbiz/contractor_app.py
 	contractor: {
 		contractor: {
 			label: "ผู้รับเหมา",
 			title: "ผู้รับเหมาช่วง",
 			note: "สัญญา ใบเบิกงวด",
 			icon: "hardhat",
-			theme: "#9a3412",
-			colors: ["#9a3412", "#b45309"],
 		},
 	},
 };
@@ -195,8 +156,7 @@ export const DESKTOP = {
 	note: "เลือกงาน",
 	icon: "grid",
 	home: "desktop",
-	theme: "#2e3754",
-	colors: ["#2e3754", "#475569"],
+
 	tabs: [{ view: "desktop", label: "หน้าแรก", icon: "grid" }],
 };
 

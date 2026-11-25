@@ -6,14 +6,23 @@
 		<Transition name="ss-sheet">
 			<div
 				v-if="open"
+				ref="panel"
 				class="ss-sheet"
-				:class="{ 'ss-sheet--full': full, 'ss-sheet--half': half, 'ss-sheet--wide': wide }"
-				:style="drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : null"
+				:class="{ 'ss-sheet--full': full, 'ss-sheet--half': half, 'ss-sheet--wide': wide, 'ss-sheet--side': side }"
+				:style="drag ? { transform: `translate(-50%, ${drag}px)`, transition: 'none' } : null"
 				role="dialog"
 				aria-modal="true"
-				:aria-label="title"
+				:aria-label="title || 'หน้าต่าง'"
+				tabindex="-1"
+				@keydown="on_key"
 			>
-				<div class="ss-sheet-grip" @pointerdown="start_drag">
+				<div
+					class="ss-sheet-grip"
+					@pointerdown="start_drag"
+					@pointermove="move_drag"
+					@pointerup="end_drag"
+					@lostpointercapture="cancel_drag"
+				>
 					<span></span>
 				</div>
 				<div v-if="title || $slots.header" class="ss-sheet-head">
@@ -38,7 +47,7 @@
 
 <script setup>
 // Bottom sheet: ลากแถบด้านบนลงเพื่อปิด
-import { onBeforeUnmount, ref, watch } from "vue";
+import { nextTick, ref, watch } from "vue";
 import Icon from "./Icon.vue";
 
 const props = defineProps({
@@ -48,41 +57,96 @@ const props = defineProps({
 	full: Boolean,
 	half: Boolean,
 	wide: Boolean,
+	side: Boolean,
 	// ฟอร์มกรอก: เว้นระยะช่อง/กล่องในตัวเท่ากัน (.ss-sheet-body.is-form) sheet ดูข้อมูลไม่ต้องใส่
 	form: Boolean,
 });
 const emit = defineEmits(["close"]);
 const drag = ref(0);
+const panel = ref(null);
+let gesture;
 
 function close() {
 	emit("close");
 }
 
 function start_drag(event) {
-	const start = event.clientY;
-	const move = (e) => (drag.value = Math.max(0, e.clientY - start));
-	const end = () => {
-		window.removeEventListener("pointermove", move);
-		window.removeEventListener("pointerup", end);
-		if (drag.value > 90) close();
-		drag.value = 0;
-	};
-	window.addEventListener("pointermove", move);
-	window.addEventListener("pointerup", end);
+	if (gesture || event.button !== 0) return;
+	event.currentTarget.setPointerCapture(event.pointerId);
+	gesture = { id: event.pointerId, start: event.clientY };
 }
 
-// ล็อกการเลื่อนหน้าหลังขณะเปิด, จอใหญ่กด Esc ปิดได้
-const on_key = (event) => event.key === "Escape" && close();
+function move_drag(event) {
+	if (gesture?.id === event.pointerId) drag.value = Math.max(0, event.clientY - gesture.start);
+}
+
+function end_drag(event) {
+	if (gesture?.id !== event.pointerId) return;
+	if (event.clientY - gesture.start > 90) close();
+	cancel_drag(event);
+}
+
+function cancel_drag(event) {
+	if (gesture?.id !== event.pointerId) return;
+	gesture = null;
+	drag.value = 0;
+}
+
+function on_key(event) {
+	if (event.defaultPrevented) return;
+	if (event.key === "Escape") {
+		event.stopPropagation();
+		close();
+		return;
+	}
+	if (event.key !== "Tab") return;
+	const controls = [...panel.value.querySelectorAll(
+		"button, a[href], input, select, textarea, [tabindex], [contenteditable='true']"
+	)].filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+	const first = controls[0];
+	const last = controls.at(-1);
+	const active = document.activeElement;
+	if (!first || (event.shiftKey ? active === first || active === panel.value : active === last)) {
+		event.preventDefault();
+		((event.shiftKey ? last : first) || panel.value).focus();
+	}
+}
+
 watch(
 	() => props.open,
-	(open) => {
-		document.body.classList.toggle("ss-locked", open);
-		window[open ? "addEventListener" : "removeEventListener"]("keydown", on_key);
+	async (open, _old, on_cleanup) => {
+		if (!open) return;
+		const opener = document.activeElement;
+		on_cleanup(() => {
+			if (panel.value?.contains(document.activeElement)) opener?.focus({ preventScroll: true });
+		});
+		await nextTick();
+		if (props.open && document.activeElement === opener)
+			panel.value?.focus({ preventScroll: true });
 	},
 	{ immediate: true }
 );
-onBeforeUnmount(() => {
-	document.body.classList.remove("ss-locked");
-	window.removeEventListener("keydown", on_key);
-});
 </script>
+
+<style scoped>
+@media (min-width: 768px) {
+	.ss-sheet.ss-sheet--side {
+		inset: calc(var(--ss-head-h) + 12px) 12px 12px auto;
+		width: min(360px, calc(100vw - 24px));
+		max-height: none;
+		transform: none;
+	}
+	.ss-sheet--side:is(.ss-sheet-enter-from, .ss-sheet-leave-to) {
+		transform: translateX(calc(100% + 12px));
+		opacity: 1;
+	}
+	.ss-sheet--side:is(.ss-sheet-enter-active, .ss-sheet-leave-active) {
+		transition: transform 0.25s var(--ss-ease);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ss-sheet--side:is(.ss-sheet-enter-active, .ss-sheet-leave-active) {
+		transition: none;
+	}
+}
+</style>

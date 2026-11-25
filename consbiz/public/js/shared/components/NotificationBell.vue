@@ -18,7 +18,7 @@
 	</button>
 	<Teleport to="body">
 		<Transition name="ss-pop-menu">
-			<div v-if="open" ref="panel" class="ss-bell-pop" role="dialog" aria-label="การแจ้งเตือน" :style="position">
+			<div v-if="open" ref="panel" class="ss-bell-pop" role="dialog" aria-label="การแจ้งเตือน" tabindex="-1" :style="position">
 				<div class="ss-bell-head">
 					<b>การแจ้งเตือน<small v-if="unread" class="ss-bell-unread">ยังไม่อ่าน {{ unread }}</small></b>
 					<button v-if="unread" type="button" @click="mark_all_read">อ่านทั้งหมด</button>
@@ -34,14 +34,14 @@
 						</button>
 					</li>
 				</ul>
-				<div v-else class="ss-bell-empty">{{ notifications.loaded ? "ไม่มีการแจ้งเตือน" : "กำลังโหลด..." }}</div>
+				<div v-else class="ss-bell-empty" aria-live="polite">{{ notifications.loaded ? "ไม่มีการแจ้งเตือน" : "กำลังโหลด…" }}</div>
 			</div>
 		</Transition>
 	</Teleport>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import Icon from "./Icon.vue";
 import { strip_html, time_ago } from "../api.js";
 import {
@@ -59,7 +59,7 @@ const open = ref(false);
 const position = ref({});
 const unread = computed(() => notifications.items.filter((item) => !item.read).length);
 
-function toggle() {
+async function toggle() {
 	if (open.value) {
 		open.value = false;
 		return;
@@ -71,6 +71,8 @@ function toggle() {
 	position.value = { top: `${rect.bottom + 8}px`, right: `${Math.max(8, right)}px` };
 	open.value = true;
 	refresh_notifications();
+	await nextTick();
+	panel.value?.focus({ preventScroll: true });
 }
 
 function open_item(item) {
@@ -88,7 +90,9 @@ function on_outside(event) {
 	open.value = false;
 }
 function on_key(event) {
-	if (event.key === "Escape") open.value = false;
+	if (!open.value || event.key !== "Escape") return;
+	open.value = false;
+	button.value?.focus({ preventScroll: true });
 }
 
 onMounted(() => {

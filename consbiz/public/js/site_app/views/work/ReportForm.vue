@@ -223,10 +223,11 @@
 									<Stepper
 										v-if="is_qty(row)"
 										v-model="row.qty"
+										:invalid="show_errors && !!row_error(row)"
 										:step="qty_step(row)"
 										:max="null"
 									/>
-									<Stepper v-else v-model="row.percent" :step="5" :max="100" />
+									<Stepper v-else v-model="row.percent" :step="5" :max="100" :invalid="show_errors && !!row_error(row)" />
 									<span class="ss-task-unit">
 										<b>{{ is_qty(row) ? task_of(row).uom || "หน่วย" : "%" }}</b>
 										<small v-if="is_qty(row)">= {{ pct(row_percent(row)) }}%</small>

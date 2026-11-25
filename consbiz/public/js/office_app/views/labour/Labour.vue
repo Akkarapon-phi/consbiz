@@ -83,7 +83,16 @@
 							<button type="button" class="ss-icon-btn" title="รอบก่อน" aria-label="รอบก่อน" @click="go_period(-1)">
 								<Icon name="chevron-left" :size="17" />
 							</button>
-							<span class="lb-period-label">{{ period_label }}</span>
+							<button
+								v-if="can_set_period"
+								type="button"
+								class="lb-period-label lb-period-edit"
+								title="ปรับช่วงของรอบนี้ (เช่น จ่ายเร็วก่อนวันหยุด)"
+								@click="open_period"
+							>
+								{{ period_label }} <Icon name="pen" :size="12" />
+							</button>
+							<span v-else class="lb-period-label">{{ period_label }}</span>
 							<button
 								type="button"
 								class="ss-icon-btn"
@@ -136,7 +145,16 @@
 						<button type="button" class="ss-icon-btn" aria-label="รอบก่อน" @click="go_period(-1)">
 							<Icon name="chevron-left" :size="20" />
 						</button>
-						<span class="lb-period-label">{{ period_label }}</span>
+						<button
+								v-if="can_set_period"
+								type="button"
+								class="lb-period-label lb-period-edit"
+								title="ปรับช่วงของรอบนี้ (เช่น จ่ายเร็วก่อนวันหยุด)"
+								@click="open_period"
+							>
+								{{ period_label }} <Icon name="pen" :size="12" />
+							</button>
+							<span v-else class="lb-period-label">{{ period_label }}</span>
 						<button type="button" class="ss-icon-btn" aria-label="รอบถัดไป" :disabled="data.to_date >= data.today" @click="go_period(1)">
 							<Icon name="chevron-right" :size="20" />
 						</button>
@@ -466,6 +484,35 @@
 			@saved="on_saved"
 		/>
 
+		<Sheet :open="!!period_form" title="ปรับช่วงของรอบ" :subtitle="`ตอนนี้ ${period_label}`" form @close="period_form = null">
+			<template v-if="period_form">
+				<label class="ss-field">
+					<span class="ss-field-label">วันเริ่ม</span>
+					<DateInput v-model="period_form.from_date" :max="data.today" />
+				</label>
+				<label class="ss-field">
+					<span class="ss-field-label">วันสิ้นสุด</span>
+					<DateInput v-model="period_form.to_date" />
+				</label>
+				<p class="ss-muted lb-small">
+					ใช้เมื่อรอบนี้ต่างจากปกติ เช่น จ่ายเร็วก่อนวันหยุดยาว รอบถัดไปจะเริ่มต่อจากวันสิ้นสุดนี้เอง
+					ห้ามทับรอบอื่น และวันที่ลงเวลาไว้แล้วต้องอยู่ในช่วงใหม่ (กติการอบปกติตั้งที่ ตั้งค่า &gt; ค่าแรงคนงาน)
+				</p>
+			</template>
+			<template #footer>
+				<div class="ss-sheet-actions">
+					<button
+						type="button"
+						class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg"
+						:disabled="busy || !period_form?.from_date || !period_form?.to_date"
+						@click="save_period"
+					>
+						บันทึกช่วง
+					</button>
+				</div>
+			</template>
+		</Sheet>
+
 		<Sheet :open="team_picker" title="เลือกทีม" :subtitle="`${all_teams.length} ทีม`" @close="team_picker = false">
 			<input v-model="team_txt" class="ss-input" placeholder="ค้นหาทีม" />
 			<div class="lb-team-list">
@@ -571,9 +618,13 @@ const days = computed(() => {
 });
 const period_label = computed(() => {
 	if (!data.value) return "";
-	const from = day_no(data.value.from_date);
-	return `${from}-${thai_date(data.value.to_date, { year: true })}`;
+	const { from_date, to_date } = data.value;
+	// รอบที่ข้ามเดือน (รายสัปดาห์/ปรับช่วงเอง) แสดงเดือนของวันเริ่มด้วย
+	const from = from_date.slice(0, 7) === to_date.slice(0, 7) ? day_no(from_date) : thai_date(from_date);
+	return `${from}-${thai_date(to_date, { year: true })}`;
 });
+const can_set_period = computed(() => data.value?.can_edit && data.value.docstatus === 0);
+const period_form = ref(null);
 const saved_holidays = computed(() => new Set(data.value?.holidays || []));
 const holidays_changed = computed(
 	() =>
@@ -817,6 +868,24 @@ function go_period(step) {
 	load(step < 0 ? add_days(data.value.from_date, -1) : add_days(data.value.to_date, 1));
 }
 
+function open_period() {
+	if (dirty_count.value) return toast("บันทึกการลงเวลาก่อนปรับช่วง", "error");
+	period_form.value = { from_date: data.value.from_date, to_date: data.value.to_date };
+}
+
+async function save_period() {
+	busy.value = true;
+	try {
+		apply(await post(API + "set_period", { project: state.project.name, date: data.value.from_date, ...period_form.value }));
+		period_form.value = null;
+		toast(`ปรับรอบเป็น ${period_label.value} แล้ว`, "success");
+	} catch (error) {
+		show_error(error);
+	} finally {
+		busy.value = false;
+	}
+}
+
 function pick_day(date) {
 	if (!date) return;
 	if (date >= data.value.from_date && date <= data.value.to_date) {
@@ -998,6 +1067,20 @@ load(anchor.value);
 	gap: 4px;
 	white-space: nowrap;
 }
+.lb-period-edit {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	border-radius: 6px;
+}
+.lb-period-edit:hover {
+	background: var(--ss-brand-soft);
+}
 .lb-period-label {
 	min-width: 110px;
 	text-align: center;
@@ -1018,8 +1101,7 @@ load(anchor.value);
 	overflow: auto;
 	max-height: calc(100vh - 250px);
 	background: var(--ss-surface);
-	border: 1px solid var(--ss-border);
-	border-top: 0;
+	box-shadow: var(--ss-shadow-sm);
 	border-radius: 0 0 10px 10px;
 }
 .lb-grid {
@@ -1103,15 +1185,14 @@ load(anchor.value);
 	height: 28px;
 	padding: 0 2px;
 	border: 0;
-	background: transparent;
+	background: var(--ss-field);
 	text-align: center;
 	font: inherit;
 	color: var(--ss-text);
 	outline: none;
 }
 .lb-cell input:focus {
-	box-shadow: inset 0 0 0 2px var(--ss-brand);
-	background: var(--ss-surface);
+	box-shadow: var(--ss-focus-ring);
 }
 .lb-cell input:disabled {
 	color: var(--ss-muted);
@@ -1123,7 +1204,8 @@ load(anchor.value);
 	background: var(--ss-brand-soft);
 }
 .lb-cell.is-bad input {
-	box-shadow: inset 0 0 0 2px #be123c;
+	background: var(--ss-danger-soft);
+	box-shadow: var(--ss-error-ring);
 }
 .lb-total,
 .lb-money {
@@ -1321,7 +1403,7 @@ load(anchor.value);
 	gap: 8px;
 }
 .lb-card.is-changed {
-	border-color: var(--ss-brand);
+	background: var(--ss-brand-soft);
 }
 .lb-card-input {
 	display: flex;

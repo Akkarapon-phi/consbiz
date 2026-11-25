@@ -517,7 +517,7 @@ load();
 .hr-shift-search { max-width: 200px; }
 .hr-shift-grid-wrap {
 	overflow-x: auto;
-	border: 1px solid var(--ss-work-line, var(--ss-border));
+	box-shadow: var(--ss-shadow-sm);
 	border-radius: 14px;
 	background: var(--ss-work-card, var(--ss-surface));
 }

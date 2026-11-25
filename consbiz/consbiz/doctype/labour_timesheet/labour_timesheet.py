@@ -1,7 +1,8 @@
 # Copyright (c) 2026, Siricons and contributors
 # For license information, please see license.txt
 
-# ลงเวลา + ค่าแรงคนงานรายวัน 1 ใบต่อโครงการต่อรอบ (period_of: 1-15 / 16-สิ้นเดือน)
+# ลงเวลา + ค่าแรงคนงานรายวัน 1 ใบต่อโครงการต่อรอบ (period_of: ตามกติการอบใน Labour Settings ไม่ตั้ง = 1-15 / 16-สิ้นเดือน)
+# ช่วงของใบปรับเองได้ก่อนอนุมัติ (consbiz.labour.set_period) ห้ามทับใบอื่น
 # ธุรการลงเวลาในแอป (consbiz.labour.save_sheet) แถว days = 1 คนต่อวัน
 # ตาราง pay คำนวณใหม่ทุกครั้งที่บันทึก (calculate) กรอกได้เฉพาะ other_deduction / deduction_remark
 # แต่ละแถว = ชั่วโมงทำงานจริงของคนงานในวันนั้น ไม่เกิน 8 = เวลาปกติ ส่วนเกิน = OT (ot_hours)
@@ -34,12 +35,64 @@ MAX_HOURS = 24
 MANUAL_PAY_FIELDS = ("other_deduction", "deduction_remark")
 
 
-def period_of(day):
-	"""รอบค่าแรงของวัน day: 1-15 หรือ 16-สิ้นเดือน"""
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+DEFAULT_CYCLE = frappe._dict(from_date=None, cycle="Half Month", cut_day=15, week_start="Monday")
+
+
+def cycles_of(company):
+	"""กติการอบของบริษัท (Labour Settings.pay_cycles) เรียงตามวันเริ่มใช้"""
+	if not company:
+		return []
+	return frappe.get_all(
+		"Labour Pay Cycle",
+		filters={"parent": company, "parenttype": "Labour Settings", "parentfield": "pay_cycles"},
+		fields=["from_date", "cycle", "cut_day", "week_start"],
+		order_by="from_date asc",
+	)
+
+
+def calendar_period(rule, day):
+	"""รอบตามปฏิทินของกติกา rule ที่ครอบวัน day"""
+	if rule.cycle == "Weekly":
+		start = add_days(day, -((day.weekday() - WEEKDAYS.index(rule.week_start or "Monday")) % 7))
+		return start, add_days(start, 6)
+	if rule.cycle == "Monthly":
+		return get_first_day(day), getdate(get_last_day(day))
+	cut = min(max(int(rule.cut_day or 15), 1), 27)
+	if day.day <= cut:
+		return day.replace(day=1), day.replace(day=cut)
+	return day.replace(day=cut + 1), getdate(get_last_day(day))
+
+
+def period_of(day, project=None, company=None):
+	"""รอบค่าแรงที่ครอบวัน day (สำหรับวันที่ยังไม่มีใบ)
+	1. รอบตามปฏิทินของกติกาที่ใช้ ณ วันนั้น (ไม่ตั้ง = ครึ่งเดือน 1-15 / 16-สิ้นเดือน)
+	2. ตัดไม่ให้ข้ามวันเปลี่ยนกติกา
+	3. ตัดไม่ให้ทับใบก่อน/ใบถัดไปของโครงการ (ใบที่ปรับช่วงเองแล้ว รอบถัดไปจึงเริ่มต่อจากวันจบของใบนั้น)"""
 	day = getdate(day)
-	if day.day <= 15:
-		return day.replace(day=1), day.replace(day=15)
-	return day.replace(day=16), getdate(get_last_day(day))
+	if project and not company:
+		company = frappe.db.get_value("Project", project, "company")
+	rules = cycles_of(company)
+	current = next((r for r in reversed(rules) if getdate(r.from_date) <= day), None) or DEFAULT_CYCLE
+	start, end = calendar_period(current, day)
+	if current.from_date:
+		start = max(start, getdate(current.from_date))
+	later = next((r for r in rules if getdate(r.from_date) > day), None)
+	if later:
+		end = min(end, add_days(getdate(later.from_date), -1))
+	if project:
+		base = {"project": project, "docstatus": ("<", 2)}
+		before = frappe.get_all(
+			"Labour Timesheet", filters={**base, "to_date": ("<", day)}, pluck="to_date", order_by="to_date desc", limit=1
+		)
+		after = frappe.get_all(
+			"Labour Timesheet", filters={**base, "from_date": (">", day)}, pluck="from_date", order_by="from_date asc", limit=1
+		)
+		if before:
+			start = max(start, add_days(getdate(before[0]), 1))
+		if after:
+			end = min(end, add_days(getdate(after[0]), -1))
+	return getdate(start), getdate(end)
 
 
 class LabourTimesheet(Document):

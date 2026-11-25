@@ -15,6 +15,7 @@ from consbiz.consbiz.doctype.construction_management.construction_management imp
 	EXTENSION_OF_TIME,
 	VARIATION_ORDER,
 	actual_progress_at,
+	contract_days,
 	floor_period,
 	get_holiday_dates,
 	is_counted,
@@ -92,6 +93,10 @@ def get_dashboard(name, date=None):
 	delay = analyse(doc, day)
 	tasks = delay["tasks"]
 	summary = delay["summary"]
+	duration = contract_days(doc.start_date, summary.contract_finish)
+	if duration is not None and duration <= 0:
+		duration = None
+	elapsed = min(max(contract_days(doc.start_date, day), 0), duration) if duration else None
 	plan, basis = target_progress(doc, day)
 	counts = {}
 	for task in tasks:
@@ -107,6 +112,13 @@ def get_dashboard(name, date=None):
 			**summary,
 			"start_date": doc.start_date,
 			"finish_date": doc.finish_date,
+			"duration_days": duration,
+			"elapsed_days": elapsed,
+			"remaining_days": duration - elapsed if duration else None,
+			"elapsed_percent": elapsed * 100 / duration if duration else None,
+			"days_past_finish": max((day - summary.contract_finish).days, 0)
+			if summary.contract_finish
+			else 0,
 			"extension_days": doc.extension_days,
 			"penalty_per_day": doc.penalty_per_day,
 			"warning": penalty_warning(summary),

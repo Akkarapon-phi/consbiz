@@ -139,6 +139,39 @@ class IntegrationTestLabourTimesheet(IntegrationTestCase):
 		self.assertEqual([str(d) for d in period_of("2026-02-10")], ["2026-02-01", "2026-02-15"])
 		self.assertEqual([str(d) for d in period_of("2026-02-16")], ["2026-02-16", "2026-02-28"])
 
+	def test_pay_cycle_rules(self):
+		settings = frappe.get_doc("Labour Settings", COMPANY)
+		settings.pay_cycles = []
+		settings.append("pay_cycles", {"from_date": "2026-01-01", "cycle": "Half Month", "cut_day": 10})
+		settings.append("pay_cycles", {"from_date": "2026-03-04", "cycle": "Weekly", "week_start": "Monday"})
+		settings.append("pay_cycles", {"from_date": "2026-05-01", "cycle": "Monthly"})
+		settings.save(ignore_permissions=True)
+
+		def period(day):
+			return [str(d) for d in period_of(day, company=COMPANY)]
+
+		self.assertEqual(period("2026-02-05"), ["2026-02-01", "2026-02-10"])
+		self.assertEqual(period("2026-02-20"), ["2026-02-11", "2026-02-28"])
+		# ตัดที่วันเปลี่ยนกติกา ทั้งรอบเดิมและสัปดาห์แรกของกติกาใหม่
+		self.assertEqual(period("2026-03-02"), ["2026-03-01", "2026-03-03"])
+		self.assertEqual(period("2026-03-05"), ["2026-03-04", "2026-03-08"])
+		self.assertEqual(period("2026-03-11"), ["2026-03-09", "2026-03-15"])
+		self.assertEqual(period("2026-04-29"), ["2026-04-27", "2026-04-30"])
+		self.assertEqual(period("2026-05-20"), ["2026-05-01", "2026-05-31"])
+
+	def test_set_period_and_next_round(self):
+		worker = make_worker(self.project, "_Test Worker P").name
+		make_sheet(self.project, "2026-04-01", "2026-04-15", present(worker, ["2026-04-03"]))
+		# จ่ายเร็ว: รอบนี้จบวันที่ 10 รอบถัดไปเริ่ม 11 เอง
+		result = labour.set_period(self.project, "2026-04-05", "2026-04-01", "2026-04-10")
+		self.assertEqual((result["from_date"], result["to_date"]), ("2026-04-01", "2026-04-10"))
+		self.assertEqual([str(d) for d in period_of("2026-04-12", project=self.project)], ["2026-04-11", "2026-04-15"])
+		# ช่วงใหม่ตัดวันที่ลงเวลาไว้ไม่ได้
+		self.assertRaises(frappe.ValidationError, labour.set_period, self.project, "2026-04-05", "2026-04-05", "2026-04-10")
+		# ทับรอบอื่นไม่ได้
+		labour.set_period(self.project, "2026-04-12", "2026-04-11", "2026-04-30")
+		self.assertRaises(frappe.ValidationError, labour.set_period, self.project, "2026-04-05", "2026-04-01", "2026-04-12")
+
 	def test_wage_ot_and_holiday(self):
 		worker = make_worker(self.project, "_Test Worker A", 400).name
 		sheet = make_sheet(

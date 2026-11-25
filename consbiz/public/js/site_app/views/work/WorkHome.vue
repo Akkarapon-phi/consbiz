@@ -87,14 +87,14 @@
 
 				<section class="ss-work-stats" aria-label="ตัวเลขสรุป">
 					<button
-						v-for="(stat, index) in stats"
+						v-for="stat in stats"
 						:key="stat.key"
 						type="button"
-						:class="{ 'is-featured': index === 0 }"
+						:class="`tone-${stat.tone}`"
 						@click="go(stat.view, stat.params || {})"
 					>
-						<span>{{ stat.label }} <i><Icon :name="stat.icon" :size="15" /></i></span>
-						<strong>{{ stat.value }}</strong>
+						<span>{{ stat.label }} <i class="ss-kpi-chip"><Icon :name="stat.icon" :size="15" /></i></span>
+						<strong class="ss-kpi-value" :class="{ 'is-danger': stat.tone === 'rose' }">{{ stat.value }}</strong>
 						<small>{{ stat.alert || "ดูรายละเอียด" }}</small>
 					</button>
 				</section>

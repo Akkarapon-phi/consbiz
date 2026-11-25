@@ -12,11 +12,14 @@
 สิทธิ์ตามเอกสารแต่ละชนิด (get_list / get_doc ตรวจสิทธิ์ของผู้ใช้เอง)
 """
 
+import re
+
 import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from consbiz import row_social, store_app
+from consbiz.warehouse_delivery import WAREHOUSE_DELIVERY_FIELDS, get_warehouse_delivery, warehouse_delivery
 
 PAGE = 30
 SOON_DAYS = 7
@@ -625,7 +628,7 @@ def get_summary(section, project=None, scope="project", company=None):
 
 # ---------------------------------------------------------------- รายละเอียด
 
-ITEM_FIELDS = (
+PO_VIEW_ITEM_FIELDS = (
 	"name",
 	"custom_vat_nocal",
 	"custom_wbs",
@@ -740,7 +743,7 @@ def header_info(doc, kind):
 	return out
 
 
-def summary_of(doc, kind):
+def summary_of(doc, kind, *, purchase_view=False):
 	"""สรุปยอดท้ายเอกสารแบบระบบเต็ม: แถว (ป้าย, ยอด) + ยอดสุทธิ + ตัวอักษร
 	MR ใช้ช่อง custom_* (request_totals.py) เอกสารอื่นใช้ยอด/ภาษีของ ERPNext"""
 	from consbiz.utils import thai_baht_text
@@ -754,17 +757,20 @@ def summary_of(doc, kind):
 			rows.append({"label": _("ภาษีมูลค่าเพิ่ม 7%"), "value": flt(doc.get("custom_vat")), "tax": 1})
 		grand = flt(doc.get("custom_grand_total"))
 	else:
-		rows.append({"label": _("รวมเป็นเงิน"), "value": flt(doc.get("total"))})
+		label = _("มูลค่าก่อนภาษี") if purchase_view else _("รวมเป็นเงิน")
+		rows.append({"label": label, "value": flt(doc.get("total"))})
 		if flt(doc.get("discount_amount")):
 			rows.append({"label": _("ส่วนลด"), "value": -flt(doc.discount_amount)})
 		for t in doc.get("taxes") or []:
 			label = t.description + (f" {flt(t.rate):g}%" if flt(t.rate) else "")
 			rows.append({"label": label, "value": flt(t.tax_amount), "tax": 1})
-		grand = flt(doc.get("rounded_total")) or flt(doc.get("grand_total"))
+		grand = flt(doc.get("grand_total"))
+		if not purchase_view:
+			grand = flt(doc.get("rounded_total")) or grand
 	out = {
 		"rows": rows,
 		"grand": grand,
-		"grand_label": _("รวมเป็นเงิน") if kind == "mr" else _("ยอดรวมทั้งสิ้น"),
+		"grand_label": _("ยอดรวมทั้งสิ้น") if purchase_view or kind != "mr" else _("รวมเป็นเงิน"),
 		"in_words": thai_baht_text(grand) if grand else "",
 		"deductions": [],
 	}
@@ -789,6 +795,9 @@ def summary_of(doc, kind):
 		if out["deductions"] or flt(doc.get("total_advance")):
 			out["net"] = flt(doc.get(net_field))
 			out["net_label"] = _("ยอดชำระสุทธิ")
+	if purchase_view and kind != "mr" and "net" not in out:
+		out["net"] = flt(doc.get("rounded_total")) or grand
+		out["net_label"] = _("ยอดชำระ")
 	return out
 
 
@@ -856,10 +865,72 @@ def progress_of(doc, config):
 	return received_as_received(progress) if employer_supplied(doc) else progress
 
 
+def purchase_details(doc):
+	template = doc.get("taxes_and_charges")
+	return {
+		"order_confirmation_no": doc.get("order_confirmation_no"),
+		"order_confirmation_date": doc.get("order_confirmation_date"),
+		"cost_center": doc.get("cost_center"),
+		"set_warehouse": doc.get("set_warehouse"),
+		"payment_terms_template": doc.get("payment_terms_template"),
+		"tax_label": (
+			frappe.db.get_value("Purchase Taxes and Charges Template", template, "title") or template
+			if template else None
+		),
+	}
+
+
+def purchase_view_fields(doc):
+	fields = (
+		"supplier_address", "address_display", "supplier_group",
+		"contact_person", "contact_display", "contact_mobile", "contact_email",
+		"shipping_address", "shipping_address_display", "billing_address", "billing_address_display",
+		"dispatch_address", "dispatch_address_display", "customer_name",
+		"customer_contact_person", "customer_contact_display", "customer_contact_mobile", "customer_contact_email",
+		"tc_name", "terms",
+		"buying_price_list", "conversion_rate", "supplier_warehouse",
+		"incoterm", "named_place", "shipping_rule", "tax_category", "taxes_and_charges",
+		"ref_sq", "amended_from", "inter_company_order_reference",
+		"advance_payment_status", "advance_paid", "letter_head", "language", "auto_repeat",
+		"select_print_heading", "group_same_items", "currency", "bill_no", "bill_date",
+		"tax_invoice_number", "tax_invoice_date", "po_no",
+		"order_confirmation_no", "order_confirmation_date", "set_warehouse", "payment_terms_template",
+		DISCOUNT, "discount_amount", *DEDUCT, "custom_wht_amount", "custom_retention_amount",
+	)
+	out = {
+		**{field: doc.get(field) for field in fields if doc.meta.has_field(field)},
+		"payment_schedule": [
+			{
+				"payment_term": row.payment_term,
+				"description": row.description,
+				"due_date": row.due_date,
+				"invoice_portion": flt(row.invoice_portion),
+				"payment_amount": flt(row.payment_amount),
+			}
+			for row in doc.get("payment_schedule") or []
+		],
+	}
+	center = doc.get("cost_center")
+	if center or doc.meta.has_field("cost_center") or frappe.get_meta(doc.meta.get_field("items").options).has_field("cost_center"):
+		centers = {row.cost_center for row in doc.items if row.get("cost_center")} if not center else set()
+		out["cost_center"] = center or (_("หลายศูนย์ต้นทุน") if len(centers) > 1 else next(iter(centers), None))
+	if "taxes_and_charges" in out:
+		out["tax_label"] = purchase_details(doc)["tax_label"]
+	if doc.meta.has_field("custom_vat"):
+		out["vat_amount"] = flt(doc.get("custom_vat"))
+	elif doc.meta.has_field("taxes"):
+		taxes = doc.get("taxes") or []
+		vat = [
+			row for row in taxes
+			if re.search(r"\bVAT\b|ภาษีมูลค่าเพิ่ม|ภาษีซื้อ", f"{row.account_head} {row.description}", re.IGNORECASE)
+		]
+		out["vat_amount"] = sum(flt(row.tax_amount) for row in vat) if vat or not taxes else None
+	return out
+
+
 @frappe.whitelist()
 def get_doc(kind, name):
 	from consbiz import accounting_app, doc_approval
-	from consbiz.site_app import pdf_url
 
 	config = config_of(kind)
 	doc = frappe.get_doc(config["doctype"], name)
@@ -870,18 +941,23 @@ def get_doc(kind, name):
 	)
 	label, tone = (approval and approval_status(state, doc.doctype)) or status_of(doc.status, doc.docstatus)
 	before, after = links_of(doc)
+	item_fields = PO_VIEW_ITEM_FIELDS if kind == "po" else ITEM_FIELDS
 	items = [
-		{"name": row.name, **{field: row.get(field) for field in ITEM_FIELDS if row.meta.has_field(field)}}
+		{"name": row.name, **{field: row.get(field) for field in item_fields if row.meta.has_field(field)}}
 		for row in doc.items
 	]
 	if employer_supplied(doc):
 		items = [received_as_received(row) for row in items]
 	project = doc.get(config["project"]) if config["project"] else None
+	is_purchase = config["section"] == "buy"
+	purchase = purchase_view_fields(doc) if is_purchase else None
 	return {
+		**({"purchase_view": purchase} if is_purchase else {}),
+		**({"delivery": get_warehouse_delivery(purchase["set_warehouse"])} if is_purchase and "set_warehouse" in purchase else {}),
 		**header_info(doc, kind),
 		"project_name": frappe.db.get_value("Project", project, "project_name") if project else None,
 		"steps": steps_of(doc, kind),
-		"summary": summary_of(doc, kind),
+		"summary": summary_of(doc, kind, purchase_view=is_purchase),
 		"kind": kind,
 		"doctype": doc.doctype,
 		"name": doc.name,
@@ -938,8 +1014,7 @@ def get_doc(kind, name):
 		"next_kind": next_of(doc, kind),
 		# รับ/จ่ายชำระต่อจากใบแจ้งหนี้ (consbiz/accounting_app.py)
 		"can_pay": kind in ("si", "pi") and accounting_app.can_pay(doc),
-		"pdf_url": pdf_url(doc.doctype, doc.name),
-		"print_html": print_html_of(doc.doctype),
+		**print_fields(doc),
 		"revision": revision_of(doc) if kind == "po" else None,
 	}
 
@@ -1152,6 +1227,8 @@ FORM = {
 		"party": None,
 		"header": (
 			"material_request_type",
+			"set_warehouse",
+			"cost_center",
 			"title",
 			"transaction_date",
 			"schedule_date",
@@ -1178,8 +1255,14 @@ FORM = {
 		"party": "supplier",
 		"header": (
 			"supplier",
+			"set_warehouse",
+			"cost_center",
 			"transaction_date",
 			"schedule_date",
+			"order_confirmation_no",
+			"order_confirmation_date",
+			"remarks",
+			"payment_terms_template",
 			"taxes_and_charges",
 			DISCOUNT,
 			*DEDUCT,
@@ -1193,12 +1276,15 @@ FORM = {
 		# tax_invoice_* มาจาก erpnext_thailand (บังคับเมื่อมีภาษีซื้อ) ไม่มีช่อง = ข้าม
 		"header": (
 			"supplier",
+			"set_warehouse",
+			"cost_center",
 			"posting_date",
 			"bill_no",
 			"bill_date",
 			"tax_invoice_number",
 			"tax_invoice_date",
 			"due_date",
+			"payment_terms_template",
 			"taxes_and_charges",
 			DISCOUNT,
 			*DEDUCT,
@@ -1375,24 +1461,23 @@ def set_project(doc, kind, data):
 		if company and company != doc.company:
 			frappe.throw(_("โครงการ {0} เป็นของ {1} ไม่ใช่ {2}").format(project, company, doc.company))
 	doc.set(field, project)
-	# แถวรายการ/คลังของโครงการเดิมตามโครงการใหม่
+	# ให้โครงการในแถวตามหัวเอกสาร
 	for row in doc.get("items") or []:
 		if row.meta.has_field("project"):
 			row.project = project
-	if kind in ("mr", "po"):
-		from consbiz.site_stock import project_warehouse
-
-		warehouse = project_warehouse(project) if project else None
-		if warehouse and doc.meta.has_field("set_warehouse"):
-			doc.set_warehouse = warehouse
-		for row in doc.get("items") or []:
-			if warehouse and row.meta.has_field("warehouse"):
-				row.warehouse = warehouse
 
 
 def project_of(doc, kind):
 	field = DOCS[kind]["project"]
 	return doc.get(field) if field else None
+
+
+def purchase_cost_center(doc):
+	if doc.meta.has_field("cost_center"):
+		return doc.get("cost_center")
+	# Material Request stores cost centers on its items.
+	centers = {row.get("cost_center") for row in doc.get("items") or []}
+	return next(iter(centers)) if len(centers) == 1 else None
 
 
 NUMERIC = ("Check", "Int", "Float", "Currency", "Percent")
@@ -1414,11 +1499,21 @@ def apply_form(doc, kind, data):
 
 	form = FORM[kind]
 	old_template = doc.get("taxes_and_charges")
+	old_payment_terms = doc.get("payment_terms_template")
+	old_warehouse = doc.get("set_warehouse")
+	has_cost_center = "cost_center" in form["header"]
+	old_cost_center = purchase_cost_center(doc) if has_cost_center else None
 	if kind == "mr" and data.get("material_request_type") not in (None, "Purchase", "Customer Provided"):
 		frappe.throw(_("วัตถุประสงค์ต้องเป็น ซื้อ หรือ ผู้ว่าจ้างจัดหา"))
 	for field in form["header"]:
 		if field in data and doc.meta.has_field(field):
 			doc.set(field, form_value(doc.meta.get_field(field), data.get(field)))
+	payment_terms = doc.get("payment_terms_template")
+	payment_terms_changed = "payment_terms_template" in form["header"] and (
+		(payment_terms or None) != (old_payment_terms or None)
+	)
+	if payment_terms_changed and doc.meta.has_field("ignore_default_payment_terms_template"):
+		doc.ignore_default_payment_terms_template = 1
 	if kind in ("pi", "si") and data.get("posting_date"):
 		doc.set_posting_time = 1
 	if kind == "pi":
@@ -1429,9 +1524,33 @@ def apply_form(doc, kind, data):
 
 	set_project(doc, kind, data)
 	project = project_of(doc, kind)
-	warehouse = project_warehouse(project) if kind in ("mr", "po") else None
-	if warehouse and doc.meta.has_field("set_warehouse") and not doc.get("set_warehouse"):
-		doc.set_warehouse = warehouse
+	cost_center = (data.get("cost_center", old_cost_center) or None) if has_cost_center else None
+	reset_cost_center = bool(old_cost_center and not cost_center)
+	if cost_center and cost_center != old_cost_center and not frappe.get_list(
+		"Cost Center", filters={**active_leaf_filters(doc.company), "name": cost_center}, pluck="name", limit=1
+	):
+		frappe.throw(_("เลือกศูนย์ต้นทุนย่อยที่เปิดใช้งานของบริษัท {0}").format(doc.company))
+	if has_cost_center and not cost_center and project and (
+		reset_cost_center or not any(row.get("cost_center") for row in doc.get("items") or [])
+	):
+		default_center = frappe.db.get_value("Project", project, "cost_center")
+		if default_center and frappe.db.exists(
+			"Cost Center", {**active_leaf_filters(doc.company), "name": default_center}
+		):
+			cost_center = doc.flags.form_default_cost_center = default_center
+	if cost_center and doc.meta.has_field("cost_center"):
+		doc.cost_center = cost_center
+
+	warehouse = None
+	if DOCS[kind]["section"] == "buy" and doc.meta.has_field("set_warehouse"):
+		warehouse = doc.get("set_warehouse")
+		if warehouse and warehouse != old_warehouse and not frappe.get_list(
+			"Warehouse", filters={**active_leaf_filters(doc.company), "name": warehouse}, pluck="name", limit=1
+		):
+			frappe.throw(_("เลือกคลังย่อยที่เปิดใช้งานของบริษัท {0}").format(doc.company))
+		if not warehouse:
+			warehouse = project_warehouse(project, company=doc.company)
+			doc.set_warehouse = warehouse
 
 	existing = {row_key(row, i): row for i, row in enumerate(doc.get("items") or [])}
 	rows = []
@@ -1442,14 +1561,17 @@ def apply_form(doc, kind, data):
 		if row and row.item_code != item["item_code"]:
 			row = None
 		values = {field: item.get(field) for field in form["item"] if field in item}
+		is_new_row = row is None
 		if row is None:
 			row = frappe.new_doc(doc.meta.get_field("items").options, parent_doc=doc, parentfield="items")
-			if warehouse and row.meta.has_field("warehouse"):
-				row.warehouse = warehouse
 			if project and row.meta.has_field("project"):
 				row.project = project
+		if warehouse and (is_new_row or warehouse != old_warehouse) and row.meta.has_field("warehouse"):
+			row.warehouse = warehouse
 		old_uom = row.get("uom")
 		row.update(values)
+		if (cost_center or reset_cost_center) and row.meta.has_field("cost_center"):
+			row.cost_center = cost_center
 		if not row.get("uom"):
 			row.uom = frappe.db.get_value("Item", row.item_code, "stock_uom")
 		if row.uom != old_uom or not row.get("conversion_factor"):
@@ -1492,6 +1614,21 @@ def apply_form(doc, kind, data):
 
 		doc.calculate_taxes_and_totals()
 		calculate_deductions(doc)
+	if payment_terms_changed:
+		doc.set("payment_schedule", [])
+		if payment_terms:
+			from erpnext.controllers.accounts_controller import get_payment_terms
+
+			doc.extend(
+				"payment_schedule",
+				get_payment_terms(
+					payment_terms,
+					doc.get("posting_date") or doc.get("transaction_date"),
+					doc.get("rounded_total") or doc.grand_total,
+					doc.get("base_rounded_total") or doc.base_grand_total,
+					doc.get("bill_date"),
+				),
+			)
 	return doc
 
 
@@ -1556,7 +1693,7 @@ def serialize_form(doc, kind):
 		else None,
 		"items": items,
 		"totals": totals_of(doc),
-		"summary": summary_of(doc, kind),
+		"summary": summary_of(doc, kind, purchase_view=DOCS[kind]["section"] == "buy"),
 		"taxes": [
 			{"description": t.description, "rate": flt(t.rate), "amount": flt(t.tax_amount)}
 			for t in doc.get("taxes") or []
@@ -1592,15 +1729,42 @@ def print_html_of(doctype):
 	return {"format": print_format, "copies": 1} if print_format in COPIES_FORMATS else None
 
 
+def print_fields(doc):
+	from consbiz.site_app import pdf_url
+
+	return {"pdf_url": pdf_url(doc.doctype, doc.name), "print_html": print_html_of(doc.doctype)}
+
+
 @frappe.whitelist()
 def get_form(kind, name=None, source=None, project=None, company=None, plan_rows=None):
 	"""ข้อมูลฟอร์มสร้าง/แก้ไข: เอกสาร (ยังไม่บันทึก) + ตัวเลือกภาษี"""
 	doc = load_doc(kind, name=name, source=source, project=project, company=company, plan_rows=plan_rows)
+	purchase = purchase_details(doc) if kind == "po" and name else None
+	saved_warehouse = doc.get("set_warehouse")
+	has_cost_center = "cost_center" in FORM[kind]["header"]
+	saved_cost_center = purchase_cost_center(doc) if has_cost_center else None
 	apply_form(doc, kind, {"items": serialize_form(doc, kind)["items"]})
 	out = serialize_form(doc, kind)
+	if DOCS[kind]["section"] == "buy" and "set_warehouse" in out:
+		out["delivery"] = get_warehouse_delivery(doc.get("set_warehouse"))
+		# เก็บค่าที่ระบุไว้แยกจากค่าเริ่มต้น เพื่อให้คลังเริ่มต้นตามโครงการที่เลือกในฟอร์ม
+		out["set_warehouse"] = saved_warehouse
+	if has_cost_center:
+		out["cost_center"] = saved_cost_center
+		out["default_cost_center"] = doc.flags.form_default_cost_center
+		if name:
+			out.update(print_fields(doc))
+	if DOCS[kind]["section"] == "buy":
+		out["owner_name"] = frappe.utils.get_fullname(doc.owner if name else frappe.session.user)
+		out["currency"] = doc.get("currency")
+	if kind == "po":
+		out["purchase_details"] = {
+			**(purchase if purchase is not None else purchase_details(doc)),
+			"owner_name": out["owner_name"] if name else None,
+		}
 	out["source"] = source
 	out["plan_others"] = doc.flags.plan_others or 0
-	out["fields"] = [field for field in FORM[kind]["header"] if doc.meta.has_field(field)]
+	out["fields"] = [field for field in FORM[kind]["header"] if field in out]
 	out["tax_templates"] = tax_templates(doc)
 	out["can_submit"] = frappe.has_permission(doc.doctype, "submit")
 	# แถบขั้นตอนใต้หัวฟอร์ม (ร่าง = ขั้นแรก) ชุดเดียวกับหน้าดู
@@ -1633,7 +1797,14 @@ def preview_doc(kind, data):
 	finally:
 		frappe.db.rollback(save_point="site_preview")
 		frappe.local.message_log = []
-	return {"totals": out["totals"], "taxes": out["taxes"], "summary": out["summary"], "items": out["items"]}
+	return {
+		"totals": out["totals"],
+		"taxes": out["taxes"],
+		"summary": out["summary"],
+		"items": out["items"],
+		"default_cost_center": doc.flags.form_default_cost_center,
+		**({"delivery": get_warehouse_delivery(doc.get("set_warehouse"))} if "set_warehouse" in out else {}),
+	}
 
 
 def keep_request_rates(doc, wanted):
@@ -1929,6 +2100,44 @@ def search_parties(kind, txt=None, company=None):
 
 
 @frappe.whitelist()
+def search_warehouses(company, txt=None):
+	if not company:
+		return []
+	like = f"%{(txt or '').strip()}%"
+	rows = frappe.get_list(
+		"Warehouse",
+		filters=active_leaf_filters(company),
+		or_filters={"name": ("like", like), "warehouse_name": ("like", like)},
+		fields=WAREHOUSE_DELIVERY_FIELDS,
+		order_by="warehouse_name asc, name asc",
+		limit_page_length=30,
+	)
+	return [
+		{"value": row.name, "label": row.warehouse_name, "description": row.name, "delivery": warehouse_delivery(row)}
+		for row in rows
+	]
+
+
+def active_leaf_filters(company):
+	return {"company": company, "is_group": 0, "disabled": 0}
+
+
+@frappe.whitelist()
+def search_cost_centers(company, txt=None):
+	if not company:
+		return []
+	like = f"%{(txt or '').strip()}%"
+	return frappe.get_list(
+		"Cost Center",
+		filters=active_leaf_filters(company),
+		or_filters={"name": ("like", like), "cost_center_name": ("like", like)},
+		fields=["name as value", "name as label"],
+		order_by="name asc",
+		limit_page_length=30,
+	)
+
+
+@frappe.whitelist()
 def search_signatures(txt=None):
 	"""ผู้ขอ/ผู้อนุมัติของใบขอซื้อ (Signature: ชื่อ + ลายเซ็น)"""
 	or_filters = None
@@ -2147,18 +2356,22 @@ def doc_for(kind, name, perm="read"):
 
 
 @frappe.whitelist()
-def get_activity(kind, name):
+def get_activity(kind, name, comments_only=0):
 	doc = doc_for(kind, name)
 	doctype = doc.doctype
-	timeline = [{"type": "created", "by": person(doc.owner), "at": doc.creation, "text": _("สร้างเอกสาร")}]
+	comments_only = cint(comments_only)
+	timeline = [] if comments_only else [
+		{"type": "created", "by": person(doc.owner), "at": doc.creation, "text": _("สร้างเอกสาร")}
+	]
 
-	for v in frappe.get_all(
+	versions = [] if comments_only else frappe.get_all(
 		"Version",
 		filters={"ref_doctype": doctype, "docname": name},
 		fields=["owner", "creation", "data"],
 		order_by="creation desc",
 		limit_page_length=30,
-	):
+	)
+	for v in versions:
 		try:
 			text = version_text(doc, frappe.parse_json(v.data or "{}"))
 		except Exception:
@@ -2166,16 +2379,17 @@ def get_activity(kind, name):
 		if text:
 			timeline.append({"type": "edit", "by": person(v.owner), "at": v.creation, "text": text})
 
+	comment_filters = {
+		"reference_doctype": doctype,
+		"reference_name": name,
+		"comment_type": "Comment" if comments_only else ("in", TIMELINE_COMMENTS),
+	}
 	for c in frappe.get_all(
 		"Comment",
-		filters={
-			"reference_doctype": doctype,
-			"reference_name": name,
-			"comment_type": ("in", TIMELINE_COMMENTS),
-		},
+		filters=comment_filters,
 		fields=["name", "comment_type", "content", "owner", "creation"],
 		order_by="creation desc",
-		limit_page_length=50,
+		limit_page_length=0 if comments_only else 50,
 	):
 		if c.comment_type == "Comment":
 			timeline.append(
@@ -2210,7 +2424,7 @@ def get_activity(kind, name):
 	return {
 		"timeline": timeline,
 		"files": files,
-		"assigned": people(user_list(doc.get("_assign"))),
+		"assigned": [] if comments_only else people(user_list(doc.get("_assign"))),
 		"liked": frappe.session.user in liked,
 		"likes": len(liked),
 		"can": {

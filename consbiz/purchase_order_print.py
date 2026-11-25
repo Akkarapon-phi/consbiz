@@ -12,6 +12,7 @@ from frappe.utils import flt, fmt_money, getdate, strip_html_tags
 
 from consbiz import contract_terms
 from consbiz.utils import image_data_uri
+from consbiz.warehouse_delivery import get_warehouse_delivery, joined
 
 # ขอบกระดาษ มม. (บน ขวา ล่าง ซ้าย)
 MARGINS = "8 10 8 15"
@@ -40,10 +41,6 @@ def money(value):
 def qty(value):
 	value = flt(value)
 	return fmt_money(value, precision=0) if value == int(value) else fmt_money(value, precision=2)
-
-
-def joined(*parts):
-	return " ".join(str(p).strip() for p in parts if p and str(p).strip())
 
 
 def qr_svg(text, size_mm=25):
@@ -214,38 +211,7 @@ TABLE_HEAD = (
 
 
 def footer(doc):
-	wh = (
-		frappe.db.get_value(
-			"Warehouse",
-			doc.set_warehouse,
-			[
-				"address_line_1",
-				"address_line_2",
-				"city",
-				"state",
-				"pin",
-				"mobile_no",
-				"phone_no",
-				"custom_map",
-				"custom_receiver_primary",
-				"custom_receiver_secondary",
-			],
-			as_dict=True,
-		)
-		if doc.set_warehouse
-		else None
-	) or frappe._dict()
-	phones = [
-		joined(
-			f"โทร. {wh.mobile_no}" if wh.mobile_no else "",
-			f"( {wh.custom_receiver_primary} )" if wh.custom_receiver_primary else "",
-		),
-		joined(
-			f"โทร. {wh.phone_no}" if wh.phone_no else "",
-			f"( {wh.custom_receiver_secondary} )" if wh.custom_receiver_secondary else "",
-		),
-	]
-	place = [wh.address_line_1, wh.address_line_2, joined(wh.city, wh.state, wh.pin), *phones]
+	wh = get_warehouse_delivery(doc.get("set_warehouse"), legacy=True)
 	issuer = frappe.db.get_value("User", frappe.session.user, "full_name") or "-"
 	totals = [
 		("จำนวนเงินที่ชำระ", doc.get("custom_paid_amount")),
@@ -258,7 +224,7 @@ def footer(doc):
 		f'<div class="po-words"><b>ตัวอักษร</b>( {e(doc.get("custom_in_words_th"))} )</div>'
 		'<div class="po-sum">'
 		'<div class="po-place"><b>สถานที่จัดส่ง</b>'
-		+ "".join(f"<span>{e(x)}</span>" for x in place if x)
+		+ "".join(f"<span>{e(x)}</span>" for x in wh.place)
 		+ "</div>"
 		+ (
 			f'<div class="po-map"><b>แผนที่</b>{qr_svg(wh.custom_map)}</div>'
@@ -409,28 +375,6 @@ def data_of(doc):
 		if doc.supplier_address
 		else None
 	) or frappe._dict()
-	wh = (
-		frappe.db.get_value(
-			"Warehouse",
-			doc.set_warehouse,
-			[
-				"warehouse_name",
-				"address_line_1",
-				"address_line_2",
-				"city",
-				"state",
-				"pin",
-				"mobile_no",
-				"phone_no",
-				"custom_map",
-				"custom_receiver_primary",
-				"custom_receiver_secondary",
-			],
-			as_dict=True,
-		)
-		if doc.set_warehouse
-		else None
-	) or frappe._dict()
 	return frappe._dict(
 		company=company,
 		title=(
@@ -442,7 +386,7 @@ def data_of(doc):
 		logo=image_data_uri(company.company_logo) if company.company_logo else "",
 		supplier=supplier,
 		project=frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "",
-		wh=wh,
+		wh=get_warehouse_delivery(doc.get("set_warehouse")),
 		issuer=frappe.db.get_value("User", frappe.session.user, "full_name") or "",
 	)
 
@@ -528,12 +472,6 @@ def items3(doc):
 
 def footer3(doc, d):
 	wh = d.wh
-	phones = [
-		joined(wh.mobile_no, f"({wh.custom_receiver_primary})" if wh.custom_receiver_primary else ""),
-		joined(wh.phone_no, f"({wh.custom_receiver_secondary})" if wh.custom_receiver_secondary else ""),
-	]
-	place = [wh.address_line_1, wh.address_line_2, joined(wh.city, wh.state, wh.pin)]
-	phone = " · ".join(p for p in phones if p)
 	totals = [
 		("มูลค่าก่อนภาษี", doc.net_total),
 		(VAT_LABEL, doc.total_taxes_and_charges),
@@ -550,8 +488,8 @@ def footer3(doc, d):
 		'<div class="f3-ship">'
 		'<div><div class="h3-cap">สถานที่จัดส่ง</div>'
 		+ (f'<div class="h3-name">{e(wh.warehouse_name)}</div>' if wh.warehouse_name else "")
-		+ "".join(f"<div>{e(x)}</div>" for x in place if x)
-		+ (f'<div class="h3-muted">โทร {e(phone)}</div>' if phone else "")
+		+ "".join(f"<div>{e(x)}</div>" for x in wh.place)
+		+ (f'<div class="h3-muted">โทร {e(wh.phone)}</div>' if wh.phone else "")
 		+ "</div>"
 		+ (f'<div class="f3-qr">{qr_svg(wh.custom_map, 20)}<span>แผนที่</span></div>' if wh.custom_map else "")
 		+ "</div></div>"
@@ -651,12 +589,6 @@ TABLE_HEAD4 = (
 
 def footer4(doc, d):
 	wh = d.wh
-	phones = [
-		joined(wh.mobile_no, f"({wh.custom_receiver_primary})" if wh.custom_receiver_primary else ""),
-		joined(wh.phone_no, f"({wh.custom_receiver_secondary})" if wh.custom_receiver_secondary else ""),
-	]
-	place = [wh.address_line_1, wh.address_line_2, joined(wh.city, wh.state, wh.pin)]
-	phone = " · ".join(p for p in phones if p)
 	details = [
 		("มูลค่าก่อนภาษี", doc.net_total),
 		(VAT_LABEL, doc.total_taxes_and_charges),
@@ -680,8 +612,8 @@ def footer4(doc, d):
 		f'<div class="f4-grand"><span>จำนวนเงินทั้งสิ้น</span><b>{money(doc.grand_total)} <small>บาท</small></b></div>'
 		'<div class="f4-ship"><div><div class="f4-cap">สถานที่จัดส่ง</div>'
 		+ (f"<b>{e(wh.warehouse_name)}</b>" if wh.warehouse_name else "")
-		+ "".join(f"<div>{e(x)}</div>" for x in place if x)
-		+ (f"<div>โทร {e(phone)}</div>" if phone else "")
+		+ "".join(f"<div>{e(x)}</div>" for x in wh.place)
+		+ (f"<div>โทร {e(wh.phone)}</div>" if wh.phone else "")
 		+ "</div>"
 		+ (f'<div class="f3-qr">{qr_svg(wh.custom_map, 18)}<span>แผนที่</span></div>' if wh.custom_map else "")
 		+ "</div>"

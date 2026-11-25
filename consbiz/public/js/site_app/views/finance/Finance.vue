@@ -42,7 +42,7 @@
 				<div class="ss-stats">
 					<div v-for="(tile, i) in cash_tiles" :key="tile.label" class="ss-stat" :class="`tone-${tile.tone}`" :style="{ '--i': i }">
 						<span class="ss-stat-icon"><Icon :name="tile.icon" :size="20" /></span>
-						<span class="ss-stat-value ss-stat-value--money">{{ tile.value }}</span>
+						<span class="ss-stat-value ss-stat-value--money ss-kpi-value" :class="tile.value_tone">{{ tile.value }}</span>
 						<span class="ss-stat-label">{{ tile.label }}</span>
 						<span class="ss-stat-label">{{ tile.note }}</span>
 					</div>
@@ -145,7 +145,7 @@
 					<div class="ss-stats">
 						<div v-for="(tile, i) in evm_tiles" :key="tile.label" class="ss-stat" :class="`tone-${tile.tone}`" :style="{ '--i': i }">
 							<span class="ss-stat-icon"><Icon :name="tile.icon" :size="20" /></span>
-							<span class="ss-stat-value ss-stat-value--money">{{ tile.value }}</span>
+							<span class="ss-stat-value ss-stat-value--money ss-kpi-value" :class="tile.value_tone">{{ tile.value }}</span>
 							<span class="ss-stat-label">{{ tile.label }}</span>
 						</div>
 					</div>
@@ -254,13 +254,14 @@ const cash_tiles = computed(() => {
 			tone: "blue",
 		},
 		{ label: "Cash Plan สะสม", value: money(summary.plan, { short: true }), note: share(summary.plan), icon: "calendar", tone: "violet" },
-		{ label: "Cash Actual สะสม", value: money(summary.actual, { short: true }), note: share(summary.actual), icon: "trending", tone: "green" },
+		{ label: "Cash Actual สะสม", value: money(summary.actual, { short: true }), note: share(summary.actual), icon: "trending", tone: "brand", value_tone: "is-brand" },
 		{
 			label: "ส่วนต่าง (จริง - แผน)",
 			value: `${variance > 0 ? "+" : ""}${money(variance, { short: true })}`,
 			note: variance >= 0 ? "เร็วกว่าแผน" : "ช้ากว่าแผน",
 			icon: "alert",
 			tone: Math.abs(variance) < 0.5 ? "gray" : variance > 0 ? "green" : "rose",
+			value_tone: variance < -0.5 ? "is-danger" : "",
 		},
 	];
 });
@@ -293,7 +294,7 @@ const evm_tiles = computed(() => {
 		{ label: "SPI ประสิทธิภาพเวลา", value: ratio(e.spi), icon: "clock", tone: index_tone(e.spi) },
 		{ label: "CPI ประสิทธิภาพต้นทุน", value: ratio(e.cpi), icon: "trending", tone: index_tone(e.cpi) },
 		{ label: "EAC ต้นทุนรวมที่คาด", value: e.eac === null ? "-" : money(e.eac, { short: true }), icon: "layers", tone: "blue" },
-		{ label: "VAC ส่วนต่างงบ", value: e.vac === null ? "-" : money(e.vac, { short: true }), icon: "alert", tone: e.vac < 0 ? "rose" : "green" },
+		{ label: "VAC ส่วนต่างงบ", value: e.vac === null ? "-" : money(e.vac, { short: true }), icon: "alert", tone: e.vac < 0 ? "rose" : "green", value_tone: e.vac < 0 ? "is-danger" : "" },
 	];
 });
 </script>

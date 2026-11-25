@@ -7,10 +7,10 @@
 			<Skeleton v-else-if="!data" />
 			<template v-for="s in data" :key="s.currency">
 				<div class="summary-grid">
-					<button v-for="c in cards(s)" :key="c.view" class="ss-card metric" @click="go(c.view,c.params)">
-						<span class="metric-label"><Icon :name="c.icon" :size="16" />{{ c.label }}</span>
-						<b>{{ c.value }} <small v-if="!c.count">{{ s.currency }}</small></b>
-						<span v-if="c.note" class="ss-card-meta">{{ c.note }}</span>
+					<button v-for="c in cards(s)" :key="c.view" class="ss-card metric" :class="`tone-${c.tone}`" @click="go(c.view,c.params)">
+						<span class="metric-label"><span class="ss-kpi-chip"><Icon :name="c.icon" :size="16" /></span>{{ c.label }}</span>
+						<b class="ss-kpi-value" :class="c.value_tone">{{ c.value }} <small v-if="!c.count">{{ s.currency }}</small></b>
+						<span v-if="c.note" class="ss-card-meta"><span :class="{ 'ss-text-danger': c.tone === 'rose' }">{{ c.note }}</span></span>
 					</button>
 				</div>
 				<Empty v-if="!cards(s).length" icon="file" title="ไม่มีข้อมูลบัญชีที่เปิดดูได้" />
@@ -55,18 +55,18 @@ function cards(s) {
 	const rows = [];
 	for (const [key,label] of [["si","ลูกหนี้คงค้าง"],["pi","เจ้าหนี้คงค้าง"]]) {
 		const n = s[key];
-		if (n) rows.push({label,view:"acc-"+key,icon:"file",value:money(n.amount),note:n.count+" ใบ · เกินกำหนด "+n.overdue+" ใบ",params:{filter:"todo"}});
+		if (n) rows.push({label,view:"acc-"+key,icon:"file",tone:n.overdue ? "rose" : "blue",value:money(n.amount),value_tone:n.amount < 0 ? "is-danger" : "",note:n.count+" ใบ · เกินกำหนด "+n.overdue+" ใบ",params:{filter:"todo"}});
 	}
-	if ("bank" in s) rows.push({label:"เงินในบัญชีธนาคาร",view:"acc-bank-accounts",icon:"building",value:money(s.bank)});
+	if ("bank" in s) rows.push({label:"เงินในบัญชีธนาคาร",view:"acc-bank-accounts",icon:"building",tone:s.bank < 0 ? "rose" : "brand",value:money(s.bank),value_tone:s.bank < 0 ? "is-danger" : "is-brand"});
 	for (const [key,label,side,icon] of [["receipts_waiting","เช็ครับรอผ่าน","in","receive"],["payments_waiting","เช็คจ่ายรอผ่าน","out","send"]]) {
 		const n = s[key];
-		if (n) rows.push({label,view:"acc-cheques-"+side,icon,value:money(n.amount),note:n.count+" ฉบับ",params:{tab:"waiting"}});
+		if (n) rows.push({label,view:"acc-cheques-"+side,icon,tone:"amber",value:money(n.amount),value_tone:n.amount < 0 ? "is-danger" : "",note:n.count+" ฉบับ",params:{tab:"waiting"}});
 	}
 	for (const [side,label] of [["in","เงินประกันค้างรับ"],["out","เงินประกันค้างจ่าย"]]) {
-		if ("retention_"+side in s) rows.push({label,view:"acc-retention-"+side,icon:"shield",value:money(s["retention_"+side]),params:{tab:"all"}});
+		if ("retention_"+side in s) rows.push({label,view:"acc-retention-"+side,icon:"shield",tone:"blue",value:money(s["retention_"+side]),value_tone:s["retention_"+side] < 0 ? "is-danger" : "",params:{tab:"all"}});
 	}
-	if ("vat" in s) rows.push({label:"ภาษีขาย − ภาษีซื้อ เดือนนี้",view:"acc-sales-tax",icon:"trending",value:money(s.vat),note:"ประมาณการภาษีมูลค่าเพิ่ม",params:{tab:"month"}});
-	if ("to_issue" in s) rows.push({label:"หัก ณ ที่จ่ายรอออกหนังสือ",view:"acc-payments",icon:"file",value:s.to_issue+" ฉบับ",count:true,params:{tab:"wht"}});
+	if ("vat" in s) rows.push({label:"ภาษีขาย − ภาษีซื้อ เดือนนี้",view:"acc-sales-tax",icon:"trending",tone:s.vat < 0 ? "rose" : "blue",value:money(s.vat),value_tone:s.vat < 0 ? "is-danger" : "",note:"ประมาณการภาษีมูลค่าเพิ่ม",params:{tab:"month"}});
+	if ("to_issue" in s) rows.push({label:"หัก ณ ที่จ่ายรอออกหนังสือ",view:"acc-payments",icon:"file",tone:"amber",value:s.to_issue+" ฉบับ",count:true,params:{tab:"wht"}});
 	return rows;
 }
 const payment = (key,r) => go("acc-payment",{kind:"acc-"+key,name:r.name});

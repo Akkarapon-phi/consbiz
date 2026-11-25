@@ -13,6 +13,7 @@
 		aria-haspopup="dialog"
 		:aria-expanded="open"
 		:aria-label="label"
+		:aria-invalid="invalid || undefined"
 		@click="toggle"
 		@keydown="on_key"
 	>
@@ -164,6 +165,7 @@ const props = defineProps({
 	variant: { type: String, default: "field" },
 	label: String,
 	disabled: Boolean,
+	invalid: Boolean,
 	clearable: Boolean,
 	// วันแรกที่เลือกได้ ("YYYY-MM-DD") ก่อนหน้านั้นกดไม่ได้
 	min: String,

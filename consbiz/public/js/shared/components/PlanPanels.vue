@@ -1,11 +1,13 @@
-<!-- หน้าภาพรวม (ควบคุมงาน, แผนงาน): งานที่ช้ากว่าแผน + ความคืบหน้าแต่ละหมวด ซ้าย-ขวาเท่ากันใน .ss-dash / .ss-pm-board
+<!-- หน้าภาพรวม (ควบคุมงาน, แผนงาน): งานที่ช้ากว่าแผน + ความคืบหน้าแต่ละหมวด
      แถวสูงคงที่ แบ่งหน้าแทนการยาวลงไปเรื่อยๆ (Design.md "หน้าภาพรวม") ข้อมูลจาก dashboard.late_tasks / category_progress -->
 <template>
-	<div class="ss-dash-halves">
-		<section class="ss-dash-half">
+	<div class="ss-dash-halves" :class="{ 'ss-pmh-panels': overview }">
+		<section class="ss-dash-half" :class="{ 'ss-pmh-card ss-pmh-late': overview }">
 			<h2 class="ss-section-title">
 				งานที่ช้ากว่าแผน
-				<span v-if="tasks.length" class="ss-count">{{ tasks.length }}</span>
+				<span v-if="tasks.length" class="ss-count"
+					>{{ tasks.length }}{{ overview ? " งาน" : "" }}</span
+				>
 			</h2>
 			<PagedList
 				v-if="tasks.length"
@@ -49,8 +51,11 @@
 			</div>
 		</section>
 
-		<section class="ss-dash-half">
+		<section class="ss-dash-half" :class="{ 'ss-pmh-card ss-pmh-categories': overview }">
 			<h2 class="ss-section-title">ความคืบหน้าแต่ละหมวด</h2>
+			<div v-if="overview && categories.length" class="ss-pmh-category-scale">
+				<span>0%</span><span>100%</span>
+			</div>
 			<div class="ss-plan ss-category-card">
 				<PagedList
 					v-slot="{ row: c }"
@@ -76,6 +81,9 @@
 						</div>
 					</div>
 				</PagedList>
+				<div v-if="overview && !categories.length" class="ss-dash-none">
+					ยังไม่มีหมวดงาน
+				</div>
 			</div>
 		</section>
 	</div>
@@ -88,6 +96,7 @@ import PagedList from "./PagedList.vue";
 defineProps({
 	tasks: { type: Array, default: () => [] },
 	categories: { type: Array, default: () => [] },
+	overview: Boolean,
 });
 
 const LATE_PAGE_SIZE = 5;

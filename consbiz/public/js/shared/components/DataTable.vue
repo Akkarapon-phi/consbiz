@@ -9,7 +9,7 @@
 			<table class="ss-table ss-table--list">
 				<thead>
 					<tr>
-						<th v-if="selectable" class="col-check">
+						<th v-if="selectable" class="col-check" scope="col">
 							<input
 								type="checkbox"
 								class="ss-check"
@@ -23,6 +23,7 @@
 							v-for="c in list_columns"
 							:key="c.key"
 							:class="c.class"
+							scope="col"
 							:aria-sort="aria_sort(c)"
 						>
 							<button
@@ -63,11 +64,11 @@
 						:style="{ '--i': Math.min(i, 20) }"
 						:tabindex="clickable ? 0 : undefined"
 						@click="clickable && $emit('open', row)"
-						@keydown.enter="clickable && $emit('open', row)"
-						@keydown.down.prevent="step($event, 1)"
-						@keydown.up.prevent="step($event, -1)"
-						@keydown.j.exact="app.shortcuts && step($event, 1)"
-						@keydown.k.exact="app.shortcuts && step($event, -1)"
+						@keydown.enter.self="clickable && $emit('open', row)"
+						@keydown.down.self.prevent="clickable && step($event, 1)"
+						@keydown.up.self.prevent="clickable && step($event, -1)"
+						@keydown.j.self.exact="clickable && app.shortcuts && step($event, 1)"
+						@keydown.k.self.exact="clickable && app.shortcuts && step($event, -1)"
 					>
 						<td v-if="selectable" class="col-check" @click.stop>
 							<input
@@ -87,7 +88,7 @@
 			</table>
 		</div>
 		<footer class="ss-list-foot">
-			<span class="ss-list-range">
+			<span class="ss-list-range" aria-live="polite">
 				แสดง <b>{{ start + 1 }}–{{ start + page_rows.length }}</b> จาก
 				<b>{{ rows.length }}</b>
 			</span>

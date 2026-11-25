@@ -1,12 +1,13 @@
 <!-- หัวฟอร์มกลางของทุกหน้าเอกสาร (ตกลง 2026-11-17) แก้ที่นี่ที่เดียวมีผลทุกหน้า
-     แถว = แท็บหัวข้อของฟอร์ม (tabs + v-model) → [พิมพ์] → [⋯ เมนู] → ปุ่มตามขั้นตอน (ปุ่มหลักขวาสุด)
+     แถว = แท็บหัวข้อของฟอร์ม (tabs + v-model) → [พิมพ์] → [⋯ เมนู] → [เครื่องมือเสริม] → ปุ่มตามขั้นตอน (ปุ่มหลักขวาสุด)
      ปุ่มตามขั้นตอน (actions) แสดงเฉพาะขั้นที่ทำได้ตอนนี้ ไม่ขึ้นพร้อมกัน: ใช้ step_actions() ใน shared/form_actions.js
        [{ key, label, icon?, tone: "primary" | "soft" | "danger", onClick | href, disabled?, title? }]
      เมนู ⋯ (menu) = คำสั่งที่ไม่ใช่ขั้นตอน (ทำซ้ำ โหลดใหม่ เปิดในระบบเต็ม ลบ): ใช้ doc_menu()
        [{ key, label, icon?, danger?, onClick | href }] รายการ danger แยกกลุ่มไว้ท้ายเมนู
      มือถือ (< 768): ปุ่มย้ายลงแถบล่าง (พิมพ์ซ้ายสุด ปุ่มหลักขวาสุด) หัวเหลือแท็บ
      slot summary = ข้อความสรุปข้างปุ่ม (เช่น รับ 3 รายการ)
-     slot lead = แทนแท็บ (เช่น ชื่อขั้นของฟอร์มทีละขั้น), slot tools = ปุ่มพิเศษของหน้าก่อนปุ่มพิมพ์ (จอ ≥ 768) -->
+     slot lead = แทนแท็บ (เช่น ชื่อขั้นของฟอร์มทีละขั้น), slot tools = เครื่องมือก่อนพิมพ์ (จอ ≥ 768)
+     slot header-tools = เครื่องมือก่อนปุ่มหลักบนจอใหญ่ และอยู่ข้างแท็บบนมือถือ -->
 <template>
 	<div class="ss-list-head ss-form-head" :class="{ 'ss-list-head--many': many, 'is-empty': head_empty }">
 		<StatusTabs
@@ -43,8 +44,10 @@
 			>
 				<Icon name="more" :size="18" :stroke="2.6" />
 			</button>
+			<slot name="header-tools" />
 			<FormAction v-for="a in shown" :key="a.key" :action="a" :busy="busy" />
 		</div>
+		<slot v-if="!wide" name="header-tools" />
 		<slot />
 
 		<Teleport v-if="!wide && has_bar" to="#ss-layer">
@@ -123,13 +126,16 @@ const more_wide = ref(null);
 const more_bar = ref(null);
 const menu_open = ref(false);
 
-const shown = computed(() => props.actions.filter(Boolean));
+const shown = computed(() => {
+	const actions = props.actions.filter(Boolean);
+	return [...actions.filter((a) => a.tone !== "primary"), ...actions.filter((a) => a.tone === "primary")];
+});
 const menu_items = computed(() => props.menu.filter(Boolean));
 const has_tools = computed(
-	() => !!(slots.tools || props.onPrint || menu_items.value.length || shown.value.length)
+	() => !!(slots.tools || slots["header-tools"] || props.onPrint || menu_items.value.length || shown.value.length)
 );
 const head_empty = computed(
-	() => !props.tabs?.length && !slots.lead && !slots.default && !(wide.value && has_tools.value)
+	() => !props.tabs?.length && !slots.lead && !slots.default && !slots["header-tools"] && !(wide.value && has_tools.value)
 );
 const has_bar = computed(() => !!(props.onPrint || menu_items.value.length || shown.value.length));
 

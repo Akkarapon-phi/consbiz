@@ -37,7 +37,7 @@
 						</div>
 						<div v-if="data.can_gl" class="ss-fact">
 							<span>ยอดคงเหลือ ณ วันนี้</span
-							><b>{{ money(data.balance) }} {{ data.currency }}</b>
+							><b class="ss-kpi-value" :class="data.balance < 0 ? 'is-danger' : 'is-brand'">{{ money(data.balance) }} {{ data.currency }}</b>
 						</div>
 					</div>
 				</section>

@@ -1,12 +1,15 @@
 <!-- ค่าที่แก้ได้ทีละช่อง (เช่น ช่อง Allow on Submit ของเอกสารที่ส่งแล้ว): ค่า + ดินสอเล็ก
      แก้ตรงที่เดิมทุกจอ (✓ / ✕, Enter บันทึก, Esc ยกเลิก) ไม่มี popup (ตกลง 2026-11-18 เดิมจอสัมผัสเปิด sheet)
-     ค่าว่าง = ปุ่ม "+ เพิ่ม" save(value, apply) คืน Promise ปิดตัวแก้เมื่อสำเร็จ -->
+     ค่าว่าง = ขีดและปุ่มเพิ่ม save(value, apply) คืน Promise ปิดตัวแก้เมื่อสำเร็จ -->
 <template>
 	<span class="ss-ie" :class="{ 'is-block': multiline, 'is-editing': editing && inline }">
 		<template v-if="!(editing && inline)">
-			<button v-if="editable && empty" type="button" class="ss-ie-add" @click="start">
-				<Icon name="plus" :size="13" :stroke="2.6" /> เพิ่ม{{ add_label ?? label }}
-			</button>
+			<template v-if="editable && empty">
+				<span class="ss-ie-empty">—</span>
+				<button type="button" class="ss-ie-add" :aria-label="`เพิ่ม${label}`" @click="start">
+					เพิ่ม{{ add_label ?? label }}
+				</button>
+			</template>
 			<template v-else>
 				<span class="ss-ie-value"
 					><slot>{{ display }}</slot></span

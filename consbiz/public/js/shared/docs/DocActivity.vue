@@ -2,10 +2,11 @@
      ข้อมูลจาก site_docs.get_activity  มือถือ/แท็บเล็ตอยู่ใต้เนื้อหาเอกสาร -->
 <template>
 	<div class="ss-activity">
+		<slot name="approval" />
 		<Skeleton v-if="!data" :rows="2" />
 		<template v-else>
 			<!-- มอบหมาย + ถูกใจ -->
-			<section class="ss-act-block">
+			<section v-if="!comments_only" class="ss-act-block">
 				<div class="ss-act-head">
 					<h3>มอบหมาย</h3>
 					<button
@@ -48,49 +49,24 @@
 				/>
 			</section>
 
-			<!-- ไฟล์แนบ -->
-			<section class="ss-act-block">
-				<div class="ss-act-head">
-					<h3>
-						ไฟล์แนบ <span v-if="data.files.length" class="ss-count">{{ data.files.length }}</span>
-					</h3>
-					<label
-						v-if="data.can.attach"
-						class="ss-link ss-act-upload"
-						:class="{ 'is-busy': uploading }"
-					>
-						<input type="file" multiple :disabled="uploading" @change="attach" />
-						<span v-if="uploading" class="ss-spinner ss-spinner--sm"></span>
-						<template v-else>+ แนบไฟล์</template>
-					</label>
-				</div>
-				<ul v-if="data.files.length" class="ss-act-files">
-					<li v-for="f in data.files" :key="f.name">
-						<Icon :name="is_image(f) ? 'camera' : 'file'" :size="16" />
-						<a :href="f.file_url" target="_blank" rel="noopener" :title="f.file_name">{{
-							f.file_name
-						}}</a>
-						<small>{{ size(f.file_size) }}</small>
-						<button
-							v-if="data.can.remove_file"
-							type="button"
-							class="ss-icon-btn ss-icon-btn--sm"
-							:aria-label="`เอา ${f.file_name} ออก`"
-							title="เอาออก"
-							@click="remove_file(f)"
-						>
-							<Icon name="x" :size="14" />
-						</button>
-					</li>
-				</ul>
-				<p v-else class="ss-act-muted">ยังไม่มีไฟล์แนบ</p>
-			</section>
+			<DocAttachments
+				:key="name"
+				:doctype="doctype"
+				:name="name"
+				:files="data.files"
+				:can_attach="data.can.attach"
+				:remove="data.can.remove_file ? remove_attachment : undefined"
+				@changed="load"
+			/>
 
 			<slot></slot>
 
 			<!-- ความคิดเห็น + ความเคลื่อนไหว -->
 			<section class="ss-act-block">
-				<h3>ความเคลื่อนไหว</h3>
+				<h3>
+					{{ comments_only ? "ความเห็น" : "ความเคลื่อนไหว" }}
+					<span v-if="comments_only && data.timeline.length" class="ss-count">{{ data.timeline.length }}</span>
+				</h3>
 				<div class="ss-act-compose">
 					<textarea
 						v-model="text"
@@ -112,6 +88,7 @@
 						<template v-else>ส่งความคิดเห็น</template>
 					</button>
 				</div>
+				<p v-if="comments_only && !data.timeline.length" class="ss-act-muted">ยังไม่มีความเห็น</p>
 				<ol class="ss-act-timeline">
 					<li v-for="(t, i) in data.timeline" :key="i" :class="`is-${t.type}`">
 						<span class="ss-avatar ss-avatar--xs" :class="`tone-${tone(t.by?.user || '')}`">{{
@@ -146,18 +123,24 @@ import Icon from "../components/Icon.vue";
 import Skeleton from "../components/Skeleton.vue";
 import Picker from "../components/Picker.vue";
 import RichText from "../components/RichText.vue";
-import { call, initials, post, show_error, time_ago, toast, tone, upload } from "../api.js";
+import DocAttachments from "./DocAttachments.vue";
+import { call, initials, post, show_error, time_ago, toast, tone } from "../api.js";
 
-const props = defineProps({ kind: String, name: String, doctype: String });
+const props = defineProps({ kind: String, name: String, doctype: String, comments_only: Boolean });
+const emit = defineEmits(["count"]);
 
 const data = ref(null);
 const text = ref("");
 const sending = ref(false);
-const uploading = ref(false);
 
 async function load() {
 	try {
-		data.value = await call("consbiz.site_docs.get_activity", { kind: props.kind, name: props.name });
+		data.value = await call("consbiz.site_docs.get_activity", {
+			kind: props.kind,
+			name: props.name,
+			...(props.comments_only ? { comments_only: 1 } : {}),
+		});
+		if (props.comments_only) emit("count", data.value.files.length + data.value.timeline.length);
 	} catch (error) {
 		show_error(error);
 	}
@@ -211,35 +194,11 @@ async function like() {
 	}
 }
 
-async function attach(event) {
-	const files = [...(event.target.files || [])];
-	event.target.value = "";
-	if (!files.length) return;
-	uploading.value = true;
-	try {
-		for (const file of files) await upload(file, { doctype: props.doctype, docname: props.name });
-		toast(`แนบ ${files.length} ไฟล์แล้ว`, "success");
-		load();
-	} catch (error) {
-		show_error(error);
-	} finally {
-		uploading.value = false;
-	}
-}
-
-async function remove_file(file) {
-	if (!window.confirm(`เอา ${file.file_name} ออกจากเอกสาร?`)) return;
-	try {
-		await post("consbiz.site_docs.remove_attachment", {
-			kind: props.kind,
-			name: props.name,
-			file: file.name,
-		});
-		load();
-	} catch (error) {
-		show_error(error);
-	}
-}
+const remove_attachment = (file) => post("consbiz.site_docs.remove_attachment", {
+	kind: props.kind,
+	name: props.name,
+	file,
+});
 
 async function comment() {
 	if (!text.value.trim() || sending.value) return;
@@ -274,14 +233,6 @@ async function remove_comment(t) {
 	} catch (error) {
 		show_error(error);
 	}
-}
-
-const is_image = (f) => /\.(png|jpe?g|gif|webp|heic)$/i.test(f.file_name || "");
-function size(bytes) {
-	const n = Number(bytes) || 0;
-	if (n >= 1048576) return `${(n / 1048576).toFixed(1)} MB`;
-	if (n >= 1024) return `${Math.round(n / 1024)} KB`;
-	return n ? `${n} B` : "";
 }
 
 watch(() => props.name, load, { immediate: true });
