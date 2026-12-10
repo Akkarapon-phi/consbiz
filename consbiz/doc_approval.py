@@ -329,17 +329,18 @@ def result(kind, name):
 
 
 @frappe.whitelist(methods=["POST"])
-def send(kind, name):
-	"""ส่งอนุมัติ/ส่งลงนาม: ร่างที่บันทึกแล้ว ผู้มีสิทธิ์แก้ไขเอกสาร → รอ (แก้ไม่ได้) + แจ้งผู้อนุมัติ/ผู้ลงนาม"""
+def send(kind, name, approver=None):
+	"""ส่งอนุมัติ/ส่งลงนาม: ร่างที่บันทึกแล้ว ผู้มีสิทธิ์แก้ไขเอกสาร → รอ (แก้ไม่ได้) + แจ้งผู้อนุมัติ/ผู้ลงนาม
+	approver = ผู้อนุมัติ/ผู้ลงนามที่เลือกในหน้าต่างตอนกดส่ง (เอกสารยังไม่ระบุ ไม่ต้องกดแก้ไขก่อน) บันทึกลงเอกสารพร้อมกัน"""
 	doc = load(kind, name)
 	doc.check_permission("write")
 	if doc.custom_approval_status == "Pending":
 		frappe.throw(_("ส่งไปแล้ว"))
 	w = words(doc)
-	named = approver_of(doc)
+	named = approver or approver_of(doc)
 	if not named:
 		frappe.throw(
-			_("เลือก{0}ในเอกสารก่อน{1} (กดแก้ไข)").format(w["who"], w["send"]),
+			_("เลือก{0}ก่อน{1}").format(w["who"], w["send"]),
 			title=_("ยังไม่มี{0}").format(w["who"]),
 		)
 	if named not in approvers(doc.doctype):
@@ -348,6 +349,7 @@ def send(kind, name):
 		)
 	save_state(
 		doc,
+		**{APPROVER_FIELD[doc.doctype]: named},
 		custom_approval_status="Pending",
 		custom_sent_by=frappe.session.user,
 		custom_sent_on=now_datetime(),
@@ -366,8 +368,17 @@ def withdraw(kind, name):
 		frappe.throw(_("เอกสารนี้ไม่ได้รออยู่"))
 	if frappe.session.user not in (doc.custom_sent_by, doc.owner):
 		frappe.throw(_("ดึงกลับได้เฉพาะผู้ส่ง"), frappe.PermissionError)
+	named = approver_of(doc)
 	save_state(doc, custom_approval_status="", custom_sent_by=None, custom_sent_on=None)
 	doc.add_comment("Info", _("{0} ดึงเอกสารกลับ").format(frappe.utils.get_fullname()))
+	# ผู้อนุมัติ/ผู้ลงนามได้แจ้งเตือนตอนส่ง: บอกว่าไม่ต้องทำแล้ว
+	notify(
+		[named],
+		doc,
+		_("{0} ดึงเอกสารกลับ ไม่ต้อง{1}แล้ว: {2}").format(
+			frappe.utils.get_fullname(), words(doc)["do"], doc_title(doc)
+		),
+	)
 	return result(kind, name)
 
 

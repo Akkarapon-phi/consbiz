@@ -97,6 +97,13 @@
 				else if (mq.addListener) mq.addListener(apply);
 			})();
 		</script>
+		<script>
+			// ปุ่มติดตั้งแอป (shared/install.js): beforeinstallprompt มาครั้งเดียว อาจมาก่อน bundle โหลด จึงเก็บไว้ก่อน
+			window.addEventListener("beforeinstallprompt", function (e) {
+				e.preventDefault();
+				window.__consbiz_install = e;
+			});
+		</script>
 	</head>
 	<body>
 		<div id="site-app">

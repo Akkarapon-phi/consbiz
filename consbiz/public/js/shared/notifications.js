@@ -20,10 +20,38 @@ export async function refresh_notifications() {
 	notifications.loaded = true;
 }
 
+// แตะแจ้งเตือนที่เด้งขึ้นเครื่อง (Web Push) = /conserp/desktop?notif=<Notification Log>: อ่านแล้วเปิดเอกสาร
+// อ่าน ?notif= ตอนโหลดโมดูล เพราะ router ของแอปเขียน URL ใหม่ (ตัด query) ก่อน TopBar/กระดิ่ง mount
+const PUSH_NOTIF = new URLSearchParams(window.location.search).get("notif");
+async function open_from_push() {
+	const name = PUSH_NOTIF;
+	if (!name) return;
+	const params = new URLSearchParams(window.location.search);
+	if (params.has("notif")) {
+		params.delete("notif");
+		const query = params.toString();
+		history.replaceState(history.state, "", window.location.pathname + (query ? `?${query}` : ""));
+	}
+	try {
+		const log = await call("frappe.client.get_value", {
+			doctype: "Notification Log",
+			filters: name,
+			fieldname: JSON.stringify(["document_type", "document_name", "link", "read"]),
+		});
+		if (!log) return;
+		if (!log.read) post(`${API}.mark_as_read`, { docname: name }).catch(() => {});
+		if (log.link) window.location.href = log.link;
+		else if (log.document_type && log.document_name) open_document(log.document_type, log.document_name);
+	} catch {
+		// แจ้งเตือนถูกลบ/ไม่ใช่ของผู้ใช้นี้: อยู่หน้าแรก
+	}
+}
+
 let started = false;
 export function start_notifications() {
 	if (started) return;
 	started = true;
+	open_from_push();
 	refresh_notifications();
 	setInterval(() => !document.hidden && refresh_notifications(), REFRESH_INTERVAL);
 	document.addEventListener("visibilitychange", () => !document.hidden && refresh_notifications());

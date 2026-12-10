@@ -1,0 +1,32 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-11-25 19:00:00.000000",
+ "description": "เครื่องที่เปิดรับแจ้งเตือน (Web Push) ของผู้ใช้ สร้าง/ลบจากปุ่มในแอป (consbiz/web_push.py)",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["user", "device", "endpoint", "p256dh", "auth", "last_sent", "failures"],
+ "fields": [
+  {"fieldname": "user", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "User", "options": "User", "reqd": 1, "search_index": 1},
+  {"fieldname": "device", "fieldtype": "Data", "in_list_view": 1, "label": "Device"},
+  {"fieldname": "endpoint", "fieldtype": "Small Text", "label": "Endpoint", "reqd": 1},
+  {"fieldname": "p256dh", "fieldtype": "Data", "label": "p256dh", "reqd": 1},
+  {"fieldname": "auth", "fieldtype": "Data", "label": "Auth", "reqd": 1},
+  {"fieldname": "last_sent", "fieldtype": "Datetime", "in_list_view": 1, "label": "Last Sent", "read_only": 1},
+  {"default": "0", "fieldname": "failures", "fieldtype": "Int", "label": "Failures", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-25 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ConsBiz",
+ "name": "Push Subscription",
+ "owner": "Administrator",
+ "permissions": [
+  {"delete": 1, "read": 1, "report": 1, "role": "System Manager", "write": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

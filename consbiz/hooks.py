@@ -118,6 +118,8 @@ auto_cancel_exempted_doctypes = ["Retention Receivable", "Retention Payable"]
 
 
 doc_events = {
+    # แจ้งเตือนขึ้นมือถือ/คอมพิวเตอร์ (Web Push, consbiz/web_push.py): ทุกรายการในกระดิ่ง
+    "Notification Log": {"after_insert": "consbiz.web_push.on_notification_log"},
     "Payment Entry": {
         "on_submit": [
             "consbiz.api.update_si_tax",
