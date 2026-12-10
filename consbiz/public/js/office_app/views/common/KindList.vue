@@ -57,7 +57,17 @@
 			<!-- จอ ≥768: การ์ดเดียวต่อจากหัวรายการ (ListCard) ไม่มีข้อมูล = Empty กลางการ์ด -->
 			<ListCard :on="wide">
 			<Skeleton v-if="rows === null" />
-			<Empty v-else-if="!shown.length" :icon="kind.icon" :title="`ไม่มี${kind.label}`" />
+			<Empty
+				v-else-if="!shown.length"
+				:icon="kind.icon"
+				:title="`ไม่มี${kind.label}`"
+				:text="txt ? 'ลองเปลี่ยนคำค้น' : ''"
+			>
+				<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				<button v-else-if="can_create" type="button" class="ss-btn ss-btn--primary" @click="create">
+					สร้าง{{ kind.create_label || kind.label }}
+				</button>
+			</Empty>
 			<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open">
 				<template #name="{ row }">
 					<span class="ss-doc-no">{{ row.name }}</span>

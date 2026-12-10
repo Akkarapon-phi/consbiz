@@ -520,17 +520,29 @@ def to_approve(scoped):
 	return out
 
 
-def count_and_sum(kind, filters, field=None):
+def count_and_sum(kind, filters, field=None, progress=None, oldest=None):
+	"""จำนวน + ยอดรวม (field) ของชุดเอกสาร
+	progress = ช่อง % (เช่น per_received) เฉลี่ยถ่วงด้วยยอด, oldest = ช่องวันที่ คืนวันที่เก่าสุด
+	(ใช้เป็นบริบทของตัวเลขบนหน้าหลักหมวด)"""
 	config = DOCS[kind]
 	if not frappe.has_permission(config["doctype"], "read"):
 		return {"count": 0, "amount": 0}
+	fields = [field or "name"] + [f for f in (progress, oldest) if f]
 	rows = frappe.get_list(
 		config["doctype"],
 		filters={**config.get("base", {}), **filters},
-		fields=[field or "name"],
+		fields=fields,
 		limit_page_length=0,
 	)
-	return {"count": len(rows), "amount": sum(flt(r.get(field)) for r in rows) if field else 0}
+	amount = sum(flt(r.get(field)) for r in rows) if field else 0
+	result = {"count": len(rows), "amount": amount}
+	if progress:
+		weighted = sum(flt(r.get(field)) * flt(r.get(progress)) for r in rows)
+		result["progress"] = flt(weighted / amount, 1) if amount else 0
+	if oldest:
+		dates = [getdate(r.get(oldest)) for r in rows if r.get(oldest)]
+		result["oldest"] = str(min(dates)) if dates else None
+	return result
 
 
 def top(kind, filters, order_by, limit=5):
@@ -568,11 +580,12 @@ def get_summary(section, project=None, scope="project", company=None):
 		return {
 			# เงินประกันผลงานฝั่งจ่าย (เมนูในหมวดจัดซื้อ) เฉพาะผู้ที่มีสิทธิ์
 			**sides_summary(company, project if scope == "project" else None, sides=("out",)),
-			"mr_todo": count_and_sum("mr", scoped("mr", DOCS["mr"]["todo"])),
+			"mr_todo": count_and_sum("mr", scoped("mr", DOCS["mr"]["todo"]), oldest="transaction_date"),
 			"po_receive": count_and_sum(
 				"po",
 				scoped("po", {"docstatus": 1, "status": ("in", ("To Receive and Bill", "To Receive"))}),
 				"grand_total",
+				progress="per_received",
 			),
 			"po_bill": count_and_sum(
 				"po", scoped("po", {"docstatus": 1, "status": "To Bill"}), "grand_total"
@@ -609,8 +622,12 @@ def get_summary(section, project=None, scope="project", company=None):
 	if section == "sell":
 		return {
 			**sides_summary(company, project if scope == "project" else None, sides=("in",)),
-			"qtn_open": count_and_sum("qtn", scoped("qtn", DOCS["qtn"]["todo"]), "grand_total"),
-			"so_todo": count_and_sum("so", scoped("so", DOCS["so"]["todo"]), "grand_total"),
+			"qtn_open": count_and_sum(
+				"qtn", scoped("qtn", DOCS["qtn"]["todo"]), "grand_total", oldest="transaction_date"
+			),
+			"so_todo": count_and_sum(
+				"so", scoped("so", DOCS["so"]["todo"]), "grand_total", progress="per_delivered"
+			),
 			"si_unpaid": count_and_sum("si", scoped("si", DOCS["si"]["todo"]), "outstanding_amount"),
 			"si_overdue": count_and_sum(
 				"si", scoped("si", {**DOCS["si"]["todo"], "due_date": ("<", today)}), "outstanding_amount"

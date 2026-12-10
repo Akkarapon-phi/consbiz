@@ -139,7 +139,7 @@ export function task_status(plan, actual) {
 	return { key: "late", tone: "rose", label: "ล่าช้า" };
 }
 
-export function create_planner({ readonly = false, loader = null } = {}) {
+export function create_planner({ readonly = false, loader = null, get_viewed_baseline = null } = {}) {
 	const name = ref("");
 	const data = ref(null);
 	const tasks = ref([]);
@@ -549,9 +549,11 @@ export function create_planner({ readonly = false, loader = null } = {}) {
 		entries.value = message.progress_entries.map((e) => ({ ...e }));
 		resources.value = (message.resource_plan?.items || []).map(pick_resource);
 		materials.value = (message.material_plan?.items || []).map(pick_material);
-		show_baseline(
-			message.baselines.some((b) => b.name === viewed_baseline.value) ? viewed_baseline.value : message.active_baseline
-		);
+		const preferred = get_viewed_baseline ? get_viewed_baseline(name.value) : viewed_baseline.value;
+		// ชุดที่ผู้ใช้เลือกไว้ → ชุดที่ใช้เทียบในรายงาน → ชุดล่าสุด (โครงการที่ยังไม่ได้ตั้ง active_baseline)
+		const has = (n) => n && baselines.value.some((b) => b.name === n);
+		const latest = [...baselines.value].sort((a, b) => String(b.baseline_date || "").localeCompare(String(a.baseline_date || "")))[0]?.name;
+		show_baseline(has(preferred) ? preferred : has(message.active_baseline) ? message.active_baseline : latest);
 		saved_state.value = snapshot();
 		save_error.value = false;
 		remote_changed.value = false;

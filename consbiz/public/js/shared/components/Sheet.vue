@@ -1,22 +1,23 @@
 <template>
-	<Teleport to="body">
+	<Teleport to="body" :disabled="inline">
 		<Transition name="ss-backdrop">
-			<div v-if="open" class="ss-backdrop" @click="close"></div>
+			<div v-if="open && !inline" class="ss-backdrop" @click="close"></div>
 		</Transition>
 		<Transition name="ss-sheet">
 			<div
 				v-if="open"
 				ref="panel"
 				class="ss-sheet"
-				:class="{ 'ss-sheet--full': full, 'ss-sheet--half': half, 'ss-sheet--wide': wide, 'ss-sheet--side': side }"
+				:class="{ 'ss-sheet--full': full, 'ss-sheet--half': half, 'ss-sheet--wide': wide, 'ss-sheet--side': side, 'ss-sheet--inline': inline }"
 				:style="drag ? { transform: `translate(-50%, ${drag}px)`, transition: 'none' } : null"
 				role="dialog"
-				aria-modal="true"
+				:aria-modal="!inline"
 				:aria-label="title || 'หน้าต่าง'"
 				tabindex="-1"
 				@keydown="on_key"
 			>
 				<div
+					v-if="!inline"
 					class="ss-sheet-grip"
 					@pointerdown="start_drag"
 					@pointermove="move_drag"
@@ -58,6 +59,7 @@ const props = defineProps({
 	half: Boolean,
 	wide: Boolean,
 	side: Boolean,
+	inline: Boolean,
 	// ฟอร์มกรอก: เว้นระยะช่อง/กล่องในตัวเท่ากัน (.ss-sheet-body.is-form) sheet ดูข้อมูลไม่ต้องใส่
 	form: Boolean,
 });
@@ -99,7 +101,7 @@ function on_key(event) {
 		close();
 		return;
 	}
-	if (event.key !== "Tab") return;
+	if (props.inline || event.key !== "Tab") return;
 	const controls = [...panel.value.querySelectorAll(
 		"button, a[href], input, select, textarea, [tabindex], [contenteditable='true']"
 	)].filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
@@ -129,6 +131,28 @@ watch(
 </script>
 
 <style scoped>
+.ss-sheet.ss-sheet--inline {
+	position: relative;
+	inset: auto;
+	z-index: auto;
+	width: 100%;
+	flex: 0 1 52%;
+	min-height: 0;
+	transform: none;
+	border-radius: var(--ss-radius) var(--ss-radius) 0 0;
+}
+.ss-sheet--inline .ss-sheet-head {
+	padding-top: 12px;
+}
+.ss-sheet--inline .ss-sheet-close {
+	top: 8px;
+}
+.ss-sheet--inline:is(.ss-sheet-enter-active, .ss-sheet-leave-active) {
+	transition: opacity 0.2s var(--ss-ease);
+}
+.ss-sheet--inline:is(.ss-sheet-enter-from, .ss-sheet-leave-to) {
+	opacity: 0;
+}
 @media (min-width: 768px) {
 	.ss-sheet.ss-sheet--side {
 		inset: calc(var(--ss-head-h) + 12px) 12px 12px auto;

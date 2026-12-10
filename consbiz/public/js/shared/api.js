@@ -20,6 +20,9 @@ function remembered(key, fallback) {
 }
 
 // เงินแบบย่อ (ล้าน / พัน) และเต็ม
+// หน่วยเงินที่ผู้ใช้เห็น: บาท (สกุลอื่น = รหัสสกุล) ห้ามแสดง "THB" (DESIGN.md)
+export const currency_unit = (code) => (!code || code === "THB" ? "บาท" : code);
+
 export function money(value, { short = false } = {}) {
 	const n = Number(value) || 0;
 	if (short && !n) return "0";

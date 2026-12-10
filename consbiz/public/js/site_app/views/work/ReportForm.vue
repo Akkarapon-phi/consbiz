@@ -148,7 +148,7 @@
 						<div class="ss-items-bar">
 							<span class="ss-items-total">
 								<small>{{ is_report ? "ความคืบหน้าโครงการวันนี้" : "จะเพิ่มขึ้น" }}</small>
-								<b>+{{ pct(project_percent) }}%</b>
+								<b>+{{ pct3(project_percent) }}%</b>
 							</span>
 							<button
 								v-if="planned_to_add.length"
@@ -220,6 +220,7 @@
 								</button>
 
 								<div class="ss-task-input">
+									<div class="ss-task-entry">
 									<Stepper
 										v-if="is_qty(row)"
 										v-model="row.qty"
@@ -229,17 +230,21 @@
 									/>
 									<Stepper v-else v-model="row.percent" :step="5" :max="100" :invalid="show_errors && !!row_error(row)" />
 									<span class="ss-task-unit">
-										<b>{{ is_qty(row) ? task_of(row).uom || "หน่วย" : "%" }}</b>
-										<small v-if="is_qty(row)">= {{ pct(row_percent(row)) }}%</small>
-										<small v-else>งานเหมา</small>
+										{{ is_qty(row) ? task_of(row).uom || "หน่วย" : "%" }}
 									</span>
-									<button
-										type="button"
-										class="ss-btn ss-btn--soft ss-btn--sm"
-										@click="fill_rest(row)"
-									>
-										ครบ
-									</button>
+									</div>
+									<!-- % ที่คำนวณ: ทศนิยม 3 ตำแหน่งเสมอ ตัวเลขกว้างเท่าเดิม ปุ่มครบไม่ขยับ -->
+									<div class="ss-task-calc">
+										<span v-if="is_qty(row)">= <b>{{ pct3(row_percent(row)) }}%</b> ของงาน</span>
+										<span v-else>งานเหมา</span>
+										<button
+											type="button"
+											class="ss-btn ss-btn--soft ss-btn--sm"
+											@click="fill_rest(row)"
+										>
+											ครบ
+										</button>
+									</div>
 								</div>
 								<div v-if="show_errors && row_error(row)" class="ss-field-error">
 									{{ row_error(row) }}
@@ -319,7 +324,7 @@
 									<Icon name="clock" :size="15" /> ดึงจำนวนจากลงเวลาคนงาน
 								</button>
 							</div>
-							<div class="ss-form">
+							<div class="ss-form ss-res-box">
 								<h2 class="ss-section-title ss-section-title--first">
 									<span><Icon name="truck" :size="16" /> เครื่องจักร</span>
 									<span class="ss-section-total">{{ equipment_total }} คัน/เครื่อง</span>
@@ -327,7 +332,7 @@
 								<div
 									v-for="r in doc.equipment"
 									:key="r.equipment"
-									class="ss-res-row"
+									class="ss-res-row ss-res-row--eq"
 									:class="{ 'is-zero': !r.qty }"
 								>
 									<span class="ss-res-name">{{ r.equipment }}</span>
@@ -412,9 +417,9 @@
 								</label>
 							</div>
 
-							<div>
-								<h2 class="ss-section-title">
-									สรุปก่อน{{ is_report ? "ส่ง" : "ขออนุมัติ" }}
+							<div class="ss-form ss-review-card">
+								<h2 class="ss-section-title ss-section-title--first">
+									<span><Icon name="list-checks" :size="16" /> สรุปก่อน{{ is_report ? "ส่ง" : "ขออนุมัติ" }}</span>
 								</h2>
 								<div class="ss-facts ss-facts--grid ss-review">
 									<div class="ss-fact">
@@ -430,7 +435,7 @@
 										<span>งาน</span><b>{{ doc.items.length }} รายการ</b>
 									</div>
 									<div class="ss-fact">
-										<span>ความคืบหน้า</span><b>+{{ pct(project_percent) }}%</b>
+										<span>ความคืบหน้า</span><b>+{{ pct3(project_percent) }}%</b>
 									</div>
 									<div class="ss-fact">
 										<span>บุคลากร</span><b>{{ labour_total }} คน</b>
@@ -603,7 +608,7 @@ const actions = computed(() => {
 		}).concat([
 			{
 				key: "next",
-				label: `ถัดไป: ${steps[step.value + 1].label}`,
+				label: "ถัดไป",
 				tone: "primary",
 				title: "Ctrl + Enter",
 				onClick: () => move(1),
@@ -625,6 +630,8 @@ const subtitle = computed(() =>
 const back_params = computed(() => (doc.value ? { day: doc.value.date } : {}));
 
 const pct = (value) => (Number(value) || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 });
+const pct3 = (value) =>
+	(Number(value) || 0).toLocaleString("th-TH", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const clamp = (value) => Math.max(0, Math.min(100, Number(value) || 0));
 
 // ---------------------------------------------------------------- โหลด / ร่างที่ค้างในเครื่อง
@@ -910,7 +917,7 @@ function step_hint(key) {
 	}
 	if (key === "items")
 		return d.items.length
-			? `${d.items.length} งาน · +${pct(project_percent.value)}%`
+			? `${d.items.length} งาน · +${pct3(project_percent.value)}%`
 			: "ยังไม่ได้เลือกงาน";
 	if (key === "resources") return `${labour_total.value} คน · ${equipment_total.value} เครื่อง`;
 	return `ตรวจทานแล้ว${is_report ? "ส่ง" : "ขออนุมัติ"}`;

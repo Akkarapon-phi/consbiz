@@ -45,7 +45,7 @@
 							@click="toggle_side"
 						>
 							<Icon name="panel-right" :size="19" />
-							<span v-if="!side_open && activity_count !== null" class="ss-doc-rail-badge" aria-hidden="true">{{ activity_count }}</span>
+							<span v-if="!side_open && activity_count" class="ss-doc-rail-badge" aria-hidden="true">{{ activity_count }}</span>
 						</button>
 					</template>
 				</FormHead>
@@ -575,6 +575,38 @@
 			</template>
 		</Sheet>
 
+		<!-- ส่งอนุมัติ/ส่งลงนาม ตอนเอกสารยังไม่ระบุผู้อนุมัติ/ผู้ลงนาม: เลือกในหน้าต่างนี้แล้วส่งเลย ไม่ต้องกดแก้ไขก่อน -->
+		<Sheet
+			v-if="doc?.approval"
+			:open="picking"
+			:title="doc.approval.words.send"
+			:subtitle="params.name"
+			@close="picking = false"
+		>
+			<div class="ss-form">
+				<ComboBox
+					v-model="send_to"
+					:label="doc.approval.words.who"
+					:placeholder="`เลือก${doc.approval.words.who}`"
+					:display_value="send_to_label"
+					:remote_fn="search_approvers"
+					@select="(o) => (send_to_label = o?.label || '')"
+				/>
+				<p class="ss-muted">ระบบบันทึกชื่อนี้ในเอกสาร และแจ้งเตือนผู้นี้ทันที (กระดิ่งในแอป)</p>
+			</div>
+			<template #footer>
+				<button
+					type="button"
+					class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg"
+					:disabled="busy || !send_to"
+					@click="send_picked"
+				>
+					<span v-if="busy" class="ss-spinner"></span>
+					<template v-else><Icon name="send" :size="16" /> {{ doc.approval.words.send }}</template>
+				</button>
+			</template>
+		</Sheet>
+
 		<!-- ไม่อนุมัติ / ส่งกลับแก้ไข: ต้องมีเหตุผล (แจ้งผู้ส่ง) -->
 		<Sheet
 			v-if="doc?.approval"
@@ -710,6 +742,7 @@ import { purchase_accounting, purchase_additional, purchase_header_fields, purch
 import PaymentSheet from "./PaymentSheet.vue";
 import InlineEdit from "../components/InlineEdit.vue";
 import SelectBox from "../components/SelectBox.vue";
+import ComboBox from "../components/ComboBox.vue";
 import DateInput from "../components/DateInput.vue";
 import { use_shortcuts } from "../shortcuts.js";
 import { DOC_KINDS, doc_kind, doc_list_view, doc_target, go_doc, in_app, open_doc } from "./kinds.js";
@@ -921,7 +954,7 @@ const actions = computed(() => {
 		stage: ap?.pending ? "pending" : d.docstatus === 0 ? "draft" : "done",
 		submit: d.can_submit && { label: submit_word.value, run: () => (confirm.value = true) },
 		// ขั้นอนุมัติ/ลงนาม (ใบขอซื้อ/สั่งซื้อ/แจ้งหนี้ซื้อ)
-		send: ap?.can_send && { label: ap.words.send, icon: "send", run: () => approval_step("send") },
+		send: ap?.can_send && { label: ap.words.send, icon: "send", run: start_send },
 		withdraw: ap?.can_withdraw && { label: LABELS.withdraw, run: () => approval_step("withdraw") },
 		// ส่งกลับแก้ไข = ปุ่มรอง (ไม่ปิดเอกสาร) ไม่อนุมัติ (ปิดเลย) = ปุ่มแดง
 		reject: ap?.can_reject && { label: ap.words.reject, tone: "soft", run: () => open_reject("reject") },
@@ -1121,11 +1154,11 @@ const APPROVAL_DONE = {
 	reject: "ส่งกลับแล้ว",
 	decline: "ไม่อนุมัติแล้ว",
 };
-async function approval_step(step, args = {}) {
+async function approval_step(step, args = {}, done = null) {
 	busy.value = true;
 	try {
 		doc.value = await post(`consbiz.doc_approval.${step}`, { kind: params.kind, name: params.name, ...args });
-		toast(APPROVAL_DONE[step] || "บันทึกแล้ว", "success");
+		toast(done || APPROVAL_DONE[step] || "บันทึกแล้ว", "success");
 		reload_summary();
 		activity.value?.reload();
 		return true;
@@ -1135,6 +1168,27 @@ async function approval_step(step, args = {}) {
 	} finally {
 		busy.value = false;
 	}
+}
+
+// ส่ง: ระบุผู้อนุมัติ/ผู้ลงนามแล้ว = ส่งเลย ยังไม่ระบุ = หน้าต่างเลือกชื่อ (send รับ approver แล้วบันทึกลงเอกสาร)
+const picking = ref(false);
+const send_to = ref(null);
+const send_to_label = ref("");
+const search_approvers = (txt) => call("consbiz.doc_approval.search_approvers", { kind: params.kind, txt });
+async function start_send() {
+	const ap = doc.value?.approval;
+	if (ap?.approver) {
+		await approval_step("send", {}, `${ap.words.send}ถึง ${ap.approver_name || ap.approver} แล้ว`);
+		return;
+	}
+	send_to.value = null;
+	send_to_label.value = "";
+	picking.value = true;
+}
+async function send_picked() {
+	const w = doc.value.approval.words;
+	const done = `${w.send}ถึง ${send_to_label.value || send_to.value} แล้ว`;
+	if (await approval_step("send", { approver: send_to.value }, done)) picking.value = false;
 }
 
 const rejecting = ref(false);
@@ -1271,9 +1325,11 @@ use_shortcuts({
 	min-width: 15px;
 	padding: 0 3px;
 	border-radius: var(--ss-radius-badge);
-	background: var(--ss-accent);
-	color: var(--ss-navy);
+	/* จำนวนความเคลื่อนไหว = ข้อมูล ไม่ใช่คำเตือน: สีหลัก ไม่ใช้ทอง (DESIGN.md กฎข้อ 1) */
+	background: var(--ss-brand-fill);
+	color: var(--ss-on-brand);
 	font-size: var(--ss-fs-sm);
+	font-variant-numeric: tabular-nums;
 	line-height: 15px;
 }
 @media (max-width: 767px) {

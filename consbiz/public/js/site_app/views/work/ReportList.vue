@@ -1,5 +1,5 @@
 <!-- ตารางรายงานประจำวัน / ขออนุมัติปฏิบัติงาน (จอ ≥768) เลือกหลายแถวแล้วพิมพ์เป็น PDF ไฟล์เดียว
-     ข้อมูลจาก site_app.get_report_list โหลดครบแล้ว DataTable แบ่งหน้าในเครื่อง ดู Design.md "ตารางเลือกหลายแถว" -->
+     ข้อมูลจาก site_app.get_report_list โหลดครบแล้ว DataTable แบ่งหน้าในเครื่อง ดู DESIGN.md "ตารางเลือกหลายแถว" -->
 <template>
 	<ListHead
 		:model-value="tab"

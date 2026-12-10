@@ -56,3 +56,8 @@ jspm_packages/
 
 # Claude Code (per-machine notes)
 CLAUDE.local.md
+
+# Impeccable (ติดตั้งใหม่ด้วย npx impeccable install --providers=claude,codex --scope=project --no-hooks)
+.claude/skills/impeccable/
+.claude/agents/impeccable-*
+.agents/skills/impeccable/

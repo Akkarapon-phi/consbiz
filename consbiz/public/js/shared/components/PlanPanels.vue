@@ -1,5 +1,5 @@
 <!-- หน้าภาพรวม (ควบคุมงาน, แผนงาน): งานที่ช้ากว่าแผน + ความคืบหน้าแต่ละหมวด
-     แถวสูงคงที่ แบ่งหน้าแทนการยาวลงไปเรื่อยๆ (Design.md "หน้าภาพรวม") ข้อมูลจาก dashboard.late_tasks / category_progress -->
+     แถวสูงคงที่ แบ่งหน้าแทนการยาวลงไปเรื่อยๆ (DESIGN.md "หน้าภาพรวม") ข้อมูลจาก dashboard.late_tasks / category_progress -->
 <template>
 	<div class="ss-dash-halves" :class="{ 'ss-pmh-panels': overview }">
 		<section class="ss-dash-half" :class="{ 'ss-pmh-card ss-pmh-late': overview }">

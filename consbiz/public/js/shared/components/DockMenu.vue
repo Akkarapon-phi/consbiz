@@ -1,11 +1,19 @@
 <!--
 	เมนูลอยข้าง Dock หน้าตาและตำแหน่งตาม frappe.ui.Dropdown (es-menu, side: right, align: end)
 	หน้าแอปไม่โหลด desk จึงใช้ของ Frappe ตรงๆ ไม่ได้
-	groups = [{ label?, items: [{ key, label, sub?, avatar?: { image?, text, tone }, icon?, image?, href?, selected?, danger?, onclick? }] }]
+	groups = [{ label?, items: [{ key, label, sub?, avatar?: { image?, text, tone }, icon?, image?, href?, selected?, choice?: "checkbox" | "radio", danger?, onclick? }] }]
 -->
 <template>
 	<Transition name="ss-menu">
-		<div v-if="open && anchor" ref="panel" class="ss-menu" role="menu" :aria-label="menu_label" :style="position">
+		<div
+			v-if="open && anchor"
+			ref="panel"
+			class="ss-menu"
+			role="menu"
+			:aria-label="menu_label"
+			:style="position"
+			@keydown.esc.stop="on_keydown"
+		>
 			<div v-for="(group, g) in groups" :key="g" class="ss-menu-group" role="group">
 				<div v-if="group.label" class="ss-menu-label">{{ group.label }}</div>
 				<component
@@ -16,7 +24,9 @@
 					:href="item.href"
 					class="ss-menu-item"
 					:class="{ 'is-selected': item.selected, 'is-danger': item.danger }"
-					role="menuitem"
+					:role="item.choice ? `menuitem${item.choice}` : 'menuitem'"
+					:aria-checked="item.choice ? Boolean(item.selected) : undefined"
+					:tabindex="item.choice ? -1 : undefined"
 					@click="activate(item)"
 				>
 					<span
@@ -49,6 +59,7 @@
 						<small>{{ item.sub }}</small>
 					</span>
 					<span v-else class="ss-menu-text">{{ item.label }}</span>
+					<Icon v-if="item.choice" name="check" :size="15" :style="{ visibility: item.selected ? 'visible' : 'hidden' }" />
 				</component>
 			</div>
 		</div>
@@ -81,6 +92,8 @@ const menu_label = computed(() =>
 
 function activate(item) {
 	item.onclick?.();
+	if (item.choice === "checkbox") return;
+	if (item.choice === "radio") props.anchor?.focus({ preventScroll: true });
 	emit("close");
 }
 

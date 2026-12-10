@@ -41,7 +41,9 @@
 					>
 						<span class="ss-rail-icon">
 							<Icon :name="m.icon" :size="18" :stroke="2.1" />
-							<span v-if="module_badge(m, state)" class="ss-rail-badge" aria-hidden="true"></span>
+							<span v-if="module_badge(m, state)" class="ss-rail-badge" aria-hidden="true">{{
+								badge_text(module_badge(m, state))
+							}}</span>
 						</span>
 						<span class="ss-rail-text">{{ m.label }}</span>
 					</component>
@@ -82,6 +84,8 @@
 		</main>
 
 		<AppTooltip />
+		<InstallHelp />
+		<ShortcutHelp v-if="app.shortcuts" />
 		<GlobalSearch v-if="!boot.guest" :open="search_open" @close="search_open = false" />
 		<SettingsDialog
 			:open="settings.open"
@@ -320,6 +324,10 @@ import DockMenu from "./components/DockMenu.vue";
 import AppTooltip from "./components/AppTooltip.vue";
 import GlobalSearch from "./components/GlobalSearch.vue";
 import SettingsDialog from "./components/SettingsDialog.vue";
+import InstallHelp from "./components/InstallHelp.vue";
+import ShortcutHelp from "./components/ShortcutHelp.vue";
+import { on_help_key, shortcut_help } from "./shortcuts.js";
+import { install_mode, start_install } from "./install.js";
 import { module_pages, personal_pages } from "./settings_pages.js";
 import SectionLauncher from "./components/SectionLauncher.vue";
 import Desktop from "./components/Desktop.vue";
@@ -664,6 +672,9 @@ function toggle_side() {
 	}
 }
 
+// ตัวเลขบนแถบข้าง เกิน 99 = 99+
+const badge_text = (n) => (n > 99 ? "99+" : n);
+
 function module_label(module) {
 	const count = module_badge(module, state);
 	return count ? `${module.title} (งานรอ ${count} รายการ)` : module.title;
@@ -687,7 +698,8 @@ function open_module_settings(key = module_settings.value) {
 	if (!pages.length) return;
 	settings.value = { open: true, pages, title: `ตั้งค่า${section.value?.label || ""}`, initial: key };
 }
-const user_groups = [
+// ติดตั้งแอป (shared/install.js): แสดงเมื่อเบราว์เซอร์นี้ติดตั้งได้และยังไม่ได้ติดตั้ง
+const user_groups = computed(() => [
 	{
 		items: [
 			{
@@ -709,8 +721,15 @@ const user_groups = [
 	...(boot.desk
 		? [{ items: [{ key: "desk", label: "ระบบเต็ม", icon: "monitor", href: "/app" }] }]
 		: []),
+	// คีย์ลัดมีประโยชน์เฉพาะจอที่ใช้คีย์บอร์ด/เมาส์
+	...(app.shortcuts && matchMedia("(hover: hover) and (pointer: fine)").matches
+		? [{ items: [{ key: "keys", label: "คีย์ลัด", icon: "info", onclick: () => (shortcut_help.open = true) }] }]
+		: []),
+	...(install_mode.value
+		? [{ items: [{ key: "install", label: "ติดตั้งแอป", icon: "download", onclick: start_install }] }]
+		: []),
 	{ items: [{ key: "logout", label: "ออกจากระบบ", icon: "log-out", onclick: logout }] },
-];
+]);
 async function logout() {
 	try {
 		await call("frappe.handler.logout", {}, { post: true });
@@ -733,6 +752,9 @@ if (!boot.guest) {
 	window.addEventListener("keydown", on_search_key);
 	onBeforeUnmount(() => window.removeEventListener("keydown", on_search_key));
 }
+// "?" = แผ่นคีย์ลัด (เฉพาะแอปที่เปิด app.shortcuts)
+window.addEventListener("keydown", on_help_key);
+onBeforeUnmount(() => window.removeEventListener("keydown", on_help_key));
 provide("user_menu", { open: user_menu, toggle: toggle_header_user_menu });
 // เมนูของหมวดบนแถบบน (SectionTabs.vue ใน TopBar จอ ≥768)
 provide("section_nav", { tabs, active_view, open_tab, group_members, group_label });
@@ -779,6 +801,8 @@ onMounted(async () => {
 		choose_project(projects.value[0]);
 	} else if (!state.project) {
 		picker.value = !desktop.value;
+		// หน้าแรก: หมวดออฟฟิศโหลดตัวเลขได้โดยไม่ต้องมีโครงการ (หมวดหน้างานข้ามเอง ใน load_summary)
+		load_summaries();
 	} else {
 		load_summaries();
 	}

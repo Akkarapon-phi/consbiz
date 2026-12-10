@@ -1,6 +1,6 @@
 <template>
 	<section class="ss-doc-totals ss-doc-card ss-purchase-totals">
-		<h2 class="ss-doc-card-title"><Icon name="calculator" :size="18" /> สรุป <small v-if="currency">{{ currency }}</small></h2>
+		<h2 class="ss-doc-card-title"><Icon name="calculator" :size="18" /> สรุป <small v-if="currency">หน่วย: {{ currency_unit(currency) }}</small></h2>
 		<div class="ss-totals" :class="{ 'is-stale': previewing }">
 			<div class="is-grand">
 				<span>{{ summary.grand_label }} <span v-if="previewing" class="ss-spinner ss-spinner--sm"></span></span>
@@ -30,7 +30,7 @@
 
 <script setup>
 import Icon from "../components/Icon.vue";
-import { money } from "../api.js";
+import { currency_unit, money } from "../api.js";
 
 defineProps({
 	summary: { type: Object, required: true },

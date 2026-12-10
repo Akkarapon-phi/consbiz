@@ -68,7 +68,7 @@
 				<ol class="hr-steps">
 					<li :class="ready ? 'is-done' : 'is-current'">
 						<b>1 ตรวจการเข้างาน</b>
-						<span v-if="ready">บันทึก Attendance ครบแล้ว</span>
+						<span v-if="ready">บันทึกการเข้างานครบแล้ว</span>
 						<span v-else>
 							รอตัดสิน {{ data.attendance.flag }} วัน · ยังไม่บันทึก {{ data.attendance.unsaved }} วัน
 							<button type="button" class="ss-link" @click="go('hr-attendance', { month })">ไปหน้าสรุปวันทำงาน</button>

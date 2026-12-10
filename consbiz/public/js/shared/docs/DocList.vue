@@ -151,13 +151,16 @@
 			     จอ ≥1480 คลิกแถว = ตัวอย่างเอกสารเป็นช่องขวาของการ์ดเดียวกัน (คั่นด้วยเส้น) หัวรายการไม่ขยับ -->
 			<div v-if="wide" class="ss-list-card" :class="{ 'has-preview': preview_on }">
 				<div class="ss-list-main">
-					<Skeleton v-if="rows === null" :rows="4" />
+					<Skeleton v-if="rows === null" table :rows="8" />
 					<Empty
 						v-else-if="!rows.length"
 						:icon="config.icon"
 						:title="`ไม่มี${config.label}`"
 						:text="empty_text"
-					/>
+					>
+						<button v-if="empty_text" type="button" class="ss-btn ss-btn--soft" @click="clear_all">ล้างคำค้นและตัวกรอง</button>
+						<button v-else-if="can_create" type="button" class="ss-btn ss-btn--primary" @click="create_new">สร้าง{{ config.label }}</button>
+					</Empty>
 					<template v-else>
 						<DocTable
 							:rows="rows"
@@ -239,7 +242,10 @@
 					:icon="config.icon"
 					:title="`ไม่มี${config.label}`"
 					:text="empty_text"
-				/>
+				>
+					<button v-if="empty_text" type="button" class="ss-btn ss-btn--soft" @click="clear_all">ล้างคำค้นและตัวกรอง</button>
+					<button v-else-if="can_create" type="button" class="ss-btn ss-btn--primary" @click="create_new">สร้าง{{ config.label }}</button>
+				</Empty>
 				<template v-else>
 					<TransitionGroup tag="div" class="ss-list" name="ss-list" appear>
 						<DocCard
@@ -628,6 +634,12 @@ const filter_count = computed(
 		(app.project_filter && config.project && state.project ? 1 : 0)
 );
 
+// หน้าว่าง: ล้างคำค้น + ตัวกรอง / สร้างเอกสารใหม่
+function clear_all() {
+	search.value = "";
+	clear_filters();
+}
+const create_new = () => go_doc(kind, "form", { name: "new" });
 function clear_filters() {
 	range.value = "";
 	date_from.value = "";

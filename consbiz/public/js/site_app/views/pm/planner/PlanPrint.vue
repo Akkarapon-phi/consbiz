@@ -202,7 +202,7 @@ const END_ITEMS = [
 	{ key: "end_plan", label: "% แผน" },
 	{ key: "end_actual", label: "% จริง" },
 ];
-const SLIDE_MS = 180; // เท่ากับ BoqForm.vue (Design.md)
+const SLIDE_MS = 180; // เท่ากับ BoqForm.vue (DESIGN.md)
 const TEMPLATES = [
 	{ value: "app", label: "ตามหน้าจอ" },
 	{ value: "formal", label: "ทางการ" },
@@ -444,7 +444,7 @@ const result = computed(() =>
 	})
 );
 
-// ---------- ลากเรียงคอลัมน์ ---------- แถวย้ายจริงระหว่างลาก แถวอื่นเลื่อนหลบด้วย animation (กฎเดียวกับ BOQ ใน Design.md)
+// ---------- ลากเรียงคอลัมน์ ---------- แถวย้ายจริงระหว่างลาก แถวอื่นเลื่อนหลบด้วย animation (กฎเดียวกับ BOQ ใน DESIGN.md)
 const column_list = ref(null);
 const columns_box = ref(null);
 const drag_key = ref(null);

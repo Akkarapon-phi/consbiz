@@ -1,7 +1,7 @@
 <!-- ตารางงาน + Gantt ของหน้าแก้แผนในแอป (PlanEdit.vue) กล่องเลื่อนเดียว: ตารางติดซ้าย (sticky) Timeline เลื่อนแนวนอน
      แถวของตารางและแถบจึงตรงกันเสมอ หัวตาราง/หัวเวลาติดบน
      แก้ในช่อง: วันเริ่ม/จบ (ปฏิทิน), วัน, งานก่อนหน้า (WBS เช่น 1.2, 1.3SS+2), % จริง ณ วัน Cut-off
-     ลากแถบ (เมาส์/ปากกา): กลางแถบ = เลื่อน, ขอบซ้าย/ขวา = ยืด-หด  แตะ/คลิกแถบหรือชื่องาน = เลือกงาน (แผงขวา)
+     ลากแถบ (เมาส์/ปากกา): กลางแถบ = เลื่อน, ขอบซ้าย/ขวา = ยืด-หด  คลิก = เลือกงาน, ดับเบิลคลิกหรือ Enter = เปิดรายละเอียด
      คลิกขวาที่แถว = เมนู (PlanMenu.vue, สร้างรายการใน PlanEdit.vue) ลากขอบหัวคอลัมน์ = ปรับความกว้าง, ลากตัวแบ่ง = แบ่งที่ตาราง/Gantt (ดับเบิลคลิก = ค่าเดิม) ตารางแคบกว่าคอลัมน์ = มีแถบเลื่อนท้ายตาราง -->
 <template>
 	<div
@@ -145,6 +145,9 @@
 						[`is-level-${Math.min(task.indent || 0, 3)}`]: task.is_group,
 					}"
 					:style="{ top: `${i * ROW_H}px` }"
+					:tabindex="task.name === focusable_row ? 0 : -1"
+					@keydown.enter.self.prevent="$emit('details', task)"
+					@dblclick="on_row_details(task, $event)"
 					@contextmenu="on_row_context($event, task)"
 				>
 					<div class="pl-cells" @mousedown="$event.shiftKey && $event.preventDefault()" @click="on_row_click(task, $event)">
@@ -214,7 +217,7 @@
 							<template v-else>{{ cell_text(task, col) }}</template>
 						</div>
 					</div>
-					<div class="pl-track" :style="{ width: `${timeline_w}px` }" @click="on_track_click(task)">
+					<div class="pl-track" :style="{ width: `${timeline_w}px` }" @click="on_track_click(task, $event)">
 						<div
 							v-if="show.baseline && task.baseline_start_date"
 							class="pl-base"
@@ -241,7 +244,7 @@
 								:style="span(bar(task).start, bar(task).end)"
 								:title="bar_title(task)"
 								@pointerdown="on_bar_down($event, task, 'move')"
-								@click.stop="on_bar_click(task)"
+								@click.stop="on_bar_click(task, $event)"
 							>
 								<!-- ตัวเลข % มี 2 ชั้น: ชั้นล่างสีเข้มบนพื้นอ่อน ชั้นในแถบ % จริงสีขาว (ถูกตัดตามความยาวแถบ) ตัวเลขจึงอ่านออกทุกช่วง -->
 								<span
@@ -371,7 +374,7 @@ const props = defineProps({
 	// ตัวกรองงาน (TASK_FILTERS) งานที่ผ่านตัวกรองคงหัวข้อของงานนั้นไว้
 	filter: { type: String, default: "all" },
 });
-const emit = defineEmits(["select", "context", "resources"]);
+const emit = defineEmits(["select", "details", "context", "resources"]);
 const multi_set = computed(() => new Set(props.multi));
 
 const ROW_H = 36;
@@ -402,6 +405,8 @@ const today_day = today();
 const narrow = window.matchMedia("(max-width: 767px)");
 const compact = ref(narrow.matches);
 const on_narrow = () => (compact.value = narrow.matches);
+const curve_visible = computed(() => show.value.curve ?? !compact.value);
+const summary_visible = computed(() => show.value.summary ?? !compact.value);
 // มือถือแนวตั้ง: ไม่มีตาราง Gantt เต็มจอ (ชื่องานอยู่ท้ายแถบ) แตะแถว = เลือกงาน / ย่อ-ขยายกลุ่ม
 const portrait = window.matchMedia("(max-width: 767px) and (orientation: portrait)");
 const hide_grid = ref(portrait.matches);
@@ -568,7 +573,7 @@ const drag_hint = computed(() => {
 });
 
 function on_bar_down(event, task, mode) {
-	// จอสัมผัส: ไม่ลาก (ปัดเลื่อนดู) แตะ = เลือกงานแล้วแก้ในแผง
+	// จอสัมผัส: ปัดเพื่อเลื่อนดู แตะเพื่อเลือกงาน
 	if (!p.value.can_write || event.button !== 0 || event.pointerType === "touch") return;
 	event.preventDefault();
 	// จุดอ้างอิงของการลาก: ลากปลาย = ปลายแถบ, อื่นๆ = ต้นแถบ แปลงระยะเมาส์เป็นวันผ่านแกนเวลา
@@ -591,9 +596,9 @@ function on_drag_end() {
 	setTimeout(() => (suppress_click = false), 0);
 	p.value.apply_drag(task, mode, delta);
 }
-function on_bar_click(task) {
+function on_bar_click(task, event) {
 	if (suppress_click) return;
-	emit("select", task.name);
+	select_row(task, event);
 }
 function bar_title(task) {
 	const m = metric(task);
@@ -657,7 +662,7 @@ const summary_rows = computed(() => {
 		cum: !row.key.endsWith("_period"),
 	}));
 });
-const show_summary = computed(() => summary_rows.value.length > 0 && !compact.value);
+const show_summary = computed(() => summary_visible.value && summary_rows.value.length > 0);
 const summary_cells = computed(() => {
 	if (!show_summary.value) return [];
 	return bottom_periods.value.map((period) => {
@@ -686,7 +691,7 @@ const foot_h = computed(() => (show_summary.value ? summary_rows.value.length * 
 const curve_h = computed(() => Math.max(Math.min(view_h.value - HEAD_H - foot_h.value, Math.max(body_h.value, 120)), 100));
 const curve_y = (value) => CURVE_MARGIN + (1 - value / 100) * (curve_h.value - 2 * CURVE_MARGIN);
 const curve_lines = computed(() => {
-	if (compact.value) return [];
+	if (!curve_visible.value) return [];
 	const on = view_curves(props.settings, p.value);
 	return ["baseline", "plan", "actual"]
 		.filter((key) => p.value.curves[key] && on[key])
@@ -816,10 +821,23 @@ function on_row_context(event, task) {
 	emit("context", { task, day, x: event.clientX, y: event.clientY });
 }
 
-function on_track_click(task) {
-	if (!hide_grid.value) return;
-	if (task.is_group) toggle(task);
-	else emit("select", task.name);
+const focusable_row = computed(() =>
+	rows.value.some((task) => task.name === props.selected) ? props.selected : rows.value[0]?.name
+);
+
+function select_row(task, event) {
+	event.currentTarget.closest(".pl-row")?.focus({ preventScroll: true });
+	emit("select", task.name, { shift: event.shiftKey });
+}
+
+function on_track_click(task, event) {
+	if (hide_grid.value && task.is_group && !event.shiftKey) toggle(task);
+	select_row(task, event);
+}
+
+function on_row_details(task, event) {
+	if (suppress_click || event.shiftKey || event.target.closest(".pl-cell.is-editable, button, input")) return;
+	emit("details", task);
 }
 
 function on_row_click(task, event) {
@@ -828,7 +846,7 @@ function on_row_click(task, event) {
 		return;
 	}
 	if (event.target.closest(".pl-cell.is-editable, button, input")) return;
-	emit("select", task.name);
+	select_row(task, event);
 	// เลือกจากตาราง: เลื่อน Gantt ไปที่แถบของงาน (ถ้ายังไม่เห็น)
 	reveal_bar(task);
 }
@@ -932,5 +950,5 @@ onBeforeUnmount(() => {
 
 const is_collapsed = (task) => collapsed.has(task.name);
 
-defineExpose({ filtered_names, set_level, collapse_done, scroll_to_day, scroll_to_task, toggle, is_collapsed });
+defineExpose({ filtered_names, set_level, collapse_done, scroll_to_day, scroll_to_task, toggle, is_collapsed, curve_visible, summary_visible });
 </script>

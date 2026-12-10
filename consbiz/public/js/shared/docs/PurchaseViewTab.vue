@@ -15,7 +15,7 @@
 								<th scope="col">งวดชำระ</th>
 								<th scope="col">วันครบกำหนด</th>
 								<th scope="col" class="is-num">สัดส่วน</th>
-								<th scope="col" class="is-num">ยอดชำระ {{ currency }}</th>
+								<th scope="col" class="is-num">ยอดชำระ ({{ currency_unit(currency) }})</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -37,7 +37,7 @@
 
 <script setup>
 import RichText from "../components/RichText.vue";
-import { money, num, thai_date } from "../api.js";
+import { currency_unit, money, num, thai_date } from "../api.js";
 
 defineProps({ tab: { type: Object, required: true }, currency: String });
 </script>

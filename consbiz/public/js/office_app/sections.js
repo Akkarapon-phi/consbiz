@@ -278,7 +278,7 @@ export const SECTIONS = {
 			finance: { label: "การเงิน", icon: "wallet" },
 		},
 		tabs: [
-			{ view: "acc-dashboard", label: "Dashboard", icon: "home" },
+			{ view: "acc-dashboard", label: "ภาพรวม", icon: "home" },
 			{
 				view: "acc-receipts",
 				group: "receivables",
