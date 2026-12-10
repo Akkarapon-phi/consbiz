@@ -152,6 +152,7 @@
 			<div v-if="wide" class="ss-list-card" :class="{ 'has-preview': preview_on }">
 				<div class="ss-list-main">
 					<Skeleton v-if="rows === null" table :rows="8" />
+					<LoadError v-else-if="failed" @retry="reload" />
 					<Empty
 						v-else-if="!rows.length"
 						:icon="config.icon"
@@ -237,6 +238,7 @@
 			<!-- มือถือ: การ์ดเอกสาร + โหลดเพิ่ม -->
 			<template v-else>
 				<Skeleton v-if="rows === null" :rows="4" />
+				<LoadError v-else-if="failed" @retry="reload" />
 				<Empty
 					v-else-if="!rows.length"
 					:icon="config.icon"
@@ -447,6 +449,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import Icon from "../components/Icon.vue";
 import TopBar from "../components/TopBar.vue";
 import Skeleton from "../components/Skeleton.vue";
+import LoadError from "../components/LoadError.vue";
 import Empty from "../components/Empty.vue";
 import Picker from "../components/Picker.vue";
 import Sheet from "../components/Sheet.vue";
@@ -539,6 +542,8 @@ const status_options = computed(() =>
 const sums = ref({});
 const more = ref(false);
 const loading = ref(false);
+// โหลดไม่สำเร็จ = LoadError แทน "ไม่มีรายการ"
+const failed = ref(false);
 const exporting = ref(false);
 const can_create = can_doc(kind, "create");
 const can_submit = can_doc(kind, "submit");
@@ -675,13 +680,16 @@ async function load(append = false) {
 	try {
 		const result = await call("consbiz.site_docs.get_docs", args({ start: offset }));
 		if (id !== request_id) return;
+		failed.value = false;
 		rows.value = append ? [...rows.value, ...result.rows] : result.rows;
 		total.value = result.total;
 		counts.value = result.counts;
 		sums.value = result.sums || {};
 		more.value = result.more;
 	} catch (error) {
+		if (id !== request_id) return;
 		show_error(error);
+		if (!append) failed.value = true;
 		rows.value ??= [];
 	} finally {
 		if (id === request_id) loading.value = false;

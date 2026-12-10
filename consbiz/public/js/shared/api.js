@@ -42,6 +42,8 @@ export const state = reactive({
 	section: null, // ตั้งใน init_app()
 	// summary ของแต่ละหมวด (สโตร์ = store_app.get_summary, ควบคุมงาน = site_app.get_work_summary)
 	summaries: {},
+	// หมวดที่โหลดตัวเลขสรุปไม่สำเร็จ (หน้าหลักแสดง LoadError แทนโครงร่างค้าง)
+	summary_failed: {},
 	// หน้าหลักล่าสุดของแต่ละหมวด: สลับหมวดกลับมาแล้วอยู่เมนูเดิม
 	last_tab: {},
 	// จัดซื้อ/ขาย: project = เฉพาะโครงการที่เลือก, all = ทุกโครงการ

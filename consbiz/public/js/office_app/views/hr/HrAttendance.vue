@@ -22,9 +22,10 @@
 			<div v-if="data && data.payroll_based_on !== 'Attendance'" class="ss-banner tone-amber hr-banner">
 				<Icon name="alert" :size="20" />
 				<div>
-					<div class="ss-banner-title">Payroll ยังคิดเงินเดือนตาม{{ data.payroll_based_on === "Leave" ? "ใบลา" : data.payroll_based_on }}</div>
+					<div class="ss-banner-title">ระบบเงินเดือนยังไม่หักวันขาดงานจากหน้านี้</div>
 					<div class="ss-banner-text">
-						ตั้ง Payroll Settings → Payroll Based On = Attendance แล้ววันขาดงาน/ครึ่งวันที่บันทึกจากหน้านี้จึงหักเงินเดือน
+						ตอนนี้คิดเงินเดือนตาม{{ data.payroll_based_on === "Leave" ? "ใบลา" : data.payroll_based_on }} ต้องเปลี่ยนให้คิดตามการเข้างาน วันขาด/ครึ่งวันที่ตัดสินที่นี่จึงหักเงินเดือน
+						(ระบบเต็ม: Payroll Settings → Payroll Based On = Attendance)
 					</div>
 				</div>
 			</div>
@@ -80,12 +81,16 @@
 			<!-- จอ ≥768: หัวรายการ + การ์ดตาราง (ListCard) พอดีจอ คำอธิบายสีอยู่ท้ายการ์ด -->
 			<ListCard :on="wide">
 			<Skeleton v-if="data === null" :rows="6" />
+			<LoadError v-else-if="failed" @retry="load" />
 			<Empty
 				v-else-if="!shown.length"
 				icon="users"
 				:title="filter === 'flag' ? 'ไม่มีวันที่รอตัดสิน' : 'ไม่มีพนักงาน'"
-				:text="filter === 'flag' ? '' : 'พนักงาน Active ของบริษัทนี้ในเดือนที่เลือก'"
-			/>
+				:text="txt ? 'ลองเปลี่ยนคำค้น' : filter === 'flag' ? '' : 'แสดงพนักงานที่ยังทำงานอยู่ของบริษัทนี้ในเดือนที่เลือก'"
+			>
+				<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				<button v-else-if="filter !== 'all'" type="button" class="ss-btn ss-btn--soft" @click="filter = 'all'">ดูพนักงานทั้งหมด</button>
+			</Empty>
 
 			<!-- จอ ≥ 768: ตารางคน x วัน -->
 			<div v-else-if="wide" class="hr-grid-wrap ss-list-scroll">
@@ -124,7 +129,15 @@
 							<td :colspan="days.length + 7" class="hr-group-fill"></td>
 						</tr>
 						<tr v-for="row in g.rows" :key="row.employee">
-							<th class="hr-name" title="ดูทั้งเดือน / เวลาที่ไม่ได้ทำงาน" @click="open_person(row)">
+							<th
+								class="hr-name"
+								title="ดูทั้งเดือน / เวลาที่ไม่ได้ทำงาน"
+								tabindex="0"
+								role="button"
+								:aria-label="`${row.employee_name} ดูทั้งเดือน`"
+								@click="open_person(row)"
+								@keydown.enter.space.prevent="open_person(row)"
+							>
 								<span class="ss-cell-main">{{ row.employee_name }}</span>
 								<small>{{ row_sub(row) }}</small>
 							</th>
@@ -134,7 +147,11 @@
 								class="hr-cell"
 								:class="[`is-${cell_of(row, d.iso).tone}`, { 'is-weekend': d.weekend, 'is-auto': cell_of(row, d.iso).auto }]"
 								:title="cell_of(row, d.iso).title"
+								:tabindex="cell_of(row, d.iso).tone === 'none' ? undefined : 0"
+								:role="cell_of(row, d.iso).tone === 'none' ? undefined : 'button'"
+								:aria-label="`${row.employee_name} วันที่ ${d.day} ${cell_of(row, d.iso).title || ''}`"
 								@click="open_day(row, d.iso)"
+								@keydown.enter.space.prevent="open_day(row, d.iso)"
 							>
 								<span>{{ cell_of(row, d.iso).glyph }}</span>
 								<i v-if="row.days[d.iso]?.worked" class="hr-worked"></i>
@@ -424,6 +441,7 @@ import TopBar from "../../../shared/components/TopBar.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import ApprovalSheet from "../../../shared/approvals/ApprovalSheet.vue";
@@ -486,6 +504,7 @@ const AUTO = { present: "Present", absent: "Absent" };
 const wide = use_wide();
 const data = ref(null);
 const loading = ref(false);
+const failed = ref(false);
 const busy = ref(false);
 const txt = ref("");
 const filter = ref("all");
@@ -781,8 +800,10 @@ async function load() {
 	loading.value = true;
 	try {
 		data.value = await call(`${API}.get_summary_month`, { month: month.value, ...scope_args() });
+		failed.value = false;
 	} catch (error) {
 		show_error(error);
+		failed.value = true;
 		data.value ??= { rows: [], projects: {} };
 	} finally {
 		loading.value = false;
@@ -795,7 +816,11 @@ watch(month, (value) => {
 	data.value = null;
 	load();
 });
-watch(scope_key, load);
+// เปลี่ยนบริษัท/โครงการ = ล้างข้อมูลเดิม ไม่ให้ตารางของขอบเขตเก่าค้างระหว่างโหลด/โหลดไม่สำเร็จ
+watch(scope_key, () => {
+	data.value = null;
+	load();
+});
 load();
 </script>
 
@@ -935,14 +960,21 @@ load();
 	background: transparent;
 	border: 1px dashed var(--c);
 }
-.hr-cell:not(.is-none):hover > span {
+.hr-cell:not(.is-none):is(:hover, :focus-visible) > span {
 	outline: 2px solid var(--ss-brand);
 	outline-offset: 1px;
 }
 .hr-grid tbody .hr-name {
 	cursor: pointer;
 }
-.hr-grid tbody .hr-name:hover .ss-cell-main {
+.hr-cell:focus-visible,
+.hr-grid tbody .hr-name:focus-visible {
+	outline: none;
+}
+.hr-grid tbody .hr-name:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--ss-brand);
+}
+.hr-grid tbody .hr-name:is(:hover, :focus-visible) .ss-cell-main {
 	color: var(--ss-brand);
 	text-decoration: underline;
 }

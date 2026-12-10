@@ -269,6 +269,7 @@ pre-commit run --all-files                               # ruff + prettier (ต�
   ค้นหาทั้งระบบ = `GlobalSearch.vue` จาก TopBar หรือ Ctrl/⌘+G API `site_app.global_search` จำกัดการค้นตามสิทธิ์ ผลลัพธ์เปิดด้วย `open_document`
   หัวรายการใช้ `ListHead` และ `StatusTabs` แถวถัดไปมีค้นหา ตัวกรอง และตัวกรองรวม (`use_overflow_row`) มือถือใช้ sheet สำหรับตัวกรอง
   tooltip ทุกหมวด = `shared/components/AppTooltip.vue` (วางครั้งเดียวใน AppShell) หน้าจอเขียน `title` ตามปกติ
+  หน้าว่าง = `Empty.vue` + ปุ่มทำต่อ (ล้างคำค้น/ตัวกรอง หรือสร้าง ตามสิทธิ์) โหลดไม่สำเร็จ = `LoadError.vue` (ปุ่มลองใหม่) ห้ามแสดงเป็น "ไม่มีรายการ" ตัวเลขสรุปที่โหลดไม่สำเร็จ = `state.summary_failed[หมวด]`
   รายการเอกสารจัดซื้อ/ขาย (`DocList.vue`): สถานะมีจำนวน, ค้นหา (เลขที่/คู่ค้า/เลขที่บิล/ชื่อหรือรหัสสินค้า `search_filters`)/ช่วงวันที่/คู่ค้า/เกินกำหนด/ขอบเขต, เรียงคอลัมน์, เลือกหลายแถวแล้วส่ง (`submit_docs` ใช้ savepoint ต่อใบ), ส่งออก CSV
   คอลัมน์ต่อชนิดเอกสารใน `DocTable.vue` (ท้ายตาราง: มอบหมาย `_assign` / แก้ไขล่าสุด / ถูกใจ `frappe.desk.like.toggle_like`)
   `get_docs` คืน rows + total + sums (ยอดรวมทั้งชุด) + counts (ของแต่ละแท็บ) มือถือ = การ์ด (`DocCard.vue`) + ตัวกรองใน sheet, แท็บเล็ต/จอใหญ่ = ตาราง (`DocTable.vue`) + แบ่งหน้า

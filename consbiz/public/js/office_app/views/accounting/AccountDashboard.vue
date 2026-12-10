@@ -3,7 +3,7 @@
 		<TopBar title="ภาพรวมบัญชี" />
 		<div class="ss-content">
 			<ListHead @refresh="load"><template #lead><h2 class="ss-section-title">ภาพรวมบัญชี</h2></template><template #tools><ProjectFilter /></template></ListHead>
-			<Empty v-if="failed" title="โหลดภาพรวมไม่สำเร็จ" icon="alert" />
+			<LoadError v-if="failed" title="โหลดภาพรวมไม่สำเร็จ" @retry="load" />
 			<Skeleton v-else-if="!data" />
 			<template v-for="s in data" :key="s.currency">
 				<!-- การ์ดตัวเลขพร้อมบริบท ชุดเดียวกับหน้าหลักหมวด (.ss-kpi, DESIGN.md กฎข้อ 6) -->
@@ -60,6 +60,7 @@ import { currency_unit, go, money, thai_date } from "../../../shared/api.js";
 import ListHead from "../../../shared/components/ListHead.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import ModifiedCell from "../../../shared/components/ModifiedCell.vue";
 import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";
@@ -78,7 +79,7 @@ function cards(s) {
 		if (!n) continue;
 		rows.push(
 			card(label, "acc-" + key, n.amount, {
-				unit: n.count ? `${n.count} ใบ` : unit,
+				unit: n.count ? `${unit} · ${n.count} ใบ` : unit,
 				meter: n.count && n.overdue ? (100 * n.overdue) / n.count : null,
 				note: !n.count ? "ไม่มีค้าง" : n.overdue ? `เกินกำหนด ${n.overdue} ใบ` : "ยังไม่ถึงกำหนดทั้งหมด",
 				params: { filter: "todo" },
@@ -91,7 +92,7 @@ function cards(s) {
 		if (n)
 			rows.push(
 				card(label, "acc-cheques-" + side, n.amount, {
-					unit: n.count ? `${n.count} ฉบับ` : unit,
+					unit: n.count ? `${unit} · ${n.count} ฉบับ` : unit,
 					note: n.count ? "ยังไม่ผ่านธนาคาร" : "ไม่มีรอผ่าน",
 					params: { tab: "waiting" },
 				})

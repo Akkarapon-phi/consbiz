@@ -7,7 +7,8 @@
 		<div class="ss-content">
 			<!-- ตัวเลขพร้อมบริบท (DESIGN.md กฎข้อ 6): ป้าย → ตัวเลข → แถบจากข้อมูลจริง (ถ้ามีตัวหาร) → บริบท
 			     ค่า 0 = ตัวจาง ไม่มีไอคอนเหนือหัวการ์ด ไม่มีกล่องเอกสารซ้ำกับเมนู -->
-			<div class="ss-stats">
+			<LoadError v-if="failed" title="โหลดตัวเลขสรุปไม่สำเร็จ" @retry="retry" />
+			<div v-else class="ss-stats">
 				<button
 					v-for="(s, i) in stats"
 					:key="s.key"
@@ -71,6 +72,7 @@
 import { computed, inject, onMounted, watch } from "vue";
 import Icon from "../components/Icon.vue";
 import Hero from "../components/Hero.vue";
+import LoadError from "../components/LoadError.vue";
 import DocCard from "./DocCard.vue";
 import { app } from "../app.js";
 import { DOC_KINDS, can_doc, in_app } from "./kinds.js";
@@ -85,6 +87,12 @@ const section = props.section || state.section;
 const family = app.sections[section]?.docs || section;
 const summary = computed(() => state.summaries[section]);
 const loading = computed(() => !summary.value);
+// โหลดครั้งแรกไม่สำเร็จ = ปุ่มลองใหม่ (มีตัวเลขเดิมของขอบเขตเดียวกันอยู่แล้ว = คงไว้)
+const failed = computed(() => !summary.value && state.summary_failed[section]);
+function retry() {
+	delete state.summary_failed[section];
+	reload_summary(section);
+}
 // เฉพาะชนิดที่แอปนี้ดูแล (หน้างาน = ใบขอซื้อ, ออฟฟิศ = ทุกชนิด)
 const kinds = Object.entries(DOC_KINDS)
 	.filter(([key, k]) => k.section === family && in_app(key) && can_doc(key))
@@ -128,7 +136,7 @@ function in_progress(key, label, set, done_label, view) {
 		value: money(set?.amount, { short: true }),
 		money: true,
 		zero: !count,
-		unit: `${count} ใบ`,
+		unit: `บาท · ${count} ใบ`,
 		meter: count ? set.progress || 0 : null,
 		meta: count ? `${done_label}แล้ว ${Math.round(set.progress || 0)}%` : "ไม่มีค้าง",
 		view,
@@ -143,7 +151,7 @@ function unpaid(key, label, set, late, view) {
 		value: money(set?.amount, { short: true }),
 		money: true,
 		zero: !count,
-		unit: `${count} ใบ`,
+		unit: `บาท · ${count} ใบ`,
 		meta: count
 			? `ยังไม่ถึงกำหนด ${money((set.amount || 0) - (late?.amount || 0), { short: true })}`
 			: "ไม่มีค้าง",
@@ -160,7 +168,7 @@ function overdue(key, label, set, total, view) {
 		money: true,
 		zero: !count,
 		alert: !!count,
-		unit: `${count} ใบ`,
+		unit: `บาท · ${count} ใบ`,
 		meter: count ? share : null,
 		meter_tone: "rose",
 		meta: count ? `${Math.round(share)}% ของยอดค้าง` : "ไม่มีเกินกำหนด",

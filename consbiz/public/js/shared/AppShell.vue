@@ -567,7 +567,10 @@ async function load_projects() {
 function choose_project(project) {
 	const changed = project?.name !== state.project?.name;
 	state.project = project;
-	if (changed) state.summaries = {};
+	if (changed) {
+		state.summaries = {};
+		state.summary_failed = {};
+	}
 	remember_project(project);
 	picker.value = false;
 	load_summaries();
@@ -605,6 +608,7 @@ function choose_company(company) {
 		remember_project(null);
 	}
 	state.summaries = {};
+	state.summary_failed = {};
 	load_summaries();
 }
 
@@ -622,9 +626,12 @@ async function load_summary(key = state.section) {
 		const [method, args] = request;
 		const summary = await call(method, { project: state.project?.name, ...args });
 		// เปลี่ยนโครงการ/บริษัทระหว่างโหลด: ทิ้งผลของขอบเขตเดิม
-		if (scope_key() === stamp) state.summaries[key] = summary;
+		if (scope_key() !== stamp) return;
+		state.summaries[key] = summary;
+		delete state.summary_failed[key];
 	} catch (error) {
 		show_error(error);
+		if (scope_key() === stamp) state.summary_failed[key] = true;
 	}
 }
 
