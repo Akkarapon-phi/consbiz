@@ -49,8 +49,10 @@
 						icon="sparkles"
 						title="ไม่มีอุปกรณ์ค้างคืน"
 						text="อุปกรณ์ของโครงการอยู่ในคลังครบ"
-					/>
-					<Empty v-else-if="!out_rows.length" icon="search" title="ไม่พบรายการ" />
+					>
+						<button v-if="boot.can.borrow" type="button" class="ss-btn ss-btn--soft" @click="go('borrow-new')">ยืมอุปกรณ์</button>
+					</Empty>
+					<Empty v-else-if="!out_rows.length" icon="search" title="ไม่พบรายการ"><button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button></Empty>
 					<DataTable
 						v-else-if="wide"
 						:rows="out_rows"
@@ -134,7 +136,7 @@
 						icon="history"
 						title="ยังไม่มีรายการคืนครบ"
 					/>
-					<Empty v-else-if="!returned_rows.length" icon="search" title="ไม่พบรายการ" />
+					<Empty v-else-if="!returned_rows.length" icon="search" title="ไม่พบรายการ"><button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button></Empty>
 					<DataTable
 						v-else-if="wide"
 						:rows="returned_rows"

@@ -50,8 +50,9 @@
 			<Empty
 				v-else-if="!rows.length"
 				icon="warehouse"
-				:title="txt ? 'ไม่พบวัสดุ' : 'ไม่มีรายการ'"
-			/>
+				:title="txt ? 'ไม่พบวัสดุ' : 'ไม่มีรายการ'">
+					<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				</Empty>
 			<DataTable
 				v-else-if="wide"
 				:rows="rows"

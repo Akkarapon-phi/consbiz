@@ -38,8 +38,10 @@
 			<Empty
 				v-else-if="!shown.length"
 				icon="users"
-				:title="data.rows.length ? 'ไม่พบคนงาน' : 'ยังไม่มีคนงานในโครงการนี้'"
-			/>
+				:title="data.rows.length ? 'ไม่พบคนงาน' : 'ยังไม่มีคนงานในโครงการนี้'">
+				<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				<button v-else-if="!data.rows.length && data.can_create" type="button" class="ss-btn ss-btn--primary" @click="adding = true">เพิ่มคนงานใหม่</button>
+			</Empty>
 			<DataTable
 				v-else-if="wide"
 				v-model:selected="selected"

@@ -21,7 +21,9 @@
 			     คลิกแถว = ตัวอย่าง (ไม่เปิดเองตอนโหลด) คลิกแถวเดิม = หน้าเต็ม X = ปิด / จอเล็ก = แตะ = หน้าเต็ม -->
 			<ListCard :on="table">
 				<Skeleton v-if="data === null" :rows="6" />
-				<Empty v-else-if="!shown.length" icon="users" title="ไม่พบพนักงาน" />
+				<Empty v-else-if="!shown.length" icon="users" title="ไม่พบพนักงาน">
+					<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				</Empty>
 				<DataTable v-else-if="table" :rows="shown" :columns="COLUMNS" :active="preview_name" @open="open">
 					<template #employee_name="{ row: r }">
 						<span class="hr-emp-cell">

@@ -111,7 +111,9 @@
 					สาย = เข้าหลังเวลาเข้า + ผ่อนผัน (นับนาทีจากเวลาเข้า) ชั่วโมงทำงานนับเฉพาะในเวลากะ หักเวลาพัก
 					ไม่ได้ตั้งกะเริ่มต้น = 08:00-17:00 พักเที่ยง 12:00-13:00 ผ่อนผัน 5 นาที
 				</p>
-				<Empty v-if="!data.types.length" icon="sun" title="ยังไม่มีประเภทกะ" text="กด เพิ่มกะ เพื่อสร้างกะแรก" />
+				<Empty v-if="!data.types.length" icon="sun" title="ยังไม่มีประเภทกะ" text="กด เพิ่มกะ เพื่อสร้างกะแรก">
+					<button v-if="true" type="button" class="ss-btn ss-btn--primary" @click="open_type(null)">เพิ่มกะ</button>
+				</Empty>
 				<div v-else class="hr-type-grid hr-in-card">
 					<section v-for="t in data.types" :key="t.name" class="ss-work-card hr-type">
 						<div class="hr-type-head">

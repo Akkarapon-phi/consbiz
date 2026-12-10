@@ -193,7 +193,9 @@
 					text="กด คนงานใหม่ หรือตั้งโครงการที่ประจำในทะเบียนคนงาน"
 				/>
 
-				<Empty v-else-if="!groups.length" icon="search" title="ไม่พบคนงาน" />
+				<Empty v-else-if="!groups.length" icon="search" title="ไม่พบคนงาน">
+					<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				</Empty>
 
 				<!-- จอ ≥ 768: ตารางคน x วัน จัดกลุ่มตามทีม -->
 				<div v-else-if="wide" class="lb-grid-wrap">
