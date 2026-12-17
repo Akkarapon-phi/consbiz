@@ -80,6 +80,73 @@
     margin-top: 0 !important;
 }
 
+/* Elevation tokens for Consbiz components mounted inside Frappe Desk. */
+:root {
+    --consbiz-canvas: #eef1f5;
+    --consbiz-surface: #ffffff;
+    --consbiz-surface-2: #f0f3f7;
+    --consbiz-field: #edf0f4;
+    --consbiz-overlay-surface: var(--consbiz-surface);
+    --consbiz-divider: #e3e8ee;
+    --consbiz-focus: #3b638b;
+    --consbiz-shadow-sm: 0 1px 2px #17233f14;
+    --consbiz-shadow-md: var(--consbiz-shadow-sm), 0 3px 6px -2px #17233f24;
+    --consbiz-shadow-lg: var(--consbiz-shadow-sm), 0 5px 12px -3px #17233f35;
+    --consbiz-focus-ring: inset 0 0 0 2px var(--consbiz-focus);
+    --consbiz-error-ring: inset 0 0 0 2px var(--consbiz-danger);
+    --consbiz-success: #24664f;
+    --consbiz-success-soft: #e5f2eb;
+    --consbiz-warning: #825516;
+    --consbiz-warning-soft: #faf0dc;
+    --consbiz-danger: #a23442;
+    --consbiz-danger-soft: #fae9ea;
+    --consbiz-info: #355d83;
+    --consbiz-info-soft: #e8f0f8;
+    --consbiz-neutral: #526174;
+    --consbiz-neutral-soft: #e9edf2;
+}
+
+:root[data-theme="dark"] {
+    --consbiz-canvas: #101622;
+    --consbiz-surface: #192231;
+    --consbiz-surface-2: #222d3e;
+    --consbiz-field: #263247;
+    --consbiz-overlay-surface: var(--consbiz-surface-2);
+    --consbiz-divider: #303d52;
+    --consbiz-focus: #f5c451;
+    --consbiz-shadow-sm: 0 1px 2px #0006;
+    --consbiz-shadow-md: var(--consbiz-shadow-sm), 0 3px 6px -2px #0007;
+    --consbiz-shadow-lg: var(--consbiz-shadow-sm), 0 5px 12px -3px #0009;
+    --consbiz-success: #8bc8af;
+    --consbiz-success-soft: #203a33;
+    --consbiz-warning: #eac27e;
+    --consbiz-warning-soft: #392f22;
+    --consbiz-danger: #f2a0a8;
+    --consbiz-danger-soft: #412a33;
+    --consbiz-info: #a5c5e9;
+    --consbiz-info-soft: #243750;
+    --consbiz-neutral: #b7c3d5;
+    --consbiz-neutral-soft: #2a3445;
+}
+
+:is(.pd, .pdoc, .la:has(> .la-toolbar), .cs-gantt) {
+    background: var(--consbiz-canvas);
+}
+
+:is(.pd, .pdoc, .la, .cs-gantt) .form-control {
+    border: 0;
+    background-color: var(--consbiz-field);
+}
+
+:is(.pd, .pdoc, .la, .cs-gantt) .form-control:focus {
+    box-shadow: var(--consbiz-focus-ring);
+}
+
+:is(.pd, .pdoc, .la, .cs-gantt) .form-control[aria-invalid="true"] {
+    background-color: var(--consbiz-danger-soft);
+    box-shadow: var(--consbiz-error-ring);
+}
+
 /* 7. หน้าแผนงานก่อสร้าง (Gantt + S-Curve, public/js/construction_management)
    อ้างตัวแปรสีของ Frappe จึงเปลี่ยนตามธีมมืด/สว่างเอง */
 :root {
@@ -130,18 +197,18 @@
     align-items: center;
     gap: 4px;
     padding: var(--padding-sm);
-    border: 1px solid var(--border-color);
+    border: 0;
     border-radius: var(--radius-md);
-    background: var(--card-bg);
+    background: var(--consbiz-surface);
+    box-shadow: var(--consbiz-shadow-md);
     color: var(--text-color);
     font-size: var(--text-xs);
 }
 .consbiz-shape-card:hover {
-    border-color: var(--gray-500);
+    background: var(--consbiz-surface-2);
 }
 .consbiz-shape-card.active {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 1px var(--primary);
+    box-shadow: var(--consbiz-focus-ring);
     background: var(--subtle-accent);
 }
 .consbiz-shape-card svg,
@@ -236,10 +303,9 @@
     gap: var(--padding-sm);
     padding: var(--padding-sm) var(--padding-md);
     transform: translateX(-50%);
-    border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    background: var(--card-bg);
-    box-shadow: var(--shadow-lg);
+    background: var(--consbiz-overlay-surface);
+    box-shadow: var(--consbiz-shadow-lg);
     color: var(--text-color);
     font-size: var(--text-base);
     white-space: nowrap;

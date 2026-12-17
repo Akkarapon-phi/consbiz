@@ -226,13 +226,16 @@ PROJECT_GROUPS = ("โครงการ", "Project", "Projects")
 NAME_LENGTH = 60
 
 
-def project_warehouse(project):
+def project_warehouse(project, company=None):
 	"""คลังของโครงการ (คลังที่ไม่ใช่คลังผู้ว่าจ้างก่อน) ไม่มี = None"""
 	if not project:
 		return None
+	filters = {"custom_project": project, "is_group": 0, "disabled": 0}
+	if company:
+		filters["company"] = company
 	rows = frappe.get_all(
 		"Warehouse",
-		filters={"custom_project": project, "is_group": 0, "disabled": 0},
+		filters=filters,
 		fields=["name"],
 		order_by="custom_is_owner_warehouse asc, creation asc",
 		limit=1,

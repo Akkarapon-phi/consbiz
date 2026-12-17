@@ -530,6 +530,25 @@ def wht_rows(filters, limit=LIST_LIMIT):
 	return rows
 
 
+PARTY_DOCTYPE = {"Sales Tax Invoice": "Customer", "Purchase Tax Invoice": "Supplier"}
+
+
+def party_tax_id(doctype, party):
+	# erpnext_thailand รุ่นก่อน 2026-10-30 ไม่มีช่อง tax_id ในใบกำกับ: ใช้เลขผู้เสียภาษีของคู่ค้าแทน
+	party_doctype = PARTY_DOCTYPE.get(doctype)
+	return party and party_doctype and frappe.db.get_value(party_doctype, party, "tax_id")
+
+
+def set_party_tax_ids(doctype, rows):
+	party_doctype = PARTY_DOCTYPE.get(doctype)
+	parties = list({r.party for r in rows if r.get("party")})
+	ids = {}
+	if party_doctype and parties:
+		ids = dict(frappe.get_all(party_doctype, filters={"name": ("in", parties)}, fields=["name", "tax_id"], as_list=True))
+	for row in rows:
+		row.tax_id = ids.get(row.get("party"))
+
+
 def tax_rows(doctype, filters, limit=LIST_LIMIT):
 	fields = [
 		"name",
@@ -540,12 +559,14 @@ def tax_rows(doctype, filters, limit=LIST_LIMIT):
 		"report_date",
 		"party",
 		"party_name",
-		"tax_id",
 		"tax_base",
 		"tax_amount",
 		"voucher_type",
 		"voucher_no",
 	]
+	has_tax_id = frappe.get_meta(doctype).has_field("tax_id")
+	if has_tax_id:
+		fields.append("tax_id")
 	if doctype == "Purchase Tax Invoice":
 		fields.append("number")
 	rows = row_social.get_list(
@@ -555,6 +576,8 @@ def tax_rows(doctype, filters, limit=LIST_LIMIT):
 		order_by="report_date desc, name desc",
 		limit_page_length=limit,
 	)
+	if not has_tax_id:
+		set_party_tax_ids(doctype, rows)
 	for row in rows:
 		row.amount = flt(row.tax_amount)
 		row.refs = row.get("number") or row.voucher_no or ""
@@ -1134,7 +1157,7 @@ def tax_view(tinv):
 			"months_delayed": cint(tinv.months_delayed),
 			"party": tinv.party,
 			"party_name": tinv.party_name,
-			"tax_id": tinv.tax_id,
+			"tax_id": tinv.get("tax_id") or party_tax_id(tinv.doctype, tinv.party),
 			"branch_code": tinv.branch_code,
 			"tax_base": flt(tinv.tax_base),
 			"tax_amount": flt(tinv.tax_amount),

@@ -236,11 +236,22 @@ class IntegrationTestSiteApp(IntegrationTestCase):
 
 		doc.update({"approver": "Administrator", "items": [{"wbs": "1.1", "qty": 3}]})
 		doc["labour"][0]["qty"] = 4
+		# บันทึกร่าง: ยังไม่ส่ง ไม่นับเป็นรออนุมัติ ผู้อนุมัติไม่เห็นปุ่มอนุมัติ
 		result = self.save("Daily Request", doc)
 		request = frappe.get_doc("Daily Request", result["name"])
-		self.assertEqual((request.docstatus, request.status), (0, "Pending"))
+		self.assertEqual((request.docstatus, request.status), (0, "Draft"))
 		self.assertEqual(len(request.labour), 1)
 		self.assertEqual(len(request.equipment), 0)
+		self.assertEqual(site_app.get_work_summary(self.project)["requests_pending"], 0)
+		view = site_app.get_report_form(self.project, "Daily Request", name=request.name, view=1)
+		self.assertTrue(view["can_send"])
+		self.assertFalse(view["can_approve"])
+
+		# ส่งขออนุมัติ (submit=1)
+		doc["name"] = request.name
+		self.save("Daily Request", doc, submit=1)
+		request.reload()
+		self.assertEqual((request.docstatus, request.status), (0, "Pending"))
 
 		# Draft สถานะ Pending = รออนุมัติ
 		summary = site_app.get_work_summary(self.project)
@@ -257,9 +268,8 @@ class IntegrationTestSiteApp(IntegrationTestCase):
 
 		site_app.reject_request(request.name, "เลื่อนไปพรุ่งนี้")
 		self.assertEqual(frappe.db.get_value("Daily Request", request.name, "status"), "Rejected")
-		# แก้แล้วบันทึกใหม่ = ส่งขออนุมัติอีกครั้ง
-		doc["name"] = request.name
-		self.save("Daily Request", doc)
+		# แก้แล้วส่งใหม่ = รออนุมัติอีกครั้ง
+		self.save("Daily Request", doc, submit=1)
 		self.assertEqual(frappe.db.get_value("Daily Request", request.name, "status"), "Pending")
 
 		site_app.approve_request(request.name)

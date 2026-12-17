@@ -33,19 +33,7 @@
 		<div class="ss-content ss-list-page">
 			<!-- แท็บสถานะ พร้อมจำนวนตามตัวกรองปัจจุบัน -->
 			<!-- มือถือ: แท็บสถานะ / จอ ≥768: แท็บอยู่ในหัวรายการ ต่อเป็นการ์ดเดียวกับตาราง -->
-			<nav v-if="!wide" class="ss-tabs" aria-label="สถานะ">
-				<button
-					v-for="f in tabs"
-					:key="f.value"
-					type="button"
-					class="ss-tab"
-					:class="{ 'is-active': filter === f.value }"
-					@click="filter = f.value"
-				>
-					{{ f.label }}
-					<span v-if="counts" class="ss-tab-count">{{ counts[f.value] ?? 0 }}</span>
-				</button>
-			</nav>
+			<StatusTabs v-if="!wide" v-model="filter" :options="status_options" class="ss-list-tabs--mobile" />
 
 			<!-- จอ ≥768: หัวรายการกลาง (แท็บ / ส่งออก โหลดใหม่ สร้าง / ค้นหา ตัวกรอง ตัวกรองรวม) -->
 			<ListHead
@@ -163,13 +151,17 @@
 			     จอ ≥1480 คลิกแถว = ตัวอย่างเอกสารเป็นช่องขวาของการ์ดเดียวกัน (คั่นด้วยเส้น) หัวรายการไม่ขยับ -->
 			<div v-if="wide" class="ss-list-card" :class="{ 'has-preview': preview_on }">
 				<div class="ss-list-main">
-					<Skeleton v-if="rows === null" :rows="4" />
+					<Skeleton v-if="rows === null" table :rows="8" />
+					<LoadError v-else-if="failed" @retry="reload" />
 					<Empty
 						v-else-if="!rows.length"
 						:icon="config.icon"
 						:title="`ไม่มี${config.label}`"
 						:text="empty_text"
-					/>
+					>
+						<button v-if="empty_text" type="button" class="ss-btn ss-btn--soft" @click="clear_all">ล้างคำค้นและตัวกรอง</button>
+						<button v-else-if="can_create" type="button" class="ss-btn ss-btn--primary" @click="create_new">สร้าง{{ config.label }}</button>
+					</Empty>
 					<template v-else>
 						<DocTable
 							:rows="rows"
@@ -246,12 +238,16 @@
 			<!-- มือถือ: การ์ดเอกสาร + โหลดเพิ่ม -->
 			<template v-else>
 				<Skeleton v-if="rows === null" :rows="4" />
+				<LoadError v-else-if="failed" @retry="reload" />
 				<Empty
 					v-else-if="!rows.length"
 					:icon="config.icon"
 					:title="`ไม่มี${config.label}`"
 					:text="empty_text"
-				/>
+				>
+					<button v-if="empty_text" type="button" class="ss-btn ss-btn--soft" @click="clear_all">ล้างคำค้นและตัวกรอง</button>
+					<button v-else-if="can_create" type="button" class="ss-btn ss-btn--primary" @click="create_new">สร้าง{{ config.label }}</button>
+				</Empty>
 				<template v-else>
 					<TransitionGroup tag="div" class="ss-list" name="ss-list" appear>
 						<DocCard
@@ -438,12 +434,16 @@
 			</template>
 		</Sheet>
 
-		<PdfViewer
-			:open="!!pdf_row"
-			:url="pdf_row?.pdf_url"
-			:name="pdf_row?.name"
+		<!-- พิมพ์: แบบ HTML = HtmlViewer, ไม่มี = PdfViewer (DocPrint เลือกให้) -->
+		<DocPrint
+			v-if="pdf_row"
+			ref="printer"
+			:doctype="config.doctype"
+			:name="pdf_row.name"
 			:title="config.label"
-			@close="pdf_row = null"
+			:format="pdf_row.print_html?.format"
+			:with_copies="pdf_row.print_html?.copies !== 0"
+			:pdf_url="pdf_row.pdf_url"
 		/>
 	</div>
 </template>
@@ -453,10 +453,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import Icon from "../components/Icon.vue";
 import TopBar from "../components/TopBar.vue";
 import Skeleton from "../components/Skeleton.vue";
+import LoadError from "../components/LoadError.vue";
 import Empty from "../components/Empty.vue";
 import Picker from "../components/Picker.vue";
 import Sheet from "../components/Sheet.vue";
-import PdfViewer from "../components/PdfViewer.vue";
+import DocPrint from "./DocPrint.vue";
 import SelectBox from "../components/SelectBox.vue";
 import DateInput from "../components/DateInput.vue";
 import DocCard from "./DocCard.vue";
@@ -464,6 +465,7 @@ import DocTable from "./DocTable.vue";
 import DocPreview from "./DocPreview.vue";
 import ProjectFilter from "./ProjectFilter.vue";
 import ListHead from "../components/ListHead.vue";
+import StatusTabs from "../components/StatusTabs.vue";
 import { use_shortcuts } from "../shortcuts.js";
 import { app } from "../app.js";
 import { DOC_KINDS, can_doc, doc_kind, go_doc } from "./kinds.js";
@@ -544,6 +546,8 @@ const status_options = computed(() =>
 const sums = ref({});
 const more = ref(false);
 const loading = ref(false);
+// โหลดไม่สำเร็จ = LoadError แทน "ไม่มีรายการ"
+const failed = ref(false);
 const exporting = ref(false);
 const can_create = can_doc(kind, "create");
 const can_submit = can_doc(kind, "submit");
@@ -554,6 +558,7 @@ const bulk_sheet = ref(false);
 const bulk_results = ref(null);
 const busy = ref(false);
 const pdf_row = ref(null);
+const printer = ref(null);
 
 // จอใหญ่มาก (≥1480): ตารางคู่กับตัวอย่างเอกสาร คลิกแถว = ดูตัวอย่าง
 const mq_xl = window.matchMedia("(min-width: 1480px)");
@@ -639,6 +644,12 @@ const filter_count = computed(
 		(app.project_filter && config.project && state.project ? 1 : 0)
 );
 
+// หน้าว่าง: ล้างคำค้น + ตัวกรอง / สร้างเอกสารใหม่
+function clear_all() {
+	search.value = "";
+	clear_filters();
+}
+const create_new = () => go_doc(kind, "form", { name: "new" });
 function clear_filters() {
 	range.value = "";
 	date_from.value = "";
@@ -674,13 +685,16 @@ async function load(append = false) {
 	try {
 		const result = await call("consbiz.site_docs.get_docs", args({ start: offset }));
 		if (id !== request_id) return;
+		failed.value = false;
 		rows.value = append ? [...rows.value, ...result.rows] : result.rows;
 		total.value = result.total;
 		counts.value = result.counts;
 		sums.value = result.sums || {};
 		more.value = result.more;
 	} catch (error) {
+		if (id !== request_id) return;
 		show_error(error);
+		if (!append) failed.value = true;
 		rows.value ??= [];
 	} finally {
 		if (id === request_id) loading.value = false;
@@ -783,6 +797,7 @@ async function bulk_submit() {
 
 function open_pdf(row) {
 	pdf_row.value = row;
+	nextTick(() => printer.value?.print());
 }
 
 async function search_parties(txt) {

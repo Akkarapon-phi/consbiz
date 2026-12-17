@@ -42,6 +42,7 @@ export const SECTIONS = {
 		key: "work",
 		...MODULE_META.site.work,
 		home: "work",
+		settings: "work-print",
 		tabs: [
 			{ view: "work", label: "ภาพรวม", icon: "home" },
 			{
@@ -74,6 +75,7 @@ export const SECTIONS = {
 		lazy: true,
 		tabs: [
 			{ view: "pm", label: "ภาพรวม", icon: "home", when: view_plan },
+			{ view: "pm-info", label: "ข้อมูลโครงการ", icon: "info", when: view_plan },
 			{ view: "plan", label: "แผนงาน", icon: "gantt", when: view_plan },
 			{ view: "lookahead", label: "Look-ahead", icon: "calendar", when: view_plan },
 			// ทรัพยากร (เดิมเป็นหมวดแยก) ต้องสั่ง / ยอดวัสดุ / คน-เครื่อง / Gantt / รายเดือน เป็น tab ในหน้า (views/resources)
@@ -126,7 +128,7 @@ export const ROUTES = {
 	work: { section: "work", params: [] },
 	reports: { section: "work", params: ["tab", "day"] },
 	// kind = dr (Daily Report) / drq (Daily Request), name = new: เอกสารใหม่ (date, from = Daily Request ที่อนุมัติแล้ว)
-	"report-form": { section: "work", params: ["kind", "name", "date", "from"] },
+	"report-form": { section: "work", params: ["kind", "name", "date", "from", "step"], query_params: ["step"] },
 	"report-view": { section: "work", params: ["kind", "name"] },
 	inspections: { section: "work", params: ["tab"] },
 	"site-doc": { section: "work", params: ["kind", "name"] },
@@ -138,6 +140,7 @@ export const ROUTES = {
 	"rebar-plan": { section: "rebar", params: ["name", "tab"] },
 	// แผนงาน
 	pm: { section: "pm", params: [] },
+	"pm-info": { section: "pm", params: [] },
 	plan: { section: "pm", params: [] },
 	// แก้แผนงาน (Gantt ของระบบเต็มใน iframe) cm = ชื่อ Construction Management (ว่าง = ของโครงการที่เลือก)
 	"plan-edit": { section: "pm", params: ["cm"] },

@@ -1,6 +1,6 @@
 <!-- สรุปวันทำงานรายเดือน (หมวด hr ของแอปออฟฟิศ, API consbiz/hr_attendance.py) เฉพาะ HR
      แถว = พนักงาน ช่อง = วัน (สถานะตาม day_state ใน hr_attendance.py) คลิกช่อง = รายละเอียดวัน + ตัดสิน (decide_days)
-     ปุ่ม "บันทึก Attendance" = close_period (วันมาทำงาน/ขาดงานถึงเมื่อวาน ต้องตัดสินวันรอตัดสินให้ครบก่อน) -->
+     ปุ่ม "บันทึกการเข้างาน" = close_period (วันมาทำงาน/ขาดงานถึงเมื่อวาน ต้องตัดสินวันรอตัดสินให้ครบก่อน) -->
 <template>
 	<div>
 		<TopBar title="สรุปวันทำงาน">
@@ -22,9 +22,10 @@
 			<div v-if="data && data.payroll_based_on !== 'Attendance'" class="ss-banner tone-amber hr-banner">
 				<Icon name="alert" :size="20" />
 				<div>
-					<div class="ss-banner-title">Payroll ยังคิดเงินเดือนตาม{{ data.payroll_based_on === "Leave" ? "ใบลา" : data.payroll_based_on }}</div>
+					<div class="ss-banner-title">ระบบเงินเดือนยังไม่หักวันขาดงานจากหน้านี้</div>
 					<div class="ss-banner-text">
-						ตั้ง Payroll Settings → Payroll Based On = Attendance แล้ววันขาดงาน/ครึ่งวันที่บันทึกจากหน้านี้จึงหักเงินเดือน
+						ตอนนี้คิดเงินเดือนตาม{{ data.payroll_based_on === "Leave" ? "ใบลา" : data.payroll_based_on }} ต้องเปลี่ยนให้คิดตามการเข้างาน วันขาด/ครึ่งวันที่ตัดสินที่นี่จึงหักเงินเดือน
+						(ระบบเต็ม: Payroll Settings → Payroll Based On = Attendance)
 					</div>
 				</div>
 			</div>
@@ -36,7 +37,7 @@
 				v-model:search="txt"
 				search_placeholder="ค้นหาชื่อพนักงาน ตำแหน่ง แผนก"
 				:loading="loading"
-				:create="`บันทึก Attendance${to_close ? ` (${num(to_close)})` : ''}`"
+				:create="`บันทึกการเข้างาน${to_close ? ` (${num(to_close)})` : ''}`"
 				create_icon="check"
 				:create_disabled="busy || !to_close"
 				:create_title="close_hint"
@@ -80,12 +81,16 @@
 			<!-- จอ ≥768: หัวรายการ + การ์ดตาราง (ListCard) พอดีจอ คำอธิบายสีอยู่ท้ายการ์ด -->
 			<ListCard :on="wide">
 			<Skeleton v-if="data === null" :rows="6" />
+			<LoadError v-else-if="failed" @retry="load" />
 			<Empty
 				v-else-if="!shown.length"
 				icon="users"
 				:title="filter === 'flag' ? 'ไม่มีวันที่รอตัดสิน' : 'ไม่มีพนักงาน'"
-				:text="filter === 'flag' ? '' : 'พนักงาน Active ของบริษัทนี้ในเดือนที่เลือก'"
-			/>
+				:text="txt ? 'ลองเปลี่ยนคำค้น' : filter === 'flag' ? '' : 'แสดงพนักงานที่ยังทำงานอยู่ของบริษัทนี้ในเดือนที่เลือก'"
+			>
+				<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				<button v-else-if="filter !== 'all'" type="button" class="ss-btn ss-btn--soft" @click="filter = 'all'">ดูพนักงานทั้งหมด</button>
+			</Empty>
 
 			<!-- จอ ≥ 768: ตารางคน x วัน -->
 			<div v-else-if="wide" class="hr-grid-wrap ss-list-scroll">
@@ -124,7 +129,15 @@
 							<td :colspan="days.length + 7" class="hr-group-fill"></td>
 						</tr>
 						<tr v-for="row in g.rows" :key="row.employee">
-							<th class="hr-name" title="ดูทั้งเดือน / เวลาที่ไม่ได้ทำงาน" @click="open_person(row)">
+							<th
+								class="hr-name"
+								title="ดูทั้งเดือน / เวลาที่ไม่ได้ทำงาน"
+								tabindex="0"
+								role="button"
+								:aria-label="`${row.employee_name} ดูทั้งเดือน`"
+								@click="open_person(row)"
+								@keydown.enter.space.prevent="open_person(row)"
+							>
 								<span class="ss-cell-main">{{ row.employee_name }}</span>
 								<small>{{ row_sub(row) }}</small>
 							</th>
@@ -134,7 +147,11 @@
 								class="hr-cell"
 								:class="[`is-${cell_of(row, d.iso).tone}`, { 'is-weekend': d.weekend, 'is-auto': cell_of(row, d.iso).auto }]"
 								:title="cell_of(row, d.iso).title"
+								:tabindex="cell_of(row, d.iso).tone === 'none' ? undefined : 0"
+								:role="cell_of(row, d.iso).tone === 'none' ? undefined : 'button'"
+								:aria-label="`${row.employee_name} วันที่ ${d.day} ${cell_of(row, d.iso).title || ''}`"
 								@click="open_day(row, d.iso)"
+								@keydown.enter.space.prevent="open_day(row, d.iso)"
 							>
 								<span>{{ cell_of(row, d.iso).glyph }}</span>
 								<i v-if="row.days[d.iso]?.worked" class="hr-worked"></i>
@@ -205,7 +222,7 @@
 			<div v-if="!wide && data" class="ss-bottom-bar">
 				<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy || !to_close" @click="close_period">
 					<span v-if="busy" class="ss-spinner"></span>
-					<span>บันทึก Attendance{{ to_close ? ` (${num(to_close)})` : "" }}</span>
+					<span>บันทึกการเข้างาน{{ to_close ? ` (${num(to_close)})` : "" }}</span>
 				</button>
 			</div>
 		</Teleport>
@@ -424,6 +441,7 @@ import TopBar from "../../../shared/components/TopBar.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import ApprovalSheet from "../../../shared/approvals/ApprovalSheet.vue";
@@ -486,6 +504,7 @@ const AUTO = { present: "Present", absent: "Absent" };
 const wide = use_wide();
 const data = ref(null);
 const loading = ref(false);
+const failed = ref(false);
 const busy = ref(false);
 const txt = ref("");
 const filter = ref("all");
@@ -544,8 +563,12 @@ const groups = computed(() => {
 		.sort((a, b) => (!a ? 1 : !b ? -1 : label(a).localeCompare(label(b), "th")))
 		.map((k) => ({ key: k, label: label(k), rows: rows.filter((r) => (r.project || "") === k) }));
 });
-const row_sub = (row) =>
-	[row.designation, row.project && (data.value.projects[row.project] || row.project)].filter(Boolean).join(" · ");
+// ตำแหน่ง · โครงการ (จัดกลุ่มตามโครงการ/กรองโครงการอยู่แล้ว = ไม่ซ้ำชื่อโครงการ)
+const row_sub = (row) => {
+	const grouped = state.project || groups.value.length > 1;
+	const project = !grouped && row.project && (data.value.projects[row.project] || row.project);
+	return [row.designation, project].filter(Boolean).join(" · ");
+};
 const flagged_days = (row) => Object.keys(row.days).filter((iso) => row.days[iso].s === "flag");
 const time_of = (value) => String(value || "").slice(11, 16);
 const selfie_url = (name) => `/api/method/consbiz.self_service.selfie?name=${encodeURIComponent(name)}`;
@@ -734,7 +757,7 @@ async function decide() {
 			note: note.value,
 			waive: waive.value && WAIVABLE.includes(decision.value) ? 1 : 0,
 		});
-		toast(result.done.length ? `บันทึก Attendance ${result.done.length} วันแล้ว` : "ไม่มีอะไรเปลี่ยน", "success");
+		toast(result.done.length ? `บันทึกการเข้างาน ${result.done.length} วันแล้ว` : "ไม่มีอะไรเปลี่ยน", "success");
 		await load();
 		close_day();
 	} catch (error) {
@@ -754,7 +777,7 @@ async function close_period() {
 	try {
 		const result = await post(`${API}.close_period`, { month: month.value, ...scope_args() });
 		toast(
-			`บันทึก Attendance ${num(result.created)} วันแล้ว${result.skipped ? ` (ข้าม ${num(result.skipped)} วันที่ออกสลิปแล้ว)` : ""}`,
+			`บันทึกการเข้างาน ${num(result.created)} วันแล้ว${result.skipped ? ` (ข้าม ${num(result.skipped)} วันที่ออกสลิปแล้ว)` : ""}`,
 			"success"
 		);
 		await load();
@@ -777,8 +800,10 @@ async function load() {
 	loading.value = true;
 	try {
 		data.value = await call(`${API}.get_summary_month`, { month: month.value, ...scope_args() });
+		failed.value = false;
 	} catch (error) {
 		show_error(error);
+		failed.value = true;
 		data.value ??= { rows: [], projects: {} };
 	} finally {
 		loading.value = false;
@@ -791,7 +816,11 @@ watch(month, (value) => {
 	data.value = null;
 	load();
 });
-watch(scope_key, load);
+// เปลี่ยนบริษัท/โครงการ = ล้างข้อมูลเดิม ไม่ให้ตารางของขอบเขตเก่าค้างระหว่างโหลด/โหลดไม่สำเร็จ
+watch(scope_key, () => {
+	data.value = null;
+	load();
+});
 load();
 </script>
 
@@ -818,8 +847,7 @@ load();
 	overflow: auto;
 	max-height: calc(100vh - 170px);
 	background: var(--ss-surface);
-	border: 1px solid var(--ss-border);
-	border-top: 0;
+	box-shadow: var(--ss-shadow-sm);
 	border-radius: 0 0 10px 10px;
 }
 .hr-grid {
@@ -858,6 +886,7 @@ load();
 }
 .hr-grid .hr-name small {
 	display: block;
+	font-size: var(--ss-fs-sm);
 	color: var(--ss-muted);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -869,8 +898,8 @@ load();
 }
 .hr-day small {
 	display: block;
+	font-size: var(--ss-fs-sm);
 	font-weight: 400;
-	opacity: 0.8;
 }
 .hr-day.is-weekend,
 .hr-grid td.is-weekend {
@@ -894,6 +923,7 @@ load();
 	width: 22px;
 	height: 22px;
 	border-radius: 6px;
+	font-size: var(--ss-fs);
 	font-weight: 700;
 	color: var(--c);
 	background: var(--c-bg);
@@ -907,14 +937,15 @@ load();
 	color: var(--ss-muted);
 	font-weight: 400;
 }
-.hr-cell.is-green { --c: #15803d; --c-bg: #dcfce7; }
-.hr-cell.is-orange { --c: #c2410c; --c-bg: #ffedd5; }
-.hr-cell.is-red { --c: #be123c; --c-bg: #ffe4e6; }
-.hr-cell.is-blue { --c: #1d4ed8; --c-bg: #dbeafe; }
-.hr-cell.is-amber { --c: #92400e; --c-bg: #fde68a; }
+.hr-cell.is-green { --c: var(--ss-success); --c-bg: var(--ss-success-soft); }
+.hr-cell.is-orange { --c: var(--ss-warning); --c-bg: var(--ss-warning-soft); }
+.hr-cell.is-red { --c: var(--ss-danger); --c-bg: var(--ss-danger-soft); }
+.hr-cell.is-blue { --c: var(--ss-info); --c-bg: var(--ss-info-soft); }
+/* รอตัดสิน: สีเตือนพื้นเข้มกว่าครึ่งวัน ให้แยกกันออก */
+.hr-cell.is-amber { --c: var(--ss-warning); --c-bg: color-mix(in srgb, var(--ss-warning) 26%, var(--ss-surface)); }
 .hr-cell.is-gray { --c: var(--ss-muted); --c-bg: transparent; }
 /* ขาด/ครึ่งวันที่ไม่หักเงิน: ตัวแดง กรอบทึบ พื้นใส */
-.hr-cell.is-waived { --c: #be123c; --c-bg: transparent; }
+.hr-cell.is-waived { --c: var(--ss-danger); --c-bg: transparent; }
 .hr-cell.is-waived > span {
 	border: 1px solid var(--c);
 }
@@ -929,14 +960,21 @@ load();
 	background: transparent;
 	border: 1px dashed var(--c);
 }
-.hr-cell:not(.is-none):hover > span {
+.hr-cell:not(.is-none):is(:hover, :focus-visible) > span {
 	outline: 2px solid var(--ss-brand);
 	outline-offset: 1px;
 }
 .hr-grid tbody .hr-name {
 	cursor: pointer;
 }
-.hr-grid tbody .hr-name:hover .ss-cell-main {
+.hr-cell:focus-visible,
+.hr-grid tbody .hr-name:focus-visible {
+	outline: none;
+}
+.hr-grid tbody .hr-name:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--ss-brand);
+}
+.hr-grid tbody .hr-name:is(:hover, :focus-visible) .ss-cell-main {
 	color: var(--ss-brand);
 	text-decoration: underline;
 }
@@ -961,7 +999,7 @@ load();
 	width: 5px;
 	height: 5px;
 	border-radius: 50%;
-	background: #d97706;
+	background: var(--ss-warning);
 }
 .hr-worked {
 	position: absolute;
@@ -970,7 +1008,7 @@ load();
 	width: 5px;
 	height: 5px;
 	border-radius: 50%;
-	background: var(--ss-brand);
+	background: var(--ss-brand-fill);
 }
 .hr-total {
 	min-width: 34px;
@@ -981,10 +1019,10 @@ load();
 	border-bottom: 1px solid var(--ss-border);
 }
 .hr-total.is-red {
-	color: #be123c;
+	color: var(--ss-danger);
 }
 .hr-total.is-amber {
-	color: #92400e;
+	color: var(--ss-warning);
 }
 .hr-legend {
 	display: flex;
@@ -1037,7 +1075,7 @@ load();
 	font-size: var(--ss-fs-lg, var(--ss-fs));
 }
 .hr-counts .is-red b {
-	color: #be123c;
+	color: var(--ss-danger);
 }
 .hr-cal {
 	display: grid;
@@ -1075,14 +1113,4 @@ load();
 	color: var(--ss-brand);
 	font-weight: 700;
 }
-/* โหมดมืด = html[data-theme="dark"] (theme.js) :where ไม่เพิ่ม specificity */
-:where([data-theme="dark"]) .hr-counts .is-red b { color: #fb7185; }
-:where([data-theme="dark"]) .hr-cell.is-green { --c: #4ade80; --c-bg: rgba(74, 222, 128, 0.16); }
-:where([data-theme="dark"]) .hr-cell.is-orange { --c: #fb923c; --c-bg: rgba(251, 146, 60, 0.16); }
-:where([data-theme="dark"]) .hr-cell.is-red { --c: #fb7185; --c-bg: rgba(251, 113, 133, 0.16); }
-:where([data-theme="dark"]) .hr-cell.is-blue { --c: #60a5fa; --c-bg: rgba(96, 165, 250, 0.16); }
-:where([data-theme="dark"]) .hr-cell.is-amber { --c: #fbbf24; --c-bg: rgba(251, 191, 36, 0.18); }
-:where([data-theme="dark"]) .hr-total.is-red { color: #fb7185; }
-:where([data-theme="dark"]) .hr-total.is-amber { color: #fbbf24; }
-
 </style>

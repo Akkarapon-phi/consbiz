@@ -189,6 +189,23 @@
 					</template>
 				</dl>
 			</section>
+
+			<section class="pl-insp-sec">
+				<h4>ชื่อย่อ</h4>
+				<input
+					class="ss-input"
+					:value="task.abbr || ''"
+					:disabled="!p.can_write"
+					maxlength="60"
+					placeholder="เช่น DK02"
+					aria-label="ชื่อย่อ"
+					@change="(e) => p.set_abbr(task, e.target.value)"
+				/>
+				<p class="pl-insp-note">
+					ใช้ต่อท้ายบรรทัดงานในข้อความรายงานไลน์ ตั้งที่หัวข้อกลุ่ม (เช่น 1.1) งานทุกงานในกลุ่มจะใช้ด้วย
+					ตั้งที่งานเอง = ใช้ค่าของงานนั้นก่อน บันทึกทันที
+				</p>
+			</section>
 		</template>
 	</div>
 </template>

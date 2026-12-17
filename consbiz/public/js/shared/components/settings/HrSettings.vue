@@ -1,6 +1,6 @@
 <!-- หัวข้อหมวดบุคคลในหน้าตั้งค่ารวม (settings_pages.js) 1 หัวข้อต่อกลุ่มเมนู module = time / pay / expense / people
      บน = ค่าตั้งของกลุ่ม (hr_setup.PARAMS ช่องของ Company แก้แล้วบันทึกทันที) แถวละ 1 ค่า ชื่อ+คำอธิบายซ้าย ค่าขวา (แบบหน้าตั้งค่าของ Frappe)
-     ล่าง = ตรวจความพร้อม (hr_setup.MODULES) ปุ่มแก้ให้ (HR Manager) / ลิงก์ไปที่ตั้ง (ในแอป = ปิดหน้าต่างแล้วไปหน้านั้น) -->
+     ล่าง = ตรวจความพร้อม (hr_setup.MODULES) ปุ่มแก้ให้ (System Manager) / ลิงก์ไปที่ตั้ง (ในแอป = ปิดหน้าต่างแล้วไปหน้านั้น) -->
 <template>
 	<div class="ss-settings-form">
 		<div class="ss-settings-form-inner hrs">
@@ -10,7 +10,7 @@
 			</header>
 			<Skeleton v-if="!data" :rows="5" />
 			<template v-else>
-				<p v-if="!data.can_fix" class="hrs-note">แก้ค่าได้เฉพาะ HR Manager / System Manager</p>
+				<p v-if="!data.can_fix" class="hrs-note">แก้ค่าได้เฉพาะ System Manager</p>
 
 				<div v-for="p in data.params" :key="p.fieldname" class="hrs-row">
 					<div class="hrs-label">

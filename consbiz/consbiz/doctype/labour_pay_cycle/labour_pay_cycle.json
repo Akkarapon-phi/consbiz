@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "creation": "2026-11-23 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "from_date",
+  "cycle",
+  "cut_day",
+  "week_start"
+ ],
+ "fields": [
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "ใช้ตั้งแต่",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cycle",
+   "fieldtype": "Select",
+   "label": "รอบ",
+   "options": "Half Month\nWeekly\nMonthly",
+   "default": "Half Month",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cut_day",
+   "fieldtype": "Int",
+   "label": "ตัดรอบแรกวันที่",
+   "default": "15",
+   "description": "ครึ่งเดือน: รอบแรก 1 ถึงวันนี้ รอบหลังวันถัดไปถึงสิ้นเดือน",
+   "depends_on": "eval:doc.cycle=='Half Month'",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "week_start",
+   "fieldtype": "Select",
+   "label": "เริ่มรอบวัน",
+   "options": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
+   "default": "Monday",
+   "depends_on": "eval:doc.cycle=='Weekly'",
+   "in_list_view": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "links": [],
+ "modified": "2026-11-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ConsBiz",
+ "name": "Labour Pay Cycle",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

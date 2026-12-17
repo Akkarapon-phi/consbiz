@@ -22,6 +22,8 @@ export function ec_paginate(doc, options) {
 		return el ? el.innerHTML : "";
 	};
 	var probe = doc.createElement("div");
+	// data-class = class ของกล่องที่ครอบ #ec-src (เช่น "pf" ของ Daily Report) สไตล์ที่ผูกกับ class นั้นต้องใช้ตอนวัดความสูงด้วย
+	probe.className = src.getAttribute("data-class") || "";
 	probe.style.cssText = "position:absolute;left:-99999px;top:0;width:" + w + "px";
 	doc.body.appendChild(probe);
 	var part = function (content) {

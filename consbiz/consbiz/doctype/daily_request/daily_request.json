@@ -22,6 +22,7 @@
   "amended_from",
   "section_break_items",
   "items",
+  "details",
   "section_break_progress",
   "current_progress",
   "column_break_progress",
@@ -95,13 +96,12 @@
    "label": "Requested By"
   },
   {
-   "description": "ผู้ที่จะอนุมัติคำขอนี้ บันทึกแล้วระบบมอบหมายงานให้",
+   "description": "ผู้ที่จะอนุมัติคำขอนี้ ต้องระบุก่อนส่งขออนุมัติ ส่งแล้วระบบมอบหมายงานให้",
    "fieldname": "approver",
    "fieldtype": "Link",
    "in_standard_filter": 1,
    "label": "Approver",
-   "options": "User",
-   "reqd": 1
+   "options": "User"
   },
   {
    "fetch_from": "approver.full_name",
@@ -138,14 +138,14 @@
   },
   {
    "default": "Pending",
-   "description": "Completed = Submit Daily Report ของคำขอนี้แล้ว",
+   "description": "Draft = บันทึกร่าง ยังไม่ส่งขออนุมัติ, Completed = Submit Daily Report ของคำขอนี้แล้ว",
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "Pending\nApproved\nCompleted\nRejected\nCancelled",
+   "options": "Draft\nPending\nApproved\nCompleted\nRejected\nCancelled",
    "print_hide": 1,
    "read_only": 1
   },
@@ -178,6 +178,12 @@
    "label": "Items",
    "options": "Daily Request Item",
    "reqd": 1
+  },
+  {
+   "fieldname": "details",
+   "fieldtype": "Table",
+   "label": "Sub-tasks",
+   "options": "Daily Work Detail"
   },
   {
    "description": "ความคืบหน้าจริงของแผนงาน ณ วันที่บันทึกเอกสาร",
@@ -340,7 +346,7 @@
    "link_fieldname": "daily_request"
   }
  ],
- "modified": "2026-10-27 16:42:57.000000",
+ "modified": "2026-12-17 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Daily Request",

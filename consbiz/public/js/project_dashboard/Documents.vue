@@ -172,15 +172,14 @@ function open_report(report) {
 	gap: 14px;
 	min-width: 0;
 	padding: 18px 20px;
-	border: 1px solid var(--pd-border);
 	border-radius: var(--pd-radius);
-	background: var(--card-bg);
-	box-shadow: var(--pd-shadow);
+	background: var(--consbiz-surface);
 	text-align: left;
 	color: var(--text-color);
 	transition:
 		transform 0.15s ease,
 		box-shadow 0.15s ease;
+	box-shadow: var(--consbiz-shadow-md);
 }
 .pdoc-card:hover {
 	box-shadow: var(--pd-shadow-hover);

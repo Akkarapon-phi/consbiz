@@ -48,7 +48,7 @@
 						title="ไม่มีของรอรับ"
 						text="ใบสั่งซื้อของโครงการนี้รับครบแล้ว"
 					/>
-					<Empty v-else-if="!pending_rows.length" icon="search" title="ไม่พบรายการ" />
+					<Empty v-else-if="!pending_rows.length" icon="search" title="ไม่พบรายการ"><button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button></Empty>
 					<DataTable
 						v-else-if="wide"
 						:rows="pending_rows"
@@ -158,7 +158,7 @@
 						title="ยังไม่มีการรับของ"
 						text="ใบรับของ 90 วันล่าสุดจะแสดงที่นี่"
 					/>
-					<Empty v-else-if="!done_rows.length" icon="search" title="ไม่พบรายการ" />
+					<Empty v-else-if="!done_rows.length" icon="search" title="ไม่พบรายการ"><button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button></Empty>
 					<DataTable
 						v-else-if="wide"
 						:rows="done_rows"

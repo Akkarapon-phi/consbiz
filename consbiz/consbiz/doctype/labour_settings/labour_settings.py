@@ -6,6 +6,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import cint, getdate
 
 # ช่อง → (root_type ที่ต้องเป็น, ชื่อที่ผู้ใช้เห็น) บัญชีค้างจ่าย/ลูกหนี้ห้ามเป็น Payable/Receivable (Journal Entry จะบังคับคู่ค้า)
 ACCOUNT_RULES = {
@@ -40,6 +41,25 @@ class LabourSettings(Document):
 				frappe.throw(_("{0}: {1} เป็นบัญชี {2} (ต้องระบุคู่ค้า) เลือกบัญชีอื่น").format(label, account, info.account_type))
 		if self.subcontract_item and frappe.db.get_value("Item", self.subcontract_item, "is_stock_item"):
 			frappe.throw(_("รายการค่าแรง ผรม. ต้องเป็น Item ที่ไม่ใช่สต็อก"))
+		self.check_pay_cycles()
+
+	def check_pay_cycles(self):
+		"""กติการอบค่าแรง: วันเริ่มใช้ไม่ซ้ำ เรียงตามวัน ครึ่งเดือนตัดวันที่ 1-27"""
+		seen = set()
+		for row in self.pay_cycles:
+			day = getdate(row.from_date)
+			if day in seen:
+				frappe.throw(_("รอบค่าแรง: วันเริ่มใช้ {0} ซ้ำ").format(row.from_date))
+			seen.add(day)
+			if row.cycle == "Half Month" and not 1 <= cint(row.cut_day) <= 27:
+				frappe.throw(_("รอบค่าแรง: วันตัดรอบแรกต้องอยู่ระหว่าง 1-27"))
+			if row.cycle != "Half Month":
+				row.cut_day = 15
+			if row.cycle != "Weekly":
+				row.week_start = "Monday"
+		self.pay_cycles.sort(key=lambda row: getdate(row.from_date))
+		for index, row in enumerate(self.pay_cycles, 1):
+			row.idx = index
 
 
 def settings_of(company):

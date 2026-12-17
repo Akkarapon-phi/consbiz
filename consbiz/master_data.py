@@ -297,6 +297,42 @@ KINDS = {
 			},
 		],
 	},
+	"md-labour-roles": {
+		"doctype": "Labour Role",
+		"title": "role_name",
+		"list": ("role_name", "is_default", "sort_order", "disabled"),
+		"order": "sort_order asc, creation asc",
+		"sections": [
+			{
+				"label": "ตำแหน่งบุคลากร",
+				"fields": [
+					("role_name", {"label": "ชื่อ", "wide": True}),
+					("is_default", {"label": "แสดงในรายงานใหม่", "note": "ขึ้นในทุกรายงานให้กรอกแค่จำนวน"}),
+					("sort_order", {"label": "ลำดับ", "note": "เลขน้อยแสดงก่อน"}),
+					("disabled", {"label": "ปิดใช้งาน", "note": "ไม่แสดงให้เลือกในรายงานใหม่ รายงานเก่ายังเก็บชื่อเดิม"}),
+					("remarks", {"label": "หมายเหตุ", "wide": True}),
+				],
+			},
+		],
+	},
+	"md-equipment-types": {
+		"doctype": "Equipment Type",
+		"title": "equipment_name",
+		"list": ("equipment_name", "is_default", "sort_order", "disabled"),
+		"order": "sort_order asc, creation asc",
+		"sections": [
+			{
+				"label": "เครื่องจักร",
+				"fields": [
+					("equipment_name", {"label": "ชื่อ", "wide": True}),
+					("is_default", {"label": "แสดงในรายงานใหม่", "note": "ขึ้นในทุกรายงานให้กรอกแค่จำนวน/ชั่วโมง"}),
+					("sort_order", {"label": "ลำดับ", "note": "เลขน้อยแสดงก่อน"}),
+					("disabled", {"label": "ปิดใช้งาน", "note": "ไม่แสดงให้เลือกในรายงานใหม่ รายงานเก่ายังเก็บชื่อเดิม"}),
+					("remarks", {"label": "หมายเหตุ", "wide": True}),
+				],
+			},
+		],
+	},
 }
 
 # ชนิดช่องของ Frappe → ชนิดในฟอร์มของแอป

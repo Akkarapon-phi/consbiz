@@ -38,6 +38,34 @@
 					</a>
 				</div>
 
+				<section class="ls-group">
+					<h3 class="ss-section-title">รอบค่าแรง</h3>
+					<p class="ss-muted ls-hint">
+						ไม่มีแถว = ครึ่งเดือน 1-15 / 16-สิ้นเดือน เปลี่ยนรอบ = เพิ่มแถวพร้อมวันเริ่มใช้ ใบลงเวลาที่สร้างแล้วไม่เปลี่ยนตาม
+						รอบที่ต่างจากปกติครั้งเดียว (เช่น จ่ายเร็วก่อนสงกรานต์) ปรับช่วงที่หน้าลงเวลาได้เลย
+					</p>
+					<div v-for="(c, i) in cycles" :key="i" class="ls-cycle">
+						<label class="ss-field">
+							<span class="ss-field-label">ใช้ตั้งแต่</span>
+							<DateInput v-model="c.from_date" :disabled="!data.can_edit" />
+						</label>
+						<SelectBox v-model="c.cycle" :options="CYCLES" label="รอบ" :disabled="!data.can_edit" />
+						<label v-if="c.cycle === 'Half Month'" class="ss-field">
+							<span class="ss-field-label">ตัดรอบแรกวันที่</span>
+							<input v-model.number="c.cut_day" class="ss-input" inputmode="numeric" :disabled="!data.can_edit" />
+						</label>
+						<SelectBox v-else-if="c.cycle === 'Weekly'" v-model="c.week_start" :options="WEEKDAYS" label="เริ่มรอบวัน" :disabled="!data.can_edit" />
+						<span v-else></span>
+						<small class="ss-muted ls-cycle-text">{{ cycle_text(c) }}</small>
+						<button v-if="data.can_edit" type="button" class="ss-icon-btn" aria-label="ลบแถว" @click="cycles.splice(i, 1)">
+							<Icon name="trash" :size="16" />
+						</button>
+					</div>
+					<button v-if="data.can_edit" type="button" class="ls-create-link" @click="add_cycle">
+						<Icon name="plus" :size="13" /> เพิ่มกติการอบ
+					</button>
+				</section>
+
 				<section v-for="group in GROUPS" :key="group.title" class="ls-group">
 					<h3 class="ss-section-title">{{ group.title }}</h3>
 					<p class="ss-muted ls-hint">{{ group.hint }}</p>
@@ -141,9 +169,19 @@ import Icon from "../Icon.vue";
 import Skeleton from "../Skeleton.vue";
 import SelectBox from "../SelectBox.vue";
 import Picker from "../Picker.vue";
+import DateInput from "../DateInput.vue";
 import { call, post, show_error, toast } from "../../api.js";
 
 const API = "consbiz.labour.";
+const CYCLES = [
+	{ value: "Half Month", label: "ครึ่งเดือน" },
+	{ value: "Weekly", label: "รายสัปดาห์" },
+	{ value: "Monthly", label: "รายเดือน" },
+];
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((value, i) => ({
+	value,
+	label: ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"][i],
+}));
 const GROUPS = [
 	{
 		title: "คนงานที่บริษัทจ่ายเอง",
@@ -182,7 +220,26 @@ const saved = ref("");
 const saving = ref(false);
 const busy = ref(false);
 const creating = ref(null);
-const dirty = computed(() => JSON.stringify(values) !== saved.value);
+const cycles = ref([]);
+const dirty = computed(() => JSON.stringify([values, cycles.value]) !== saved.value);
+
+function cycle_text(c) {
+	if (c.cycle === "Weekly") {
+		const i = Math.max(WEEKDAYS.findIndex((w) => w.value === c.week_start), 0);
+		return `${WEEKDAYS[i].label}-${WEEKDAYS[(i + 6) % 7].label}`;
+	}
+	if (c.cycle === "Monthly") return "1-สิ้นเดือน";
+	const cut = Number(c.cut_day) || 15;
+	return `1-${cut} / ${cut + 1}-สิ้นเดือน`;
+}
+
+// แถวใหม่เริ่มวันที่ 1 ของเดือนหน้า (แก้ได้)
+function add_cycle() {
+	const d = new Date();
+	const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+	const from_date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-01`;
+	cycles.value.push({ from_date, cycle: "Half Month", cut_day: 15, week_start: "Monday" });
+}
 
 function apply(result) {
 	data.value = result;
@@ -191,7 +248,8 @@ function apply(result) {
 	Object.assign(values, result.values);
 	for (const key of Object.keys(labels)) delete labels[key];
 	Object.assign(labels, result.labels);
-	saved.value = JSON.stringify(values);
+	cycles.value = (result.cycles || []).map((c) => ({ ...c }));
+	saved.value = JSON.stringify([values, cycles.value]);
 }
 
 async function load(company) {
@@ -266,7 +324,7 @@ async function create() {
 async function save() {
 	saving.value = true;
 	try {
-		apply(await post(API + "save_settings", { company: data.value.company, values: { ...values } }));
+		apply(await post(API + "save_settings", { company: data.value.company, values: { ...values }, cycles: cycles.value }));
 		toast("บันทึกตั้งค่าค่าแรงแล้ว", "success");
 	} catch (error) {
 		show_error(error);
@@ -307,7 +365,8 @@ load();
 	gap: 8px;
 	padding: 8px 10px;
 	border-radius: 10px;
-	border: 1px solid var(--ss-border);
+	box-shadow: var(--ss-shadow-sm);
+	background: var(--ss-surface);
 	color: var(--ss-text);
 	text-decoration: none;
 	font-size: var(--ss-fs);
@@ -327,13 +386,29 @@ load();
 }
 .ls-group {
 	padding: 4px 16px 16px;
-	border: 1px solid var(--ss-border);
+	box-shadow: var(--ss-shadow-sm);
 	border-radius: 12px;
 	background: var(--ss-surface);
 }
 .ls-hint {
 	margin: 4px 2px 12px;
 	font-size: var(--ss-fs-sm);
+}
+.ls-cycle {
+	display: grid;
+	grid-template-columns: 170px 150px 150px minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 8px 12px;
+	margin-bottom: 10px;
+}
+.ls-cycle-text {
+	padding-bottom: 8px;
+	font-size: var(--ss-fs-sm);
+}
+@media (max-width: 767px) {
+	.ls-cycle {
+		grid-template-columns: 1fr 1fr;
+	}
 }
 .ls-fields {
 	display: grid;
@@ -368,7 +443,7 @@ load();
 	gap: 8px;
 	margin-top: 4px;
 	padding: 10px;
-	border: 1px dashed var(--ss-brand);
+
 	border-radius: 10px;
 	background: var(--ss-brand-soft);
 }

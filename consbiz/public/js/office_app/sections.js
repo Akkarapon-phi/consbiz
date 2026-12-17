@@ -278,7 +278,7 @@ export const SECTIONS = {
 			finance: { label: "การเงิน", icon: "wallet" },
 		},
 		tabs: [
-			{ view: "acc-dashboard", label: "Dashboard", icon: "home" },
+			{ view: "acc-dashboard", label: "ภาพรวม", icon: "home" },
 			{
 				view: "acc-receipts",
 				group: "receivables",
@@ -438,6 +438,18 @@ export const SECTIONS = {
 				icon: "briefcase",
 				when: (b) => b.master?.["md-projects"],
 			},
+			{
+				view: "md-labour-roles",
+				label: "ตำแหน่งบุคลากร",
+				icon: "users",
+				when: (b) => b.master?.["md-labour-roles"],
+			},
+			{
+				view: "md-equipment-types",
+				label: "เครื่องจักร",
+				icon: "truck",
+				when: (b) => b.master?.["md-equipment-types"],
+			},
 		],
 	},
 };
@@ -449,7 +461,7 @@ export const ROUTES = {
 	mr: { section: "purchase", params: ["filter"] },
 	po: { section: "purchase", params: ["filter"] },
 	pi: { section: "purchase", params: ["filter"] },
-	"buy-doc": { section: "purchase", params: ["kind", "name"] },
+	"buy-doc": { section: "purchase", params: ["kind", "name"], query_params: ["tab"] },
 	// สร้าง/แก้ไขร่าง: name = new (ใหม่) หรือเลขที่ร่าง, source = เอกสารต้นทาง (สร้างเอกสารถัดไป)
 	"buy-form": { section: "purchase", params: ["kind", "name", "source"] },
 	sell: { section: "sales", params: [] },
@@ -535,6 +547,8 @@ export const ROUTES = {
 	"md-customers": { section: "master", params: ["tab"] },
 	"md-suppliers": { section: "master", params: ["tab"] },
 	"md-projects": { section: "master", params: ["tab"] },
+	"md-labour-roles": { section: "master", params: ["tab"] },
+	"md-equipment-types": { section: "master", params: ["tab"] },
 	"md-doc": { section: "master", params: ["kind", "name"] },
 	// คนงาน: day = วันใดก็ได้ในรอบ (ว่าง = รอบปัจจุบัน)
 	labour: { section: "labour", params: ["day"] },

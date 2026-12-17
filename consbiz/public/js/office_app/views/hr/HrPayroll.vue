@@ -38,7 +38,7 @@
 						</button>
 					</div>
 				</template>
-				<template v-if="wide && (step === 2 || step === 3)" #tools>
+				<template v-if="wide && (step === 2 || step === 3)" #primary>
 					<button
 						v-if="step === 2"
 						type="button"
@@ -68,7 +68,7 @@
 				<ol class="hr-steps">
 					<li :class="ready ? 'is-done' : 'is-current'">
 						<b>1 ตรวจการเข้างาน</b>
-						<span v-if="ready">บันทึก Attendance ครบแล้ว</span>
+						<span v-if="ready">บันทึกการเข้างานครบแล้ว</span>
 						<span v-else>
 							รอตัดสิน {{ data.attendance.flag }} วัน · ยังไม่บันทึก {{ data.attendance.unsaved }} วัน
 							<button type="button" class="ss-link" @click="go('hr-attendance', { month })">ไปหน้าสรุปวันทำงาน</button>
@@ -352,7 +352,7 @@ load();
 	flex-direction: column;
 	gap: 2px;
 	padding: 10px 12px;
-	border: 1px solid var(--ss-border);
+	box-shadow: var(--ss-shadow-sm);
 	border-radius: 10px;
 	background: var(--ss-surface);
 	color: var(--ss-muted);
@@ -364,12 +364,11 @@ load();
 	font-size: var(--ss-fs-sm);
 }
 .hr-steps li.is-current {
-	border-color: var(--ss-brand);
 	background: var(--ss-brand-soft);
 }
 .hr-steps li.is-done b::after {
 	content: " ✓";
-	color: var(--tone-green, #15803d);
+	color: var(--ss-success);
 }
 .hr-actions {
 	display: flex;

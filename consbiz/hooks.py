@@ -48,6 +48,8 @@ app_include_js = [
 # bundle self_app (www/self.html): Self Service ของพนักงานทุกคน (consbiz/self_service.py) + โมดูลอนุมัติ (consbiz/approvals.py)
 _SELF_SECTIONS = ("self", "approve")
 website_route_rules = [
+	# หน้าเข้าสู่ระบบในแอป (ต้องอยู่ก่อน /conserp/<path:app_path>)
+	{"from_route": "/conserp/login", "to_route": "conserp_login"},
 	*(
 		rule
 		for section in _SELF_SECTIONS
@@ -118,6 +120,8 @@ auto_cancel_exempted_doctypes = ["Retention Receivable", "Retention Payable"]
 
 
 doc_events = {
+    # แจ้งเตือนขึ้นมือถือ/คอมพิวเตอร์ (Web Push, consbiz/web_push.py): ทุกรายการในกระดิ่ง
+    "Notification Log": {"after_insert": "consbiz.web_push.on_notification_log"},
     "Payment Entry": {
         "on_submit": [
             "consbiz.api.update_si_tax",
@@ -311,6 +315,8 @@ jinja = {
 		"consbiz.utils.image_data_uri",
 		"consbiz.contract_terms.render_contract",
 		"consbiz.purchase_order_print.render_purchase_order",
+		"consbiz.print_settings.sheet_css",
+		"consbiz.print_settings.paginate_script",
 	]
 }
 # jinja = {

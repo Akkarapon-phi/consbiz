@@ -1,6 +1,6 @@
-<!-- ตั้งค่าการอนุมัติ/ลงนามของเอกสารจัดซื้อ (ตกลง 2026-11-19, หมวดจัดซื้อ เมนู ⋯ > ตั้งค่า) API consbiz/doc_approval.py
+<!-- ตั้งค่าการอนุมัติ/ลงนามของเอกสารจัดซื้อ (ตกลง 2026-11-19, หมวดจัดซื้อ เมนู ⋯ > ตั้งค่าระบบจัดซื้อ) API consbiz/doc_approval.py
      แถวละ 1 เอกสาร: Role ที่อนุมัติ/ลงนามได้ (+ Role ที่บันทึกการลงนามแทนได้ ของใบสั่งซื้อ/ใบแจ้งหนี้ซื้อ)
-     มีผลทุกทาง (แอป + ระบบเต็ม) แก้ได้เฉพาะ Purchase Manager / System Manager -->
+     มีผลทุกทาง (แอป + ระบบเต็ม) แก้ได้เฉพาะ System Manager -->
 <template>
 	<div class="ss-settings-form">
 		<div class="ss-settings-form-inner aps">
@@ -13,7 +13,7 @@
 			</header>
 			<Skeleton v-if="!data" :rows="3" />
 			<template v-else>
-				<p v-if="!data.can_edit" class="aps-note">แก้ได้เฉพาะ Purchase Manager / System Manager</p>
+				<p v-if="!data.can_edit" class="aps-note">แก้ได้เฉพาะ System Manager</p>
 				<section v-for="d in data.docs" :key="d.doctype" class="aps-doc">
 					<div class="aps-title">
 						<b>{{ d.label }}</b>
@@ -164,7 +164,7 @@ load();
 	padding: 2px 6px 2px 10px;
 	border-radius: 999px;
 	background: var(--ss-surface-2);
-	border: 1px solid var(--ss-border);
+
 	font-size: var(--ss-fs-sm);
 }
 .aps-chip button { display: inline-flex; padding: 2px; border: 0; background: none; color: var(--ss-muted); cursor: pointer; }

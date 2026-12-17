@@ -73,7 +73,7 @@ def get_sheet(project, date=None):
 	frappe.has_permission("Labour Timesheet", "read", throw=True)
 	day = getdate(date or nowdate())
 	sheet = timesheet_of(project, day)
-	start, end = (getdate(sheet.from_date), getdate(sheet.to_date)) if sheet else period_of(day)
+	start, end = (getdate(sheet.from_date), getdate(sheet.to_date)) if sheet else period_of(day, project=project)
 
 	hours = {}
 	for row in sheet.days if sheet else []:
@@ -163,7 +163,7 @@ def save_sheet(project, date, cells=None, holidays=None):
 	if sheet and sheet.docstatus == 1:
 		frappe.throw(_("ใบลงเวลา {0} อนุมัติแล้ว แก้ไขไม่ได้").format(sheet.name))
 	if not sheet:
-		start, end = period_of(date)
+		start, end = period_of(date, project=project)
 		sheet = frappe.new_doc("Labour Timesheet")
 		sheet.update(
 			{
@@ -205,6 +205,40 @@ def save_sheet(project, date, cells=None, holidays=None):
 
 
 @frappe.whitelist(methods=["POST"])
+def set_period(project, date, from_date, to_date):
+	"""ปรับช่วงของรอบที่ครอบวัน date ก่อนอนุมัติ (เช่น จ่ายเร็วก่อนวันหยุดยาว) ยังไม่มีใบ = สร้างใบเปล่าช่วงนี้
+	ห้ามทับใบอื่น และห้ามตัดวันที่ลงเวลา/วันหยุดไว้แล้วออกนอกช่วง รอบถัดไปเริ่มต่อจากวันจบใหม่เอง (period_of)"""
+	frappe.has_permission("Project", "read", project, throw=True)
+	if not can_edit_sheet():
+		frappe.throw(_("ไม่มีสิทธิ์ลงเวลาคนงาน"), frappe.PermissionError)
+	start, end = getdate(from_date), getdate(to_date)
+	if end < start:
+		frappe.throw(_("วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม"))
+	if (end - start).days > 61:
+		frappe.throw(_("รอบหนึ่งยาวได้ไม่เกิน 62 วัน"))
+	if start > getdate(nowdate()):
+		frappe.throw(_("วันเริ่มรอบต้องไม่เกินวันนี้"))
+
+	frappe.db.get_value("Project", project, "name", for_update=True)
+	sheet = timesheet_of(project, getdate(date), for_update=True)
+	if sheet and sheet.docstatus == 1:
+		frappe.throw(_("ใบลงเวลา {0} อนุมัติแล้ว แก้ช่วงไม่ได้").format(sheet.name))
+	if not sheet:
+		sheet = frappe.new_doc("Labour Timesheet")
+		sheet.update({"project": project, "company": frappe.db.get_value("Project", project, "company")})
+	outside = sorted(
+		{str(row.date) for row in list(sheet.days) + list(sheet.holidays) if not start <= getdate(row.date) <= end}
+	)
+	if outside:
+		frappe.throw(
+			_("มีการลงเวลาหรือวันหยุดในวันที่ {0} ซึ่งอยู่นอกช่วงใหม่ ลบออกก่อนแล้วจึงปรับช่วง").format(", ".join(outside))
+		)
+	sheet.from_date, sheet.to_date = start, end
+	sheet.save()
+	return get_sheet(project, str(start))
+
+
+@frappe.whitelist(methods=["POST"])
 def submit_sheet(name):
 	"""อนุมัติค่าแรงของรอบ (Submit) หลังจากนี้แก้ไม่ได้"""
 	sheet = frappe.get_doc("Labour Timesheet", name)
@@ -229,7 +263,7 @@ def add_worker(project, worker_name, daily_rate, position=None, payee_type="Comp
 			"payee_type": payee_type if payee_type in ("Company", "Subcontractor") else "Company",
 			"supplier": supplier or None,
 			# ค่าแรงแรกเริ่มต้นรอบปัจจุบัน ลงเวลาย้อนหลังในรอบนี้ได้ตามอัตรานี้
-			"rates": [{"from_date": period_of(nowdate())[0], "daily_rate": flt(daily_rate)}],
+			"rates": [{"from_date": period_of(nowdate(), project=project)[0], "daily_rate": flt(daily_rate)}],
 		}
 	)
 	doc.insert()
@@ -437,6 +471,7 @@ def labour_on(project, date):
 
 # ---------------------------------------------------------------- ตั้งค่าบัญชี (แอป: ตั้งค่า > ค่าแรงคนงาน)
 
+CYCLE_FIELDS = ("from_date", "cycle", "cut_day", "week_start")
 SETTING_FIELDS = (
 	"wage_expense_account",
 	"employer_sso_expense_account",
@@ -465,12 +500,15 @@ def get_settings(company=None):
 	if company and frappe.db.exists("Labour Settings", company):
 		doc = frappe.get_doc("Labour Settings", company)
 		values = {field: doc.get(field) for field in SETTING_FIELDS}
+		cycles = [{f: row.get(f) for f in CYCLE_FIELDS} for row in doc.pay_cycles]
 	else:
 		values = {"subcontract_wht_percent": 3}
+		cycles = []
 	return {
 		"company": company,
 		"companies": companies,
 		"values": values,
+		"cycles": sorted(cycles, key=lambda r: str(r["from_date"])),
 		"labels": labels_of(values),
 		"checks": setting_checks(company, values) if company else [],
 		"can_edit": can_edit_settings(),
@@ -528,7 +566,8 @@ def setting_checks(company, values):
 
 
 @frappe.whitelist(methods=["POST"])
-def save_settings(company, values):
+def save_settings(company, values, cycles=None):
+	"""cycles = กติการอบค่าแรงทั้งตาราง (ไม่ส่ง = คงเดิม)"""
 	if not can_edit_settings():
 		frappe.throw(_("ไม่มีสิทธิ์แก้ตั้งค่าค่าแรง"), frappe.PermissionError)
 	values = json.loads(values) if isinstance(values, str) else values
@@ -541,6 +580,10 @@ def save_settings(company, values):
 	for field in SETTING_FIELDS:
 		if field in values:
 			doc.set(field, values[field] or (0 if field == "subcontract_wht_percent" else None))
+	if cycles is not None:
+		doc.pay_cycles = []
+		for row in parse(cycles):
+			doc.append("pay_cycles", {f: row.get(f) for f in CYCLE_FIELDS})
 	doc.save()
 	return get_settings(company)
 
@@ -827,7 +870,7 @@ def save_worker(values, name=None, project=None):
 			doc.set(field, value.strip() if isinstance(value, str) else value)
 	rate = flt(values.get("daily_rate"))
 	if rate > 0:
-		start = getdate(values.get("rate_from") or (period_of(nowdate())[0] if doc.is_new() else nowdate()))
+		start = getdate(values.get("rate_from") or (period_of(nowdate(), project=doc.project, company=doc.company)[0] if doc.is_new() else nowdate()))
 		current = doc.rate_on(start) if doc.rates else 0
 		if rate != current:
 			same = next((r for r in doc.rates if getdate(r.from_date) == start), None)

@@ -52,7 +52,10 @@
 				/>
 				<Segmented v-else v-model="tab" :options="tabs" />
 
-				<Empty v-if="!shown.length" icon="inbox" :title="data.rows.length ? 'ไม่มีรายการ' : 'ยังไม่มีการเบิกล่วงหน้า'" />
+				<Empty v-if="!shown.length" icon="inbox" :title="data.rows.length ? 'ไม่มีรายการ' : 'ยังไม่มีการเบิกล่วงหน้า'">
+					<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+					<button v-else-if="!data.rows.length && data.can_create" type="button" class="ss-btn ss-btn--primary" @click="open_new">เบิกล่วงหน้า</button>
+				</Empty>
 				<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open">
 					<template #worker_name="{ row }">
 						<span class="ss-cell-main">{{ row.worker_name }}</span>

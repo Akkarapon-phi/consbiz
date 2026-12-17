@@ -214,6 +214,7 @@
 										class="ss-input"
 										:inputmode="f.digits ? 'numeric' : undefined"
 										:maxlength="f.digits || undefined"
+										:aria-invalid="f.digits ? !!digits_wrong(f) : undefined"
 										:disabled="!editable(f)"
 									/>
 									<small v-if="digits_wrong(f)" class="ss-field-error"
@@ -273,6 +274,8 @@ const DOCTYPES = {
 	"md-customers": "Customer",
 	"md-suppliers": "Supplier",
 	"md-projects": "Project",
+	"md-labour-roles": "Labour Role",
+	"md-equipment-types": "Equipment Type",
 };
 
 const params = state.route.params;

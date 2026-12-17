@@ -333,6 +333,14 @@ export function period_shares(start, end, distribution, holidays, unit) {
 	}));
 }
 
+// เส้นแบ่งในแถบงาน (หน้าแผนงาน + งานพิมพ์): ใช้ช่วงที่หยาบกว่าระหว่างช่วงที่กำหนด % (distribution.unit) กับช่องเวลาที่แสดง
+// (unit) เช่น กำหนดรายสัปดาห์แต่ดูรายเดือน = เส้นรายเดือน ตรงกับตัวเลข % ของช่อง (ตกลง 2026-11-23) คืนวันเริ่มของช่วงที่ 2 เป็นต้นไป
+export function split_dividers(start, end, distribution, unit) {
+	const own = segments(start, end, distribution.unit);
+	const shown = unit ? segments(start, end, unit) : own;
+	return (shown.length < own.length ? shown : own).slice(1).map((part) => part.start);
+}
+
 // การกำหนดเองยังใช้กับวันที่ใหม่ได้ไหม (จำนวนช่วงต้องเท่าเดิม)
 export function distribution_fits(start, end, distribution) {
 	return (

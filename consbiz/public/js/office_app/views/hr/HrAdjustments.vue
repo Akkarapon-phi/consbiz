@@ -51,7 +51,10 @@
 			<ListCard :on="wide">
 			<Skeleton v-if="data === null" :rows="5" />
 			<template v-else>
-				<Empty v-if="!shown.length" icon="list" title="ยังไม่มีรายการเดือนนี้" text="เช่น OT โบนัส หักเครดิตร้านค้า" />
+				<Empty v-if="!shown.length" icon="list" title="ยังไม่มีรายการเดือนนี้" text="เช่น OT โบนัส หักเครดิตร้านค้า">
+					<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+					<button v-else-if="wide" type="button" class="ss-btn ss-btn--primary" @click="open_form">ลงรายการ</button>
+				</Empty>
 				<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open_row">
 					<template #employee_name="{ row }">
 						<span class="ss-cell-main">{{ row.employee_name }}</span>

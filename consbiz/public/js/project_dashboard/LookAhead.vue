@@ -458,14 +458,16 @@ function legend_text() {
 	align-items: center;
 	gap: 8px;
 	padding: 4px 4px 4px 14px;
-	border: 1px solid var(--la-line);
 	border-radius: var(--radius);
-	background: var(--card-bg);
+	background: var(--consbiz-surface);
+	box-shadow: var(--consbiz-shadow-md);
 }
 .la-date .form-control {
 	width: 120px;
 	height: 30px;
 	border-radius: var(--radius);
+	border: 0;
+	background: var(--consbiz-field);
 }
 .la-chip,
 .la-segment button {
@@ -526,10 +528,16 @@ function legend_text() {
 	gap: 6px;
 	max-width: 280px;
 	padding-left: 12px;
-	border: 1px solid var(--la-line);
 	border-radius: var(--radius);
-	background: var(--card-bg);
 	color: var(--text-muted);
+	border: 0;
+	background: var(--consbiz-field);
+}
+.la-search:focus-within {
+	box-shadow: var(--consbiz-focus-ring);
+}
+.la-search .form-control:focus {
+	box-shadow: none;
 }
 .la-search .form-control {
 	height: 32px;
@@ -556,13 +564,10 @@ function legend_text() {
 /* การ์ดและตาราง */
 .la-card {
 	overflow: hidden;
-	border: 1px solid var(--la-line);
 	border-radius: 16px;
-	background: var(--card-bg);
-	box-shadow:
-		0 1px 2px rgb(0 0 0 / 0.04),
-		0 4px 16px rgb(0 0 0 / 0.04);
+	background: var(--consbiz-surface);
 	transition: opacity 0.2s;
+	box-shadow: var(--consbiz-shadow-md);
 }
 .la-scroll {
 	overflow-x: auto;

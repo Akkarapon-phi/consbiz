@@ -5,53 +5,33 @@
 		<Hero />
 
 		<div class="ss-content">
-			<div class="ss-stats">
-				<button
-					v-for="(s, i) in stats"
+			<!-- ตัวเลขพร้อมบริบท (DESIGN.md กฎข้อ 6): ป้าย → ตัวเลข → แถบจากข้อมูลจริง (ถ้ามีตัวหาร) → บริบท
+			     ค่า 0 = ตัวจาง ใช้ KpiCard ชุดเดียวกับ Dashboard โครงการ ไม่มีกล่องเอกสารซ้ำกับเมนู -->
+			<LoadError v-if="failed" title="โหลดตัวเลขสรุปไม่สำเร็จ" @retry="retry" />
+			<div v-else class="ss-kcards">
+				<KpiCard
+					v-for="s in stats"
 					:key="s.key"
-					type="button"
-					class="ss-stat"
-					:class="`tone-${s.tone}`"
-					:style="{ '--i': i }"
+					:label="s.label"
+					:value="loading ? '…' : s.value"
+					:unit="!loading && !s.zero ? s.unit : ''"
+					:note="loading ? '' : s.meta"
+					:icon="s.icon"
+					:tone="s.alert ? 'rose' : s.zero ? 'gray' : s.tone"
+					:meter="!loading && s.meter != null ? Math.min(100, Math.max(0, s.meter)) : undefined"
+					:meter_tone="s.meter_tone || 'brand'"
+					:zero="!loading && s.zero"
+					:alert="!loading && s.alert"
+					clickable
 					@click="go(s.view, { filter: s.filter || 'todo' })"
-				>
-					<span class="ss-stat-icon"><Icon :name="s.icon" :size="20" /></span>
-					<span class="ss-stat-value" :class="{ 'ss-stat-value--money': s.money }">
-						<span v-if="loading" class="ss-sk ss-sk-number"></span>
-						<template v-else>{{ s.value }}</template>
-					</span>
-					<span class="ss-stat-label">{{ s.label }}</span>
-					<span v-if="s.alert" class="ss-stat-alert">{{ s.alert }}</span>
-				</button>
+				/>
 			</div>
 
-			<h2 class="ss-section-title">เอกสาร</h2>
-			<div class="ss-actions">
-				<button
-					v-for="(k, i) in kinds"
-					:key="k.key"
-					type="button"
-					class="ss-action"
-					:class="`tone-${k.tone}`"
-					:style="{ '--i': i }"
-					@click="go(k.key)"
-				>
-					<span class="ss-action-icon"><Icon :name="k.icon" :size="26" :stroke="2" /></span>
-					<span class="ss-action-label">{{ k.label }}</span>
-					<span class="ss-action-note">{{ k.todo }}</span>
-				</button>
-				<button
-					v-if="drafts.count"
-					type="button"
-					class="ss-action tone-gray"
-					:style="{ '--i': kinds.length }"
-					@click="go(drafts.kind, { filter: 'draft' })"
-				>
-					<span class="ss-action-icon"><Icon name="pen" :size="24" :stroke="2" /></span>
-					<span class="ss-action-label">ร่าง {{ drafts.count }} ฉบับ</span>
-					<span class="ss-action-note">ยังไม่ได้ส่ง</span>
-				</button>
-			</div>
+			<p v-if="drafts.count" class="ss-home-note">
+				<Icon name="pen" :size="14" :stroke="2" />
+				ร่าง {{ drafts.count }} ฉบับ ยังไม่ได้ส่ง
+				<button type="button" class="ss-link" @click="go(drafts.kind, { filter: 'draft' })">ดูร่าง</button>
+			</p>
 
 			<template v-for="block in lists" :key="block.title">
 				<template v-if="block.rows?.length">
@@ -79,7 +59,9 @@
 <script setup>
 import { computed, inject, onMounted, watch } from "vue";
 import Icon from "../components/Icon.vue";
+import KpiCard from "../components/KpiCard.vue";
 import Hero from "../components/Hero.vue";
+import LoadError from "../components/LoadError.vue";
 import DocCard from "./DocCard.vue";
 import { app } from "../app.js";
 import { DOC_KINDS, can_doc, in_app } from "./kinds.js";
@@ -94,6 +76,12 @@ const section = props.section || state.section;
 const family = app.sections[section]?.docs || section;
 const summary = computed(() => state.summaries[section]);
 const loading = computed(() => !summary.value);
+// โหลดครั้งแรกไม่สำเร็จ = ปุ่มลองใหม่ (มีตัวเลขเดิมของขอบเขตเดียวกันอยู่แล้ว = คงไว้)
+const failed = computed(() => !summary.value && state.summary_failed[section]);
+function retry() {
+	delete state.summary_failed[section];
+	reload_summary(section);
+}
 // เฉพาะชนิดที่แอปนี้ดูแล (หน้างาน = ใบขอซื้อ, ออฟฟิศ = ทุกชนิด)
 const kinds = Object.entries(DOC_KINDS)
 	.filter(([key, k]) => k.section === family && in_app(key) && can_doc(key))
@@ -107,86 +95,97 @@ const drafts = computed(() => {
 });
 
 const stats = computed(() => all_stats().filter((stat) => in_app(stat.view) && can_doc(stat.view)));
+
+// จำนวนวันนับจากวันที่ (เอกสารเก่าสุดที่ค้าง)
+function days_since(date) {
+	if (!date) return 0;
+	const [y, m, d] = date.split("-").map(Number);
+	const now = new Date();
+	return Math.max(0, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, m - 1, d)) / 86400000));
+}
+// รอทำ: นับใบ + เก่าสุดกี่วัน
+function waiting(key, label, set, view) {
+	const count = set?.count ?? 0;
+	return {
+		key,
+		label,
+		value: count,
+		zero: !count,
+		icon: "list",
+		tone: "amber",
+		unit: "ใบ",
+		meta: count ? `เก่าสุด ${days_since(set.oldest)} วัน` : "ไม่มีค้าง",
+		view,
+	};
+}
+// ยอดค้างที่มีความคืบหน้า (% รับของ / ส่งมอบ ถ่วงด้วยยอด)
+function in_progress(key, label, set, done_label, view) {
+	const count = set?.count ?? 0;
+	return {
+		key,
+		label,
+		value: money(set?.amount, { short: true }),
+		money: true,
+		zero: !count,
+		icon: "package",
+		tone: "blue",
+		unit: `บาท · ${count} ใบ`,
+		meter: count ? set.progress || 0 : null,
+		meta: count ? `${done_label}แล้ว ${Math.round(set.progress || 0)}%` : "ไม่มีค้าง",
+		view,
+	};
+}
+// ค้างจ่าย/ค้างรับ: บริบท = ยอดที่ยังไม่ถึงกำหนด
+function unpaid(key, label, set, late, view) {
+	const count = set?.count ?? 0;
+	return {
+		key,
+		label,
+		value: money(set?.amount, { short: true }),
+		money: true,
+		zero: !count,
+		icon: "wallet",
+		tone: "teal",
+		unit: `บาท · ${count} ใบ`,
+		meta: count
+			? `ยังไม่ถึงกำหนด ${money((set.amount || 0) - (late?.amount || 0), { short: true })}`
+			: "ไม่มีค้าง",
+		view,
+	};
+}
+function overdue(key, label, set, total, view) {
+	const count = set?.count ?? 0;
+	const share = total?.amount ? (100 * (set?.amount || 0)) / total.amount : 0;
+	return {
+		key,
+		label,
+		value: money(set?.amount, { short: true }),
+		money: true,
+		zero: !count,
+		alert: !!count,
+		icon: "alert",
+		unit: `บาท · ${count} ใบ`,
+		meter: count ? share : null,
+		meter_tone: "rose",
+		meta: count ? `${Math.round(share)}% ของยอดค้าง` : "ไม่มีเกินกำหนด",
+		view,
+	};
+}
 function all_stats() {
 	const s = summary.value || {};
 	if (family === "buy") {
 		return [
-			{
-				key: "mr",
-				label: "ขอซื้อ รอสั่งซื้อ",
-				value: s.mr_todo?.count ?? 0,
-				icon: "clipboard",
-				tone: "teal",
-				view: "mr",
-			},
-			{
-				key: "po",
-				label: `สั่งซื้อ รอรับของ (${s.po_receive?.count ?? 0} ใบ)`,
-				value: money(s.po_receive?.amount, { short: true }),
-				money: true,
-				icon: "cart",
-				tone: "blue",
-				view: "po",
-			},
-			{
-				key: "pi",
-				label: `ค้างจ่าย (${s.pi_unpaid?.count ?? 0} ใบ)`,
-				value: money(s.pi_unpaid?.amount, { short: true }),
-				money: true,
-				icon: "file",
-				tone: "violet",
-				view: "pi",
-			},
-			{
-				key: "overdue",
-				label: "เกินกำหนดจ่าย",
-				value: money(s.pi_overdue?.amount, { short: true }),
-				money: true,
-				icon: "alert",
-				tone: s.pi_overdue?.count ? "rose" : "green",
-				view: "pi",
-				alert: s.pi_overdue?.count ? `${s.pi_overdue.count} ใบ` : "",
-			},
+			waiting("mr", "ขอซื้อ รอสั่งซื้อ", s.mr_todo, "mr"),
+			in_progress("po", "สั่งซื้อ รอรับของ", s.po_receive, "รับของ", "po"),
+			unpaid("pi", "ค้างจ่าย", s.pi_unpaid, s.pi_overdue, "pi"),
+			overdue("overdue", "เกินกำหนดจ่าย", s.pi_overdue, s.pi_unpaid, "pi"),
 		];
 	}
 	return [
-		{
-			key: "qtn",
-			label: `เสนอราคา รอตอบรับ (${s.qtn_open?.count ?? 0} ใบ)`,
-			value: money(s.qtn_open?.amount, { short: true }),
-			money: true,
-			icon: "file",
-			tone: "violet",
-			view: "qtn",
-		},
-		{
-			key: "so",
-			label: `สั่งขาย รอส่งมอบ/วางบิล (${s.so_todo?.count ?? 0} ใบ)`,
-			value: money(s.so_todo?.amount, { short: true }),
-			money: true,
-			icon: "clipboard-check",
-			tone: "blue",
-			view: "so",
-		},
-		{
-			key: "si",
-			label: `ค้างรับ (${s.si_unpaid?.count ?? 0} ใบ)`,
-			value: money(s.si_unpaid?.amount, { short: true }),
-			money: true,
-			icon: "receive",
-			tone: "green",
-			view: "si",
-		},
-		{
-			key: "overdue",
-			label: "เกินกำหนดรับ",
-			value: money(s.si_overdue?.amount, { short: true }),
-			money: true,
-			icon: "alert",
-			tone: s.si_overdue?.count ? "rose" : "green",
-			view: "si",
-			alert: s.si_overdue?.count ? `${s.si_overdue.count} ใบ` : "",
-		},
+		{ ...waiting("qtn", "เสนอราคา รอตอบรับ", s.qtn_open, "qtn"), icon: "file", tone: "blue", value: money(s.qtn_open?.amount, { short: true }), money: true, unit: `${s.qtn_open?.count ?? 0} ใบ` },
+		in_progress("so", "สั่งขาย รอส่งมอบ/วางบิล", s.so_todo, "ส่งมอบ", "so"),
+		unpaid("si", "ค้างรับ", s.si_unpaid, s.si_overdue, "si"),
+		overdue("overdue", "เกินกำหนดรับ", s.si_overdue, s.si_unpaid, "si"),
 	];
 }
 

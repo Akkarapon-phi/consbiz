@@ -25,21 +25,33 @@
 			/>
 			<template v-else>
 				<div class="ss-stats ss-stats--3">
-					<div class="ss-stat tone-orange" style="--i: 0">
-						<span class="ss-stat-icon"><Icon name="calendar" :size="20" /></span>
-						<span class="ss-stat-value">{{ num(month_total) }}</span>
-						<span class="ss-stat-label">เดือนนี้ (คิว)</span>
-					</div>
-					<div class="ss-stat tone-orange" style="--i: 1">
-						<span class="ss-stat-icon"><Icon name="truck" :size="20" /></span>
-						<span class="ss-stat-value">{{ num(total) }}</span>
-						<span class="ss-stat-label">ทั้งหมด (คิว)</span>
-					</div>
-					<div class="ss-stat tone-orange" style="--i: 2">
-						<span class="ss-stat-icon"><Icon name="flag" :size="20" /></span>
-						<span class="ss-stat-value">{{ num(submitted.length) }}</span>
-						<span class="ss-stat-label">จุดที่เทแล้ว</span>
-					</div>
+					<KpiCard
+						label="เดือนนี้"
+						:value="num(month_total)"
+						unit="คิว"
+						icon="calendar"
+						tone="orange"
+						:zero="!month_total"
+						:note="confirmed_note(month_docs)"
+					/>
+					<KpiCard
+						label="ทั้งหมด"
+						:value="num(total)"
+						unit="คิว"
+						icon="truck"
+						tone="orange"
+						:zero="!total"
+						:note="confirmed_note(docs)"
+					/>
+					<KpiCard
+						label="จุดที่เท"
+						:value="num(docs.length)"
+						unit="จุด"
+						icon="flag"
+						tone="orange"
+						:zero="!docs.length"
+						:note="drafts ? `ร่าง ${num(drafts)} จุด รอยืนยัน` : ''"
+					/>
 				</div>
 
 				<ListHead
@@ -83,6 +95,11 @@
 						>
 					</template>
 					<template #date="{ row }">{{ thai_date(row.date, { year: true }) }}</template>
+					<template #concrete_item_name="{ row }">
+						<span class="ss-cell-main" :title="row.concrete_item_name">{{
+							row.concrete_item_name
+						}}</span>
+					</template>
 					<template #total_qty="{ row }"
 						><b>{{ num(row.total_qty) }}</b></template
 					>
@@ -180,6 +197,7 @@ import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import { matches, use_wide } from "../../../shared/table.js";
 import {
 	call,
@@ -197,7 +215,7 @@ const COLUMNS = [
 	{ key: "name", label: "เลขที่", sort: true, class: "col-no" },
 	{ key: "task_name", label: "งาน", sort: true, class: "col-subject" },
 	{ key: "date", label: "วันที่เท", sort: true, class: "col-date is-date" },
-	{ key: "concrete_item_name", label: "คอนกรีต", sort: true, class: "col-wide" },
+	{ key: "concrete_item_name", label: "คอนกรีต", sort: true, class: "col-subject col-wide" },
 	{ key: "ticket_count", label: "จำนวนคัน", sort: true, class: "is-num" },
 	{ key: "total_qty", label: "ปริมาณ (คิว)", sort: true, class: "is-num" },
 	{ key: "planned_qty", label: "ตามแผน", sort: true, class: "is-num col-wide" },
@@ -209,13 +227,19 @@ const loading = ref(false);
 const wide = use_wide();
 const txt = ref("");
 
-const submitted = computed(() => (data.value?.docs || []).filter((d) => d.docstatus === 1));
-const total = computed(() => submitted.value.reduce((s, d) => s + (d.total_qty || 0), 0));
-const month_total = computed(() =>
-	submitted.value
-		.filter((d) => String(d.date).slice(0, 7) === today().slice(0, 7))
-		.reduce((s, d) => s + (d.total_qty || 0), 0)
+// ตัวเลขสรุปนับทั้งใบร่างและใบที่ยืนยันแล้ว (ใบร่างคือการเทที่เกิดขึ้นจริงแต่ยังไม่ได้กดยืนยัน)
+const docs = computed(() => data.value?.docs || []);
+const sum_qty = (rows) => rows.reduce((s, d) => s + (d.total_qty || 0), 0);
+const month_docs = computed(() =>
+	docs.value.filter((d) => String(d.date).slice(0, 7) === today().slice(0, 7))
 );
+const total = computed(() => sum_qty(docs.value));
+const month_total = computed(() => sum_qty(month_docs.value));
+const drafts = computed(() => docs.value.filter((d) => d.docstatus === 0).length);
+function confirmed_note(rows) {
+	if (!rows.some((d) => d.docstatus === 0)) return "";
+	return `ยืนยันแล้ว ${num(sum_qty(rows.filter((d) => d.docstatus === 1)))} คิว`;
+}
 const shown_docs = computed(() =>
 	(data.value?.docs || []).filter((row) =>
 		matches(txt.value, row.task_name, row.wbs, row.location, row.name)

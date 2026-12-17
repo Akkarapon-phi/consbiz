@@ -57,7 +57,18 @@
 			<!-- จอ ≥768: การ์ดเดียวต่อจากหัวรายการ (ListCard) ไม่มีข้อมูล = Empty กลางการ์ด -->
 			<ListCard :on="wide">
 			<Skeleton v-if="rows === null" />
-			<Empty v-else-if="!shown.length" :icon="kind.icon" :title="`ไม่มี${kind.label}`" />
+			<LoadError v-else-if="failed" @retry="load" />
+			<Empty
+				v-else-if="!shown.length"
+				:icon="kind.icon"
+				:title="`ไม่มี${kind.label}`"
+				:text="txt ? 'ลองเปลี่ยนคำค้น' : ''"
+			>
+				<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+				<button v-else-if="can_create" type="button" class="ss-btn ss-btn--primary" @click="create">
+					สร้าง{{ kind.create_label || kind.label }}
+				</button>
+			</Empty>
 			<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open">
 				<template #name="{ row }">
 					<span class="ss-doc-no">{{ row.name }}</span>
@@ -152,6 +163,7 @@ import TopBar from "../../../shared/components/TopBar.vue";
 import StatusTabs from "../../../shared/components/StatusTabs.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import RowSocial from "../../../shared/components/RowSocial.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
@@ -217,6 +229,7 @@ const with_title = (row) => ({ ...row, title: kind.title(row) });
 const wide = use_wide();
 const rows = ref(null);
 const loading = ref(false);
+const failed = ref(false);
 const txt = ref("");
 const default_filter = kind.filters[0].value;
 const filter = ref(
@@ -254,10 +267,13 @@ async function load() {
 	try {
 		const { company, project } = scope_args();
 		const result = await call(`${kind.api}.get_list`, { kind: view, company, project, ...props.list_params });
-		if (job === list_job) rows.value = result.map(with_title);
+		if (job !== list_job) return;
+		failed.value = false;
+		rows.value = result.map(with_title);
 	} catch (error) {
 		if (job !== list_job) return;
 		show_error(error);
+		failed.value = true;
 		rows.value = [];
 	} finally {
 		if (job === list_job) loading.value = false;

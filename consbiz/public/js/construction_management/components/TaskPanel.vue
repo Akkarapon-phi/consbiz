@@ -530,11 +530,14 @@ function open_request(name) {
 	flex-direction: column;
 	gap: 8px;
 	padding: 10px;
-	border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
 	border-radius: var(--radius);
+	box-shadow: var(--consbiz-shadow-sm);
+}
+.cs-tp-item {
+	background: var(--consbiz-surface);
 }
 .cs-tp-add {
-	background: var(--subtle-fg);
+	background: var(--consbiz-surface-2);
 }
 .cs-tp-item-head {
 	display: flex;
@@ -619,7 +622,9 @@ function open_request(name) {
 		bottom: 0;
 		z-index: 5;
 		width: min(340px, 90%);
-		box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+		border-left: 0;
+		background: var(--consbiz-overlay-surface);
+		box-shadow: var(--consbiz-shadow-lg);
 	}
 }
 </style>

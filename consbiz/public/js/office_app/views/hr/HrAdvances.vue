@@ -56,7 +56,10 @@
 				</div>
 			</template>
 			<template v-else>
-				<Empty v-if="!shown.length" icon="swap" title="ไม่มีใบเบิก" />
+				<Empty v-if="!shown.length" icon="swap" title="ไม่มีใบเบิก">
+					<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
+					<button v-else-if="can_act_on_behalf" type="button" class="ss-btn ss-btn--primary" @click="start_behalf">บันทึกแทนพนักงาน</button>
+				</Empty>
 				<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open">
 					<template #employee_name="{ row }">
 						<span class="ss-cell-main">{{ row.employee_name }}</span>

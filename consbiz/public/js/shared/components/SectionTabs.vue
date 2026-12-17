@@ -49,7 +49,7 @@
 			>
 				<Icon :name="tab.icon" :size="16" />
 				<span class="ss-sectab-label">{{ tab.label }}</span>
-				<span v-if="tab.badge" class="ss-sectab-badge">{{ tab.badge }}</span>
+				<span v-if="tab.badge" class="ss-sectab-badge" :class="tab.badge_tone">{{ tab.badge }}</span>
 				<Icon v-if="is_group(tab)" class="ss-sectab-caret" name="chevron-down" :size="12" />
 			</span>
 			<span class="ss-sectab ss-sectab--more"><Icon name="more" :size="18" /></span>
@@ -85,7 +85,7 @@ const shown = computed(() => {
 	if (fit.value >= tabs.value.length) return tabs.value;
 	const out = tabs.value.slice(0, fit.value);
 	const current = tabs.value.find((t) => t.view === active.value);
-	if (current && !out.includes(current)) out.splice(Math.max(fit.value - 1, 0), 1, current);
+	if (out.length && current && !out.includes(current)) out.splice(out.length - 1, 1, current);
 	return out;
 });
 const hidden = computed(() => tabs.value.filter((t) => !shown.value.includes(t)));
@@ -151,7 +151,7 @@ function relayout() {
 	};
 	let n = 0;
 	while (n < widths.length && width_of(n + 1) <= room) n++;
-	fit.value = Math.max(n, 1);
+	fit.value = n;
 }
 
 let observer = null;

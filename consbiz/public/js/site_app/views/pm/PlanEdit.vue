@@ -57,6 +57,7 @@
 						v-if="p.can_write"
 						type="button"
 						class="ss-btn ss-btn--primary pl-save"
+						aria-label="บันทึก"
 						:disabled="!p.dirty || p.saving"
 						@click="p.save()"
 					>
@@ -84,12 +85,26 @@
 							:aria-selected="settings.tab === tab.value"
 							:class="{ 'is-active': settings.tab === tab.value }"
 							@click="settings.tab = tab.value"
+							@dblclick="tab.value !== 'print' && toggle_ribbon()"
 						>
 							{{ tab.label }}
 						</button>
 					</div>
-					<div v-if="readonly" class="pl-tabs-actions">
+					<div class="pl-tabs-actions">
 						<button
+							v-if="settings.tab !== 'print'"
+							type="button"
+							class="ss-icon-btn"
+							:title="ribbon_toggle_label"
+							:aria-label="ribbon_toggle_label"
+							:aria-expanded="!ribbon_collapsed"
+							aria-controls="pl-tools"
+							@click="toggle_ribbon"
+						>
+							<Icon :name="ribbon_collapsed ? 'chevron-down' : 'chevron-up'" :size="17" />
+						</button>
+						<button
+							v-if="readonly"
 							type="button"
 							class="ss-icon-btn"
 							:class="{ 'is-spinning': p.loading }"
@@ -99,9 +114,21 @@
 						>
 							<Icon name="refresh" :size="17" />
 						</button>
+						<button
+							v-if="p.name"
+							type="button"
+							class="ss-icon-btn"
+							aria-label="ตัวเลือกแผนงานเพิ่มเติม"
+							title="ตัวเลือกแผนงานเพิ่มเติม"
+							aria-haspopup="menu"
+							:aria-expanded="Boolean(menu?.anchor)"
+							@click="toggle_plan_menu"
+						>
+							<Icon name="more" :size="18" />
+						</button>
 						<!-- ปุ่มหลักของหน้า: ขวาสุดของแถวแท็บ สีเข้ม -->
 						<button
-							v-if="p.data?.can_write"
+							v-if="readonly && p.data?.can_write"
 							type="button"
 							class="ss-btn ss-btn--primary ss-plan-edit-btn"
 							aria-label="แก้ไขแผนงาน"
@@ -113,195 +140,213 @@
 					</div>
 				</div>
 
-				<div v-if="settings.tab === 'plan'" class="pl-tools">
-					<div v-if="!readonly" class="pl-group">
-						<div class="pl-group-body">
-							<span
-								class="ss-tag"
-								:class="plan_confirmed ? 'tone-green' : 'tone-blue'"
-								:title="plan_confirmed ? 'มีแผนสัญญาแล้ว โครงสร้างงานล็อก งานเพิ่ม-ลดใช้ Variation Order' : 'แก้โครงสร้างงานได้จนกว่าจะบันทึกแผนสัญญาชุดแรก'"
-							>{{ plan_confirmed ? "ยืนยันแล้ว" : "กำลังวางแผน" }}</span>
-						</div>
+				<div
+					v-if="settings.tab !== 'print'"
+					id="pl-tools"
+					ref="tools_row"
+					class="pl-tools"
+					:class="{ 'is-collapsed': ribbon_collapsed }"
+					@scroll="columns_open = false"
+				>
+					<div class="pl-group" role="group" aria-label="มุมมองหลัก">
+						<button
+							v-for="option in BOARD_OPTIONS"
+							:key="option.value"
+							type="button"
+							class="pl-tool"
+							:class="{ 'is-on': settings.board === option.value }"
+							:aria-pressed="settings.board === option.value"
+							:aria-label="option.label"
+							:title="option.label"
+							@click="settings.board = option.value"
+						>
+							<Icon :name="option.icon" :size="18" />
+							<span class="pl-tool-label">{{ option.label }}</span>
+						</button>
 					</div>
-					<div v-if="p.can_write && !readonly && plan_confirmed && p.data?.can_unconfirm" class="pl-group">
-						<div class="pl-group-body">
+					<template v-if="settings.tab === 'plan'">
+						<div v-if="settings.board === 'tasks'" class="pl-group">
+							<div :title="filter_label">
+								<SelectBox v-model="filter" :options="filter_options" variant="tool" :label="filter_label">
+									<template #prefix><Icon name="sliders" :size="18" /></template>
+								</SelectBox>
+							</div>
+						</div>
+						<div v-if="!readonly" class="pl-group">
+							<span
+								class="pl-tool pl-plan-state"
+								:class="{ 'is-confirmed': plan_confirmed }"
+								role="img"
+								:aria-label="plan_confirmed ? 'ยืนยันแล้ว' : 'กำลังวางแผน'"
+								:title="plan_confirmed ? 'ยืนยันแล้ว · มีแผนสัญญาแล้ว โครงสร้างงานล็อก งานเพิ่ม-ลดใช้ Variation Order' : 'กำลังวางแผน · แก้โครงสร้างงานได้จนกว่าจะบันทึกแผนสัญญาชุดแรก'"
+							>
+								<Icon :name="plan_confirmed ? 'check' : 'clipboard'" :size="18" />
+								<span class="pl-tool-label">{{ plan_confirmed ? "ยืนยันแล้ว" : "กำลังวางแผน" }}</span>
+							</span>
+						</div>
+						<div v-if="p.can_write && !readonly && plan_confirmed && p.data?.can_unconfirm" class="pl-group">
 							<button type="button" class="pl-tool" title="ลบแผนสัญญาทุกชุด แล้วกลับไปแก้โครงสร้างงาน" aria-label="ยกเลิกการยืนยัน" :disabled="p.saving" @click="open_structure('unconfirm')">
-								<Icon name="undo" :size="18" /><span>ยกเลิกการยืนยัน</span>
+								<Icon name="undo" :size="18" /><span class="pl-tool-label">ยกเลิกการยืนยัน</span>
 							</button>
 						</div>
-					</div>
-					<div v-if="p.can_write && !readonly && !plan_confirmed" class="pl-group">
-						<div class="pl-group-body">
+						<div v-if="p.can_write && !readonly && !plan_confirmed" class="pl-group">
 							<button type="button" class="pl-tool" title="เพิ่มงาน" aria-label="เพิ่มงาน" :disabled="p.saving" @click="open_structure('add')">
-								<Icon name="plus" :size="18" /><span>เพิ่มงาน</span>
+								<Icon name="plus" :size="18" /><span class="pl-tool-label">เพิ่มงาน</span>
 							</button>
 							<button type="button" class="pl-tool" title="เพิ่มงานย่อยใต้งานที่เลือก" aria-label="เพิ่มงานย่อย" :disabled="p.saving || targets.length !== 1" @click="open_structure('add_child')">
-								<Icon name="corner-down-right" :size="18" /><span>เพิ่มงานย่อย</span>
+								<Icon name="corner-down-right" :size="18" /><span class="pl-tool-label">เพิ่มงานย่อย</span>
 							</button>
 							<button type="button" class="pl-tool" title="Indent (เลือกหลายงานด้วย Shift)" aria-label="Indent" :disabled="p.saving || !targets.length" @click="run_structure('indent')">
-								<Icon name="indent" :size="18" /><span>Indent</span>
+								<Icon name="indent" :size="18" /><span class="pl-tool-label">Indent</span>
 							</button>
 							<button type="button" class="pl-tool" title="Outdent (เลือกหลายงานด้วย Shift)" aria-label="Outdent" :disabled="p.saving || !targets.length" @click="run_structure('outdent')">
-								<Icon name="outdent" :size="18" /><span>Outdent</span>
+								<Icon name="outdent" :size="18" /><span class="pl-tool-label">Outdent</span>
 							</button>
 							<button type="button" class="pl-tool" title="ลบงานที่เลือก" aria-label="ลบงาน" :disabled="p.saving || !targets.length" @click="open_structure('delete')">
-								<Icon name="trash" :size="18" /><span>ลบงาน</span>
+								<Icon name="trash" :size="18" /><span class="pl-tool-label">ลบงาน</span>
 							</button>
 						</div>
-					</div>
-					<div class="pl-group">
-						<span class="pl-group-label">Cut-off</span>
-						<div class="pl-group-body">
-							<span class="pl-date"><DateInput v-model="p.cutoff" variant="cell" label="วัน Cut-off" /></span>
-							<button type="button" class="pl-tool" title="Cut-off = วันนี้" aria-label="Cut-off = วันนี้" @click="cutoff_today">
-								<Icon name="calendar" :size="18" /><span>วันนี้</span>
+						<div class="pl-group" role="group" aria-label="Cut-off">
+							<div class="pl-date" :title="cutoff_label">
+								<DateInput v-model="p.cutoff" variant="cell" :label="cutoff_label" />
+								<span class="pl-tool-label" aria-hidden="true">Cut-off</span>
+							</div>
+							<button type="button" class="pl-tool" title="ตั้งวัน Cut-off เป็นวันนี้" aria-label="ตั้งวัน Cut-off เป็นวันนี้" @click="cutoff_today">
+								<Icon name="calendar" :size="18" /><span class="pl-tool-label">วันนี้</span>
 							</button>
-						</div>
-					</div>
-					<div v-if="p.baselines.length" class="pl-group">
-						<div class="pl-group-body">
-							<SelectBox
-								:model-value="p.viewed_baseline"
-								:options="baseline_options"
-								variant="tool"
-								label="แผนสัญญาที่เปิดดู"
-								@update:model-value="p.show_baseline"
-							/>
-						</div>
-					</div>
-					<div class="pl-group">
-						<div class="pl-group-body">
 							<button
 								type="button"
 								class="pl-tool"
 								title="เลื่อนไปวัน Cut-off"
 								aria-label="เลื่อนไปวัน Cut-off"
+								:disabled="!timeline"
 								@click="timeline?.scroll_to_day(p.cutoff_day)"
 							>
-								<Icon name="crosshair" :size="18" /><span>วัน Cut-off</span>
+								<Icon name="crosshair" :size="18" /><span class="pl-tool-label">เลื่อนไป</span>
 							</button>
+						</div>
+						<div class="pl-group">
 							<button
 								type="button"
 								class="pl-tool"
-								title="เลื่อนไปงานที่เลือก"
-								aria-label="เลื่อนไปงานที่เลือก"
-								:disabled="!selected"
-								@click="sheet?.scroll_to_task(selected)"
+								:class="{ 'is-on': inspector_open }"
+								title="รายละเอียดงาน"
+								aria-label="รายละเอียดงาน"
+								:aria-pressed="inspector_open"
+								:disabled="!selected_task"
+								@click="toggle_inspector"
 							>
-								<Icon name="gantt" :size="18" /><span>งานที่เลือก</span>
+								<Icon name="panel-right" :size="18" /><span class="pl-tool-label">รายละเอียดงาน</span>
 							</button>
 						</div>
-					</div>
-					<div v-if="p.can_write" class="pl-group">
-						<div class="pl-group-body">
-							<label class="pl-switch" :class="{ 'is-on': p.auto_save }">
-								<input v-model="p.auto_save" type="checkbox" />
-								<span class="pl-switch-track"><i></i></span>
-								<span>อัตโนมัติ</span>
-							</label>
-						</div>
-					</div>
-					<div class="pl-group">
-						<div class="pl-group-body">
-							<a
-								class="pl-tool"
-								:href="desk_href"
-								target="_blank"
-								rel="noopener"
-								title="Excel / แผนสัญญา / แผนทรัพยากร (เปิดระบบเต็ม)"
-								aria-label="Excel / แผนสัญญา / แผนทรัพยากร (เปิดระบบเต็ม)"
+						<div v-if="p.can_write && !readonly" class="pl-group pl-group--autosave">
+							<button
+								type="button"
+								role="switch"
+								class="pl-tool pl-autosave"
+								:class="{ 'is-on': p.auto_save }"
+								:aria-checked="p.auto_save"
+								aria-label="บันทึกอัตโนมัติ"
+								title="บันทึกอัตโนมัติ"
+								@click="p.auto_save = !p.auto_save"
 							>
-								<Icon name="external" :size="18" /><span>Excel · แผนสัญญา</span>
-							</a>
+								<span class="pl-switch-track" aria-hidden="true"><i></i></span>
+								<span class="pl-tool-label">บันทึกอัตโนมัติ</span>
+							</button>
 						</div>
-					</div>
-				</div>
+					</template>
 
-				<div v-else-if="settings.tab === 'view'" class="pl-tools">
-					<div class="pl-group">
-						<div class="pl-group-body">
+					<template v-else-if="settings.tab === 'view'">
+						<div class="pl-group">
 							<button
 								ref="columns_btn"
 								type="button"
-								class="pl-tool is-toggle"
-								:class="{ 'is-on': columns_open }"
+								class="pl-tool"
 								title="คอลัมน์"
 								aria-label="คอลัมน์"
 								aria-haspopup="menu"
 								:aria-expanded="columns_open"
 								@click="toggle_columns"
 							>
-								<Icon name="panel" :size="18" /><span>คอลัมน์</span><Icon name="chevron-down" :size="12" />
+								<span class="pl-tool-icon"><Icon name="panel" :size="18" /><Icon name="chevron-down" :size="12" /></span>
+								<span class="pl-tool-label">คอลัมน์</span>
 							</button>
-						</div>
-					</div>
-					<div class="pl-group">
-						<div class="pl-group-body">
-							<Segmented v-model="settings.board" :options="BOARD_OPTIONS" class="pl-seg pl-seg--board" />
-						</div>
-					</div>
-					<div class="pl-group">
-						<div class="pl-group-body">
-							<SelectBox v-model="settings.scale" :options="SCALE_OPTIONS" variant="tool" label="มาตราส่วนเวลา" />
-						</div>
-					</div>
-					<div class="pl-group">
-						<div class="pl-group-body">
-							<button type="button" class="pl-tool is-icon" title="ย่อ" aria-label="ย่อ" @click="zoom(-1)">
-								<Icon name="minus" :size="18" />
-							</button>
-							<span class="pl-zoom">{{ Math.round(settings.zoom * 100) }}%</span>
-							<button type="button" class="pl-tool is-icon" title="ขยาย" aria-label="ขยาย" @click="zoom(1)">
-								<Icon name="plus" :size="18" />
-							</button>
-						</div>
-					</div>
-					<div class="pl-group">
-						<div class="pl-group-body">
-							<SelectBox
-								v-model="settings.level"
-								:options="level_options"
-								variant="tool"
-								label="แสดงถึงระดับ"
-								@update:model-value="(v) => sheet?.set_level(v)"
-							/>
-						</div>
-					</div>
-						<div class="pl-group">
-							<div class="pl-group-body">
-								<SelectBox v-model="filter" :options="filter_options" variant="tool" label="ตัวกรองงาน" />
+							<div :title="level_label">
+								<SelectBox
+									v-model="settings.level"
+									:options="level_options"
+									variant="tool"
+									:label="level_label"
+									@update:model-value="(v) => sheet?.set_level(v)"
+								>
+									<template #prefix><Icon name="list-ordered" :size="18" /></template>
+								</SelectBox>
 							</div>
 						</div>
-					<div class="pl-group">
-						<div class="pl-group-body">
-							<button
-								ref="curve_btn"
-								type="button"
-								class="pl-tool is-toggle"
-								:class="{ 'is-on': curve_open }"
-								title="เส้น S-Curve และตารางสรุป"
-								aria-label="เส้น S-Curve และตารางสรุป"
-								aria-haspopup="menu"
-								:aria-expanded="curve_open"
-								@click="toggle_curve_menu"
-							>
-								<Icon name="trending" :size="18" /><span>S-Curve / ตารางสรุป</span><Icon name="chevron-down" :size="12" />
-							</button>
-							<button
-								v-for="toggle in TOGGLES"
-								:key="toggle.key"
-								type="button"
-								class="pl-tool is-toggle"
-								:class="{ 'is-on': settings.show[toggle.key] }"
-								:title="toggle.label"
-								:aria-label="toggle.label"
-								:aria-pressed="settings.show[toggle.key]"
-								@click="settings.show[toggle.key] = !settings.show[toggle.key]"
-							>
-								<Icon :name="toggle.icon" :size="18" /><span>{{ toggle.label }}</span>
-							</button>
+						<div class="pl-group" role="group" aria-label="แกนเวลา">
+							<div :title="scale_label">
+								<SelectBox v-model="settings.scale" :options="SCALE_OPTIONS" variant="tool" :label="scale_label">
+									<template #prefix><Icon name="calendar" :size="18" /></template>
+								</SelectBox>
+							</div>
+							<div class="pl-zoom" role="group" aria-label="ซูม">
+								<button type="button" class="pl-tool" title="ย่อ" aria-label="ย่อ" @click="zoom(-1)">
+									<Icon name="minus" :size="14" /><span class="pl-tool-label">ย่อ</span>
+								</button>
+								<span>{{ Math.round(settings.zoom * 100) }}%</span>
+								<button type="button" class="pl-tool" title="ขยาย" aria-label="ขยาย" @click="zoom(1)">
+									<Icon name="plus" :size="14" /><span class="pl-tool-label">ขยาย</span>
+								</button>
+							</div>
 						</div>
-					</div>
+						<div class="pl-group">
+							<SplitButton
+								label="S-Curve"
+								action_label="S-Curve"
+								menu_label="เลือกเส้น S-Curve"
+								icon="trending"
+								:pressed="curve_visible"
+								:items="curve_items"
+								@toggle="settings.show.curve = !curve_visible"
+							/>
+							<SplitButton
+								label="ตาราง %"
+								action_label="ตาราง %"
+								menu_label="เลือกแถวตาราง %"
+								icon="grid"
+								:pressed="summary_visible"
+								:items="summary_items"
+								@toggle="settings.show.summary = !summary_visible"
+							/>
+						</div>
+						<div class="pl-group" role="group" aria-label="แสดงบนแถบ">
+							<template v-for="toggle in TOGGLES" :key="toggle.key">
+								<SplitButton
+									v-if="toggle.key === 'baseline'"
+									:label="toggle.label"
+									:detail="baseline_title"
+									:action_label="toggle.label"
+									menu_label="เลือกชุดแผนสัญญา"
+									:icon="toggle.icon"
+									:pressed="settings.show.baseline"
+									:items="baseline_options"
+									@toggle="settings.show.baseline = !settings.show.baseline"
+								/>
+								<button
+									v-else
+									type="button"
+									class="pl-tool"
+									:class="{ 'is-on': settings.show[toggle.key] }"
+									:title="`แสดงหรือซ่อน${toggle.label}`"
+									:aria-label="toggle.label"
+									:aria-pressed="settings.show[toggle.key]"
+									@click="settings.show[toggle.key] = !settings.show[toggle.key]"
+								>
+									<Icon :name="toggle.icon" :size="18" /><span class="pl-tool-label">{{ toggle.label }}</span>
+								</button>
+							</template>
+						</div>
+					</template>
 				</div>
 			</div>
 
@@ -326,6 +371,7 @@
 						:context="menu?.task"
 						:filter="filter"
 						@select="select"
+						@details="open_task"
 						@context="open_menu"
 						@resources="(task) => open_task(task, 'resources')"
 					/>
@@ -333,8 +379,8 @@
 				<!-- ทับตาราง ย่อ-หุบของงานพิมพ์แยกจากตาราง ตัวกรองใช้ร่วมกัน -->
 				<PlanPrint v-if="settings.tab === 'print' && p.data" :p="p" :settings="settings" :kept="sheet?.filtered_names ?? null" :is_table_collapsed="sheet?.is_collapsed" />
 				<Transition name="pl-side">
-					<aside v-if="side_task && settings.tab !== 'print'" class="pl-side">
-						<PlanInspector v-model:tab="inspector_tab" :p="p" :task="side_task" @close="selected = null" />
+					<aside v-if="side_task" class="pl-side">
+						<PlanInspector v-model:tab="inspector_tab" :p="p" :task="side_task" @close="close_inspector" />
 					</aside>
 				</Transition>
 			</div>
@@ -359,22 +405,6 @@
 		</template>
 
 		<Teleport to="#ss-layer">
-			<Transition name="ss-pop-menu">
-				<div v-if="curve_open" ref="curve_menu" class="ss-select-menu pl-curve-menu" :style="curve_pos">
-					<b>เส้น S-Curve</b>
-					<label v-for="item in curve_items" :key="item.key" class="ss-toggle" :class="{ 'is-on': curves_on[item.key] }">
-						<input type="checkbox" :checked="curves_on[item.key]" @change="settings.curve_lines[item.key] = $event.target.checked" />
-						<span class="ss-toggle-track"><span></span></span>
-						<span>{{ item.label }}</span>
-					</label>
-					<b>ตารางสรุป</b>
-					<label v-for="row in summary_items" :key="row.key" class="ss-toggle" :class="{ 'is-on': summary_on[row.key] }">
-						<input type="checkbox" :checked="summary_on[row.key]" @change="settings.summary_rows[row.key] = $event.target.checked" />
-						<span class="ss-toggle-track"><span></span></span>
-						<span>{{ row.label }}</span>
-					</label>
-				</div>
-			</Transition>
 			<Transition name="ss-pop-menu">
 				<ul v-if="columns_open" ref="columns_menu" class="ss-select-menu pl-columns-menu" :style="columns_pos">
 					<li
@@ -436,8 +466,8 @@
 			</template>
 		</Sheet>
 
-		<Sheet v-if="!wide" :open="!!selected_task" :title="selected_task?.item_name" @close="selected = null">
-			<PlanInspector v-if="selected_task" v-model:tab="inspector_tab" :p="p" :task="selected_task" :closable="false" />
+		<Sheet v-if="!wide" inline :open="!!inspector_task" :title="inspector_task?.item_name" @close="close_inspector">
+			<PlanInspector v-if="inspector_task" v-model:tab="inspector_tab" :p="p" :task="inspector_task" :closable="false" />
 		</Sheet>
 
 		<PlanMenu :menu="menu" @close="menu = null" />
@@ -459,8 +489,8 @@ import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
+import SplitButton from "../../../shared/components/SplitButton.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import PlanSheet from "./planner/PlanSheet.vue";
 import PlanInspector from "./planner/PlanInspector.vue";
@@ -500,9 +530,9 @@ const SCALE_OPTIONS = [
 	{ value: "month", label: "เดือน" },
 ];
 const BOARD_OPTIONS = [
-	{ value: "tasks", label: "งาน" },
-	{ value: "resources", label: "ทรัพยากร" },
-	{ value: "monthly", label: "สรุปรายเดือน" },
+	{ value: "tasks", label: "งาน", icon: "list" },
+	{ value: "resources", label: "ทรัพยากร", icon: "users" },
+	{ value: "monthly", label: "สรุปรายเดือน", icon: "grid" },
 ];
 const ZOOMS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2];
 const TOGGLES = [
@@ -515,17 +545,17 @@ const TOGGLES = [
 ];
 const OPTIONAL_COLUMNS = ["boq_wbs", "start_date", "end_date", "duration", "predecessors", "plan_pct", "actual_pct", "diff", "status", "total_float"];
 
-const p = create_planner({ readonly: props.readonly });
 const filter = ref("all");
+const tools_row = ref(null);
 const sheet = ref(null);
 const board = ref(null);
 const timeline = computed(() => sheet.value || board.value);
 const error = ref("");
 const selected = ref(null);
+const inspector_open = ref(false);
 const inspector_tab = ref("main");
 const menu = ref(null);
 const leaving = ref(null);
-const s = computed(() => p.summary);
 
 function saved_settings() {
 	try {
@@ -535,6 +565,11 @@ function saved_settings() {
 	}
 }
 const initial = saved_settings();
+function saved_visibility(key, selections) {
+	// ก่อนมี split button ค่ารายเส้น/แถวมีผลเหนือปุ่มเปิดปิดรุ่นแรก
+	if (initial.visibility_version !== 2 && selections) return null;
+	return initial.show?.[key] ?? null;
+}
 const settings = reactive({
 	tab: "plan",
 	scale: "week",
@@ -547,18 +582,38 @@ const settings = reactive({
 	widths: {},
 	pane_w: null,
 	...initial,
-	// เส้น S-Curve / แถวตารางสรุป: เก็บเฉพาะที่ผู้ใช้เปลี่ยน ที่เคยปิดทั้งหมดด้วยปุ่มเดิมยังปิดอยู่
-	curve_lines: initial.curve_lines ?? (initial.show?.curve === false ? { baseline: false, plan: false, actual: false } : {}),
-	summary_rows:
-		initial.summary_rows ??
-		(initial.show?.summary === false ? Object.fromEntries(SUMMARY_ROWS.map((row) => [row.key, false])) : {}),
+	baselines: initial.baselines ?? {},
+	visibility_version: 2,
+	curve_lines: initial.curve_lines ?? {},
+	summary_rows: initial.summary_rows ?? {},
 	// column_order = ลำดับคอลัมน์ทั้งหมดในเมนู (รวมที่ซ่อนอยู่ เปิดกลับแล้วอยู่ที่เดิม) wbs/ชื่องาน อยู่ต้นตารางเสมอ
 	column_order: [
 		...(initial.column_order || []).filter((key) => OPTIONAL_COLUMNS.includes(key)),
 		...OPTIONAL_COLUMNS.filter((key) => !(initial.column_order || []).includes(key)),
 	],
-	show: { links: true, critical: true, baseline: true, labels: true, split: true, progress: true, ...(initial.show || {}) },
+	show: {
+		links: true, critical: true, baseline: true, labels: true, split: true, progress: true,
+		...initial.show,
+		curve: saved_visibility("curve", initial.curve_lines),
+		summary: saved_visibility("summary", initial.summary_rows),
+	},
 });
+watch(() => settings.tab, () => {
+	if (tools_row.value) tools_row.value.scrollLeft = 0;
+});
+const p = create_planner({
+	readonly: props.readonly,
+	get_viewed_baseline: (cm) => settings.baselines[cm],
+});
+const s = computed(() => p.summary);
+const compact_viewport = window.innerWidth < 768 || window.innerHeight < 800;
+const ribbon_collapsed = computed(() => settings.ribbon_collapsed ?? compact_viewport);
+const ribbon_toggle_label = computed(() => ribbon_collapsed.value ? "กางแถบเครื่องมือ" : "ย่อแถบเครื่องมือ");
+
+function toggle_ribbon() {
+	settings.ribbon_collapsed = !ribbon_collapsed.value;
+	columns_open.value = false;
+}
 watch(
 	settings,
 	() => {
@@ -577,15 +632,33 @@ const wide = ref(wide_query.matches);
 const on_wide = () => (wide.value = wide_query.matches);
 
 const selected_task = computed(() => (selected.value && p.by_name.get(selected.value)) || null);
-const side_task = computed(() => (wide.value ? selected_task.value : null));
+const inspector_task = computed(() => (inspector_open.value && settings.tab !== "print" ? selected_task.value : null));
+const side_task = computed(() => (wide.value ? inspector_task.value : null));
+watch(selected_task, (task) => {
+	if (!task) close_inspector();
+});
 const desk_href = computed(() => `/app/construction-gantt/${encodeURIComponent(p.name || "")}`);
+const baseline_title = computed(() => p.baselines.find((b) => b.name === p.viewed_baseline)?.title);
 const baseline_options = computed(() =>
 	p.baselines.map((b) => ({
-		value: b.name,
+		key: b.name,
 		label: b.title,
-		description: b.name === p.data?.active_baseline ? "ใช้เทียบในรายงาน" : thai_date(b.baseline_date, { year: true }),
+		sub: b.name === p.data?.active_baseline ? "ใช้เทียบในรายงาน" : thai_date(b.baseline_date, { year: true }),
+		choice: "radio",
+		selected: b.name === p.viewed_baseline,
+		onclick: () => select_baseline(b.name),
 	}))
 );
+function select_baseline(name) {
+	p.show_baseline(name);
+	settings.baselines[p.name] = name;
+}
+const cutoff_label = computed(() => `วัน Cut-off · ${thai_date(p.cutoff, { year: true })}`);
+function choice_label(label, options, value) {
+	const choice = options.find((option) => option.value === value);
+	return choice ? `${label} · ${choice.label}` : label;
+}
+
 const filter_options = computed(() => {
 	const leaves = p.tasks.filter((t) => !t.is_group);
 	return TASK_FILTERS.map((option) => ({
@@ -601,6 +674,10 @@ const level_options = computed(() => {
 	];
 });
 
+const filter_label = computed(() => choice_label("ตัวกรองงาน", filter_options.value, filter.value));
+const level_label = computed(() => choice_label("ระดับ WBS", level_options.value, settings.level));
+const scale_label = computed(() => choice_label("มาตราส่วนเวลา", SCALE_OPTIONS, settings.scale));
+
 function select(name, { shift = false } = {}) {
 	if (shift && selected.value) {
 		const order = p.tasks.map((task) => task.name);
@@ -609,7 +686,7 @@ function select(name, { shift = false } = {}) {
 		return;
 	}
 	multi.value = [];
-	selected.value = selected.value === name && !wide.value ? null : name;
+	selected.value = name;
 }
 // ---------- โครงสร้างงาน (เพิ่ม/ลบ/เลื่อนระดับ) ----------
 const multi = ref([]);
@@ -709,41 +786,72 @@ function toggle_columns() {
 	};
 	columns_open.value = true;
 }
-// ---------- เมนู S-Curve / ตารางสรุป ----------
-const curve_btn = ref(null);
-const curve_menu = ref(null);
-const curve_open = ref(false);
-const curve_pos = ref({});
-const curves_on = computed(() => view_curves(settings, p));
-const summary_on = computed(() => view_summary(settings, p));
-const curve_items = computed(() => CURVE_ITEMS.filter((item) => item.key !== "baseline" || p.curves.baseline));
-const summary_items = computed(() => SUMMARY_ROWS.filter((row) => row.curve !== "baseline" || p.curves.baseline));
-function toggle_curve_menu() {
-	if (curve_open.value) {
-		curve_open.value = false;
-		return;
-	}
-	const rect = curve_btn.value.getBoundingClientRect();
-	curve_pos.value = {
-		top: `${rect.bottom + 6}px`,
-		left: `${Math.max(8, Math.min(rect.left, window.innerWidth - 248))}px`,
-		width: "240px",
-	};
-	curve_open.value = true;
-}
 function close_columns(event) {
-	if (curve_open.value && !curve_menu.value?.contains(event.target) && !curve_btn.value?.contains(event.target)) {
-		curve_open.value = false;
-	}
 	if (!columns_open.value) return;
 	if (columns_menu.value?.contains(event.target) || columns_btn.value?.contains(event.target)) return;
 	columns_open.value = false;
 }
-// ---------- เมนูคลิกขวา ----------
+// ---------- เมนู S-Curve / ตาราง % ----------
+const curve_visible = computed(() => sheet.value?.curve_visible ?? settings.show.curve ?? true);
+const summary_visible = computed(() => sheet.value?.summary_visible ?? settings.show.summary ?? true);
+
+function visibility_items(items, selected, overrides) {
+	return items.map((item) => ({
+		...item,
+		choice: "checkbox",
+		selected: Boolean(selected[item.key]),
+		onclick: () => (overrides[item.key] = !selected[item.key]),
+	}));
+}
+
+const curve_items = computed(() =>
+	visibility_items(
+		CURVE_ITEMS.filter((item) => item.key !== "baseline" || p.curves.baseline),
+		view_curves(settings, p),
+		settings.curve_lines
+	)
+);
+const summary_items = computed(() =>
+	visibility_items(
+		SUMMARY_ROWS.filter((row) => row.curve !== "baseline" || p.curves.baseline),
+		view_summary(settings, p),
+		settings.summary_rows
+	)
+);
+// ---------- เมนูแผนงาน ----------
+function toggle_plan_menu(event) {
+	if (menu.value?.anchor) {
+		menu.value = null;
+		return;
+	}
+	const anchor = event.currentTarget;
+	const rect = anchor.getBoundingClientRect();
+	menu.value = {
+		anchor,
+		x: rect.right,
+		y: rect.bottom + 4,
+		items: [
+			{
+				label: "เปิดในระบบเต็ม (Excel · แผนสัญญา · แผนทรัพยากร)",
+				icon: "external",
+				href: desk_href.value,
+			},
+		],
+	};
+}
+
 const SEP = { sep: true };
-function open_task(task, tab) {
-	selected.value = task.name;
+function open_task(task, tab = "main") {
+	select(task.name);
 	inspector_tab.value = tab;
+	inspector_open.value = true;
+}
+function close_inspector() {
+	inspector_open.value = false;
+}
+function toggle_inspector() {
+	if (inspector_open.value) close_inspector();
+	else if (selected_task.value) open_task(selected_task.value);
 }
 // คลิกแถวงานใน Gantt ทรัพยากร: กลับมุมมองงานแล้วเปิดแท็บทรัพยากรของงานนั้น
 function open_from_board(task) {
@@ -823,6 +931,12 @@ function cutoff_today() {
 
 // ---------- คีย์ลัด ----------
 function on_key(event) {
+	if (event.defaultPrevented) return;
+	if (event.key === "Escape" && inspector_task.value && !menu.value && !columns_open.value &&
+		!event.target.closest?.(".ss-select-menu, .ss-sheet:not(.ss-sheet--inline)")) {
+		close_inspector();
+		return;
+	}
 	if (props.readonly) return;
 	if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
 	const key = event.key.toLowerCase();

@@ -1,23 +1,35 @@
 <template>
 	<div>
-		<TopBar title="Dashboard บัญชี" />
+		<TopBar title="ภาพรวมบัญชี" />
 		<div class="ss-content">
 			<ListHead @refresh="load"><template #lead><h2 class="ss-section-title">ภาพรวมบัญชี</h2></template><template #tools><ProjectFilter /></template></ListHead>
-			<Empty v-if="failed" title="โหลดภาพรวมไม่สำเร็จ" icon="alert" />
+			<LoadError v-if="failed" title="โหลดภาพรวมไม่สำเร็จ" @retry="load" />
 			<Skeleton v-else-if="!data" />
 			<template v-for="s in data" :key="s.currency">
-				<div class="summary-grid">
-					<button v-for="c in cards(s)" :key="c.view" class="ss-card metric" @click="go(c.view,c.params)">
-						<span class="metric-label"><Icon :name="c.icon" :size="16" />{{ c.label }}</span>
-						<b>{{ c.value }} <small v-if="!c.count">{{ s.currency }}</small></b>
-						<span v-if="c.note" class="ss-card-meta">{{ c.note }}</span>
-					</button>
+				<!-- การ์ดตัวเลขชุดเดียวกับ Dashboard โครงการ (KpiCard) -->
+				<div class="ss-kcards summary-grid">
+					<KpiCard
+						v-for="c in cards(s)"
+						:key="c.view + c.label"
+						:label="c.label"
+						:value="c.value"
+						:unit="c.unit"
+						:note="c.note"
+						:icon="c.icon"
+						:tone="c.tone"
+						:meter="c.meter"
+						:zero="c.zero"
+						:alert="c.alert"
+						clickable
+						@click="go(c.view, c.params)"
+					/>
 				</div>
 				<Empty v-if="!cards(s).length" icon="file" title="ไม่มีข้อมูลบัญชีที่เปิดดูได้" />
 				<section v-if="s.si || s.pi" class="ss-card">
-					<h2 class="ss-section-title">อายุหนี้ <small>{{ s.currency }}</small></h2>
-					<table class="ss-table aging"><thead><tr><th>ระยะเวลา</th><th v-if="s.si" class="is-num">ลูกหนี้</th><th v-if="s.pi" class="is-num">เจ้าหนี้</th></tr></thead>
-						<tbody><tr v-for="(label,i) in buckets" :key="label"><td>{{ label }}</td><td v-if="s.si" class="is-num">{{ money(s.si.buckets[i]) }}</td><td v-if="s.pi" class="is-num">{{ money(s.pi.buckets[i]) }}</td></tr></tbody>
+					<h2 class="ss-section-title">อายุหนี้ <small>หน่วย: {{ unit_of(s) }}</small></h2>
+					<p v-if="!Number(s.si?.amount) && !Number(s.pi?.amount)" class="ss-muted aging-empty">ไม่มีลูกหนี้/เจ้าหนี้คงค้าง</p>
+					<table v-else class="ss-table aging"><thead><tr><th>ระยะเวลา</th><th v-if="s.si" class="is-num">ลูกหนี้</th><th v-if="s.pi" class="is-num">เจ้าหนี้</th></tr></thead>
+						<tbody><tr v-for="(label,i) in buckets" :key="label"><td>{{ label }}</td><td v-if="s.si" class="is-num" :class="{ 'is-zero': !Number(s.si.buckets[i]) }">{{ money(s.si.buckets[i]) }}</td><td v-if="s.pi" class="is-num" :class="{ 'is-zero': !Number(s.pi.buckets[i]) }">{{ money(s.pi.buckets[i]) }}</td></tr></tbody>
 						<tfoot><tr><th>รวม</th><th v-if="s.si" class="is-num">{{ money(s.si.amount) }}</th><th v-if="s.pi" class="is-num">{{ money(s.pi.amount) }}</th></tr></tfoot>
 					</table>
 				</section>
@@ -40,44 +52,92 @@
 </template>
 
 <script setup>
-import { go, money, thai_date } from "../../../shared/api.js";
+import { currency_unit, go, money, thai_date } from "../../../shared/api.js";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
-import Icon from "../../../shared/components/Icon.vue";
 import ModifiedCell from "../../../shared/components/ModifiedCell.vue";
 import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";
 import { report_scope, use_report } from "./report_data.js";
 const { data, failed, load } = use_report("consbiz.account_dashboard.dashboard", report_scope);
 const buckets = ["ยังไม่ถึงกำหนด", "1–30 วัน", "31–60 วัน", "61–90 วัน", "เกิน 90 วัน"];
+const unit_of = (s) => currency_unit(s.currency);
+function card(label, view, amount, extra = {}) {
+	return { label, view, value: money(amount), zero: !Number(amount), alert: Number(amount) < 0, ...extra };
+}
 function cards(s) {
+	const unit = unit_of(s);
 	const rows = [];
-	for (const [key,label] of [["si","ลูกหนี้คงค้าง"],["pi","เจ้าหนี้คงค้าง"]]) {
+	for (const [key, label, icon] of [["si", "ลูกหนี้คงค้าง", "receive"], ["pi", "เจ้าหนี้คงค้าง", "issue"]]) {
 		const n = s[key];
-		if (n) rows.push({label,view:"acc-"+key,icon:"file",value:money(n.amount),note:n.count+" ใบ · เกินกำหนด "+n.overdue+" ใบ",params:{filter:"todo"}});
+		if (!n) continue;
+		rows.push(
+			card(label, "acc-" + key, n.amount, {
+				icon,
+				tone: n.overdue ? "rose" : "blue",
+				unit: n.count ? `${unit} · ${n.count} ใบ` : unit,
+				meter: n.count && n.overdue ? (100 * n.overdue) / n.count : null,
+				note: !n.count ? "ไม่มีค้าง" : n.overdue ? `เกินกำหนด ${n.overdue} ใบ` : "ยังไม่ถึงกำหนดทั้งหมด",
+				params: { filter: "todo" },
+			})
+		);
 	}
-	if ("bank" in s) rows.push({label:"เงินในบัญชีธนาคาร",view:"acc-bank-accounts",icon:"building",value:money(s.bank)});
-	for (const [key,label,side,icon] of [["receipts_waiting","เช็ครับรอผ่าน","in","receive"],["payments_waiting","เช็คจ่ายรอผ่าน","out","send"]]) {
+	if ("bank" in s) rows.push(card("เงินในบัญชีธนาคาร", "acc-bank-accounts", s.bank, { icon: "building", tone: "teal", unit, note: "ทุกบัญชีของบริษัท" }));
+	for (const [key, label, side] of [["receipts_waiting", "เช็ครับรอผ่าน", "in"], ["payments_waiting", "เช็คจ่ายรอผ่าน", "out"]]) {
 		const n = s[key];
-		if (n) rows.push({label,view:"acc-cheques-"+side,icon,value:money(n.amount),note:n.count+" ฉบับ",params:{tab:"waiting"}});
+		if (n)
+			rows.push(
+				card(label, "acc-cheques-" + side, n.amount, {
+					icon: "ticket",
+					tone: "amber",
+					unit: n.count ? `${unit} · ${n.count} ฉบับ` : unit,
+					note: n.count ? "ยังไม่ผ่านธนาคาร" : "ไม่มีรอผ่าน",
+					params: { tab: "waiting" },
+				})
+			);
 	}
-	for (const [side,label] of [["in","เงินประกันค้างรับ"],["out","เงินประกันค้างจ่าย"]]) {
-		if ("retention_"+side in s) rows.push({label,view:"acc-retention-"+side,icon:"shield",value:money(s["retention_"+side]),params:{tab:"all"}});
+	for (const [side, label] of [["in", "เงินประกันค้างรับ"], ["out", "เงินประกันค้างจ่าย"]]) {
+		const amount = s["retention_" + side];
+		if ("retention_" + side in s)
+			rows.push(card(label, "acc-retention-" + side, amount, { icon: "wallet", tone: "blue", unit, note: amount ? "ยังไม่คืน" : "ไม่มีค้าง", params: { tab: "all" } }));
 	}
-	if ("vat" in s) rows.push({label:"ภาษีขาย − ภาษีซื้อ เดือนนี้",view:"acc-sales-tax",icon:"trending",value:money(s.vat),note:"ประมาณการภาษีมูลค่าเพิ่ม",params:{tab:"month"}});
-	if ("to_issue" in s) rows.push({label:"หัก ณ ที่จ่ายรอออกหนังสือ",view:"acc-payments",icon:"file",value:s.to_issue+" ฉบับ",count:true,params:{tab:"wht"}});
+	if ("vat" in s)
+		rows.push(
+			card("ภาษีขาย − ภาษีซื้อ เดือนนี้", "acc-sales-tax", s.vat, {
+				icon: "calculator",
+				tone: "teal",
+				unit,
+				note: s.vat < 0 ? "ภาษีซื้อมากกว่า (ขอคืน/ยกไป)" : "ประมาณการภาษีที่ต้องชำระ",
+				alert: false,
+				params: { tab: "month" },
+			})
+		);
+	if ("to_issue" in s)
+		rows.push({
+			label: "หัก ณ ที่จ่ายรอออกหนังสือ",
+			icon: "file",
+			tone: s.to_issue ? "amber" : "green",
+			view: "acc-payments",
+			value: s.to_issue,
+			zero: !s.to_issue,
+			unit: "ฉบับ",
+			note: s.to_issue ? "จ่ายชำระที่ยังไม่ออก 50 ทวิ" : "ออกครบแล้ว",
+			params: { tab: "wht" },
+		});
 	return rows;
 }
 const payment = (key,r) => go("acc-payment",{kind:"acc-"+key,name:r.name});
 </script>
 <style scoped>
-.summary-grid,.recent-grid{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.recent-grid{display:grid;gap:var(--ss-space-4);grid-template-columns:repeat(3,minmax(0,1fr))}
+.summary-grid{margin-bottom:var(--ss-space-4)}
 .recent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.metric{display:flex;justify-content:flex-start;align-items:flex-start;flex-direction:column;gap:4px;text-align:start}
-.metric-label{display:flex;align-items:center;gap:7px}
-.metric b{font-size:1.35rem;font-variant-numeric:tabular-nums}
-.metric small,.ss-section-title small{font-size:.72rem;color:var(--ss-muted)}
+.ss-section-title small{font-size:var(--ss-fs-sm);font-weight:500;color:var(--ss-muted)}
 .aging{width:100%}
-@media(max-width:767px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.recent-grid{grid-template-columns:1fr}.metric b{font-size:1.05rem}.metric-label{font-size:.85rem}.metric-label svg{flex:none}.metric{min-width:0}}
+.aging .is-zero{color:var(--ss-muted)}
+.aging-empty{margin:0}
+@media(max-width:767px){.recent-grid{grid-template-columns:1fr}}
 </style>

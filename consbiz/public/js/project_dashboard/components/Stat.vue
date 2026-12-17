@@ -33,15 +33,14 @@ defineProps({
 	align-items: flex-start;
 	gap: 14px;
 	padding: 18px;
-	border: 1px solid var(--pd-border);
 	border-radius: var(--pd-radius);
-	background: var(--card-bg);
-	box-shadow: var(--pd-shadow);
+	background: var(--consbiz-surface);
 	text-align: left;
 	color: var(--text-color);
 	transition:
 		transform 0.15s ease,
 		box-shadow 0.15s ease;
+	box-shadow: var(--consbiz-shadow-md);
 }
 .pd-stat-link {
 	cursor: pointer;

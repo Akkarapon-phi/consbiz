@@ -13,7 +13,7 @@
   กรอก/ส่ง Daily Report และขอ/อนุมัติ Daily Request ในแอป (ทีละขั้น), ดูขอตรวจงาน / Punch List
   API อยู่ในไฟล์นี้ (ฟอร์มขอตรวจงาน / Punch List / งานลด-เพิ่ม / EOT อยู่ project_docs.py)
   เมนูทรัพยากร (วัสดุที่ต้องสั่ง/ยอดวัสดุ/คนและเครื่องจักร) ทุกคนที่เข้าหมวดหน้างานได้ ไม่มีมูลค่างาน
-  ผู้ที่อ่านแผนงานไม่ได้ เห็นหมวดแผนงานเฉพาะเมนูทรัพยากร (boot can.view_plan)
+  ผู้ที่อ่านแผนงานไม่ได้ เห็นหมวดโครงการเฉพาะเมนูทรัพยากร (boot can.view_plan)
 - rebar (แผนการตัด): แผนตัดเหล็ก (consbiz/bar_cut_app.py)
 - admin (คนงาน, กลุ่มธุรการโครงการในหน้า Desktop): ลงเวลาคนงานรายวัน เบิกล่วงหน้า ทะเบียนคนงาน
 หมวดที่ผู้ใช้เห็น = หมวดที่มีสิทธิ์อ่าน/สร้างเอกสารอย่างน้อย 1 ชนิด (SECTIONS) ทุก API ยังตรวจสิทธิ์ของเอกสารเอง
@@ -21,7 +21,9 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, getdate, nowdate
+from frappe.query_builder import Case
+from frappe.query_builder.functions import Count, Sum
+from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from consbiz import app_settings, row_social, store_app
 from consbiz.site_stock import construction_management_of
@@ -91,7 +93,7 @@ def labour_permissions():
 
 
 def can_view_finance():
-	"""เมนูการเงินของหมวดแผนงานใช้เกณฑ์เดียวกับ EVM/งบต้นทุน: ต้องเห็นช่อง budget_cost (permlevel 1 ของ Construction Management)"""
+	"""เมนูการเงินของหมวดโครงการใช้เกณฑ์เดียวกับ EVM/งบต้นทุน: ต้องเห็นช่อง budget_cost (permlevel 1 ของ Construction Management)"""
 	if not frappe.has_permission("Construction Management", "read"):
 		return False
 	meta = frappe.get_meta("Construction Management")
@@ -438,7 +440,7 @@ def get_work_summary(project):
 			)
 		)
 	if readable("Daily Request"):
-		# Daily Request: Draft = รออนุมัติ (Pending) / ไม่อนุมัติ (Rejected), Submit = อนุมัติ
+		# Daily Request: docstatus 0 = ร่าง (Draft) / รออนุมัติ (Pending) / ไม่อนุมัติ (Rejected), Submit = อนุมัติ
 		result["requests_pending"] = len(
 			frappe.get_list(
 				"Daily Request",
@@ -519,6 +521,7 @@ EMPLOYER_STATUS = {
 # สถานะของแต่ละชนิด → (ป้าย, tone ของแอป)
 STATUS_LABELS = {
 	"Daily Request": {
+		"Draft": ("ร่าง", "gray"),
 		"Pending": ("รออนุมัติ", "amber"),
 		"Approved": ("อนุมัติแล้ว", "blue"),
 		"Completed": ("ทำรายงานแล้ว", "green"),
@@ -539,7 +542,7 @@ STATUS_LABELS = {
 }
 
 
-# สถานะมีความหมายตั้งแต่ Draft (Daily Request: Draft = รออนุมัติ / ไม่อนุมัติ)
+# สถานะมีความหมายตั้งแต่ Draft (Daily Request: docstatus 0 = ร่าง / รออนุมัติ / ไม่อนุมัติ)
 DRAFT_HAS_STATUS = ("Daily Request",)
 
 
@@ -592,7 +595,7 @@ def document_rows(cm, doctype):
 
 @frappe.whitelist()
 def get_pm_document_rows(project, doctype):
-	"""tab ของเมนูเอกสาร (หมวดแผนงาน) 1 tab = 1 ชนิดเอกสาร"""
+	"""tab ของเมนูเอกสาร (หมวดโครงการ) 1 tab = 1 ชนิดเอกสาร"""
 	if doctype not in DOCUMENT_LISTS:
 		frappe.throw(_("ไม่รองรับเอกสารชนิดนี้"), frappe.PermissionError)
 	_info, cm = check_project(project)
@@ -683,6 +686,9 @@ def reports_pdf(doctype, names):
 	from frappe.utils.print_format import validate_print_permission
 	from pypdf import PdfWriter
 
+	from consbiz.consbiz.doctype.construction_management.print_pdf import render_pdf
+	from consbiz.print_settings import HTML_FORMATS, standalone_html
+
 	check_doctype(doctype)
 	names = frappe.parse_json(names)
 	if not isinstance(names, list) or not names:
@@ -695,6 +701,9 @@ def reports_pdf(doctype, names):
 	for name in names:
 		doc = frappe.get_doc(doctype, name)
 		validate_print_permission(doc)
+		if print_format in HTML_FORMATS:  # แบ่งหน้าเองด้วย paginate.js: ทางเดียวกับ site_docs.html_format_pdf
+			writer.append(BytesIO(render_pdf(standalone_html(doctype, name, print_format), 210, 297, 0)))
+			continue
 		frappe.get_print(
 			doctype, name, print_format, doc=doc, as_pdf=True, output=writer, pdf_generator=generator
 		)
@@ -712,6 +721,8 @@ FORM_FIELDS = {
 	"Daily Report": (
 		"date",
 		"weather",
+		"has_weather_impact",
+		"weather_lost_hours",
 		"weather_impact",
 		"supervisor_name",
 		"problems",
@@ -823,7 +834,46 @@ def serialize(doc, defaults=None):
 		have = {r["equipment"] for r in equipment}
 		equipment += [{"equipment": e, "qty": 0, "hours": 0} for e in defaults["equipment"] if e not in have]
 	data["labour"], data["equipment"] = labour, equipment
+	# งานย่อยของแต่ละงาน (ชื่อ, STA, ปริมาณ) + ชื่อย่อของงานจากแผน (abbr) ใช้ในข้อความรายงานไลน์
+	data["details"] = [
+		{f: r.get(f) for f in ("wbs", "key", "detail", "qty", "uom", "remarks")} for r in doc.get("details") or []
+	]
+	abbrs = frappe.get_all(
+		"Construction Management Task",
+		filters={"parent": doc.construction_management, "abbr": ("is", "set")},
+		fields=["wbs", "abbr"],
+	)
+	data["abbrs"] = {r.wbs: r.abbr for r in abbrs}
+	if doc.doctype == "Daily Report":
+		data["weather_periods"] = [
+			{
+				"start_time": store_app.hhmm(r.start_time),
+				"end_time": store_app.hhmm(r.end_time),
+			}
+			for r in doc.get("weather_periods") or []
+		]
+	if doc.doctype == "Daily Report":
+		data["photos"] = [
+			{"image": r.image, "wbs": r.wbs, "detail_key": r.detail_key, "caption": r.caption}
+			for r in doc.get("photos") or []
+		]
 	return data
+
+
+def legacy_photos(doc):
+	"""รูปที่แนบกับเอกสารเป็นไฟล์ลอย (จากระบบเต็ม) ที่ยังไม่อยู่ในตารางรูปถ่าย"""
+	used = {r.image for r in doc.get("photos") or []}
+	files = frappe.get_all(
+		"File",
+		filters={
+			"attached_to_doctype": doc.doctype,
+			"attached_to_name": doc.name,
+			"file_type": ("in", ("JPG", "JPEG", "PNG", "GIF", "WEBP")),
+		},
+		fields=["file_name", "file_url"],
+		order_by="creation asc",
+	)
+	return [{"image": f.file_url, "caption": f.file_name} for f in files if f.file_url not in used]
 
 
 def get_approvers():
@@ -843,12 +893,13 @@ def get_approvers():
 
 
 def request_flags(doc):
-	"""ปุ่มของ Daily Request: อนุมัติ/ไม่อนุมัติ (ผู้อนุมัติ) และทำรายงานต่อ (อนุมัติแล้ว)"""
+	"""ปุ่มของ Daily Request: ส่งขออนุมัติ (ร่าง), อนุมัติ/ไม่อนุมัติ (ผู้อนุมัติ) และทำรายงานต่อ (อนุมัติแล้ว)"""
 	from consbiz.consbiz.doctype.daily_request.daily_request import get_daily_report
 
 	is_approver = frappe.session.user == doc.approver or "System Manager" in frappe.get_roles()
 	report = get_daily_report(doc.name) if doc.docstatus == 1 else None
 	return {
+		"can_send": bool(doc.docstatus == 0 and doc.status == "Draft" and doc.has_permission("write")),
 		"can_approve": bool(
 			doc.docstatus == 0
 			and doc.status == "Pending"
@@ -919,12 +970,26 @@ def get_report_form(project, doctype, name=None, date=None, from_request=None, v
 	}
 	if not doc.is_new():
 		result["pdf_url"] = pdf_url(doctype, doc.name)
+		from consbiz.site_docs import print_html_of
+
+		result["print_html"] = print_html_of(doctype)
 		result["can_delete"] = store_app.can_delete(doc)
+		if doctype == "Daily Report":
+			result["extra_photos"] = legacy_photos(doc)
 	if doctype == "Daily Request" and not doc.is_new():
 		result.update(request_flags(doc))
 	if cint(view):
 		return result
 
+	# ตำแหน่ง/เครื่องจักรจากข้อมูลหลัก (ไม่รวมที่ปิดใช้งาน) ให้เลือกในขั้นบุคลากร/เครื่องจักร
+	result["resource_options"] = {
+		"labour": frappe.get_all(
+			"Labour Role", filters={"disabled": 0}, order_by="sort_order asc, creation asc", pluck="name"
+		),
+		"equipment": frappe.get_all(
+			"Equipment Type", filters={"disabled": 0}, order_by="sort_order asc, creation asc", pluck="name"
+		),
+	}
 	result["tasks"] = [
 		{
 			"wbs": t["wbs"],
@@ -953,7 +1018,7 @@ def get_report_form(project, doctype, name=None, date=None, from_request=None, v
 @frappe.whitelist(methods=["POST"])
 def save_report(project, doctype, data, submit=0):
 	"""บันทึกจากฟอร์มในแอป (ใหม่หรือร่างเดิม) Daily Report submit=1 = ส่งรายงาน
-	Daily Request บันทึก = ส่งขออนุมัติ (ระบบมอบหมายให้ผู้อนุมัติ)"""
+	Daily Request submit=1 = ส่งขออนุมัติ (ระบบมอบหมายให้ผู้อนุมัติ) submit=0 = บันทึกร่าง (status Draft)"""
 	check_doctype(doctype)
 	data = store_app.parse(data)
 	_info, cm = check_project(project)
@@ -996,6 +1061,47 @@ def save_report(project, doctype, data, submit=0):
 			if r.get("equipment")
 		],
 	)
+	doc.set(
+		"details",
+		[
+			{
+				"wbs": r.get("wbs"),
+				"key": r.get("key"),
+				"detail": r.get("detail"),
+				"qty": flt(r.get("qty")),
+				"uom": r.get("uom"),
+				"remarks": r.get("remarks"),
+			}
+			for r in data.get("details") or []
+		],
+	)
+	if doctype == "Daily Report":
+		doc.set(
+			"weather_periods",
+			[
+				{
+					"start_time": r.get("start_time") or None,
+					"end_time": r.get("end_time") or None,
+				}
+				for r in data.get("weather_periods") or []
+				if r.get("start_time") or r.get("end_time")
+			],
+		)
+		doc.set(
+			"photos",
+			[
+				{
+					"image": r.get("image"),
+					"wbs": r.get("wbs") or None,
+					"detail_key": r.get("detail_key") or None,
+					"caption": r.get("caption"),
+				}
+				for r in data.get("photos") or []
+				if r.get("image")
+			],
+		)
+	if doctype == "Daily Request":
+		doc.status = "Pending" if cint(submit) else "Draft"
 	doc.save()
 	if cint(submit) and doctype == "Daily Report":
 		doc.submit()
@@ -1013,6 +1119,18 @@ def submit_report(name):
 	doc = frappe.get_doc("Daily Report", name)
 	doc.submit()
 	return {"name": doc.name, "docstatus": doc.docstatus}
+
+
+@frappe.whitelist(methods=["POST"])
+def send_request(name):
+	"""ส่งขออนุมัติคำขอที่บันทึกร่างไว้ (Draft -> Pending + มอบหมายผู้อนุมัติ)"""
+	doc = frappe.get_doc("Daily Request", name)
+	doc.check_permission("write")
+	if doc.docstatus != 0 or doc.status != "Draft":
+		frappe.throw(_("{0} ส่งขออนุมัติไปแล้ว").format(doc.name))
+	doc.status = "Pending"
+	doc.save()
+	return {"name": doc.name, "status": doc.status}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1045,15 +1163,57 @@ def plan_of(project):
 @frappe.whitelist()
 def get_pm_summary(project):
 	"""ภาพรวม = Tab ภาพรวมของ CM (dashboard.get_dashboard)"""
-	from consbiz.consbiz.doctype.construction_management.dashboard import get_dashboard
+	from consbiz.consbiz.doctype.construction_management.dashboard import MATERIAL_DUE_DAYS, get_dashboard
 
-	cm = plan_of(project)
+	info, cm = check_project(project)
 	if not cm:
 		return None
 	data = get_dashboard(cm)
+	data["project_name"] = info.project_name
 	data["construction_management"] = cm
 	data["can_edit_plan"] = bool(frappe.has_permission("Construction Management", "write", cm))
+	data["can_view_vo"] = readable("Variation Order")
+	data["can_view_eot"] = readable("Extension of Time")
+	data["daily_reports"] = pm_daily_report_totals(project, data["date"])
+	data["vo"] = pm_variation_totals(cm, data["show_values"])
+	if data["materials"] is None:
+		data["materials"] = {"days": MATERIAL_DUE_DAYS, "due": 0, "late": 0}
 	return data
+
+
+def pm_daily_report_totals(project, day):
+	report = frappe.qb.DocType("Daily Report")
+	return (
+		frappe.qb.from_(report)
+		.select(
+			Count("*").as_("total"),
+			Count(Case().when(report.date[day.replace(day=1) : day], 1)).as_("this_month"),
+			Count(Case().when(report.date[add_days(day, -6) : day], 1)).as_("last_7_days"),
+		)
+		.where((report.project == project) & (report.docstatus != 2))
+		.run(as_dict=True)[0]
+	)
+
+
+def pm_variation_totals(cm, show_values):
+	order = frappe.qb.DocType("Variation Order")
+	submitted = order.docstatus == 1
+	query = (
+		frappe.qb.from_(order)
+		.select(
+			Count("*").as_("count"),
+			Count(Case().when(submitted & (order.employer_status == "Approved"), 1)).as_("approved"),
+			Count(Case().when(submitted & (order.employer_status == "Pending"), 1)).as_("pending"),
+			Count(Case().when(order.docstatus == 0, 1)).as_("draft"),
+		)
+		.where((order.construction_management == cm) & (order.docstatus != 2))
+	)
+	if show_values:
+		query = query.select(Sum(order.net_amount).as_("net_amount"))
+	totals = query.run(as_dict=True)[0]
+	if show_values:
+		totals["net_amount"] = flt(totals["net_amount"])
+	return totals
 
 
 @frappe.whitelist()
@@ -1097,7 +1257,9 @@ def get_plan(project):
 		if not row.is_group and row.start_date and row.end_date:
 			done = flt(actual.get(row.name, {}).get("percent"))
 			plan = task_plan_percent(row, day, holidays, baseline=False)
-			status = task_status(getdate(row.start_date), getdate(row.end_date), day, plan, done)
+			status = task_status(
+				getdate(row.start_date), getdate(row.end_date), day, plan, done, row.name in actual
+			)
 			item.update(
 				{
 					"actual": flt(done, 2),

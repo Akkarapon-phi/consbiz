@@ -139,7 +139,7 @@ export function task_status(plan, actual) {
 	return { key: "late", tone: "rose", label: "ล่าช้า" };
 }
 
-export function create_planner({ readonly = false, loader = null } = {}) {
+export function create_planner({ readonly = false, loader = null, get_viewed_baseline = null } = {}) {
 	const name = ref("");
 	const data = ref(null);
 	const tasks = ref([]);
@@ -549,9 +549,11 @@ export function create_planner({ readonly = false, loader = null } = {}) {
 		entries.value = message.progress_entries.map((e) => ({ ...e }));
 		resources.value = (message.resource_plan?.items || []).map(pick_resource);
 		materials.value = (message.material_plan?.items || []).map(pick_material);
-		show_baseline(
-			message.baselines.some((b) => b.name === viewed_baseline.value) ? viewed_baseline.value : message.active_baseline
-		);
+		const preferred = get_viewed_baseline ? get_viewed_baseline(name.value) : viewed_baseline.value;
+		// ชุดที่ผู้ใช้เลือกไว้ → ชุดที่ใช้เทียบในรายงาน → ชุดล่าสุด (โครงการที่ยังไม่ได้ตั้ง active_baseline)
+		const has = (n) => n && baselines.value.some((b) => b.name === n);
+		const latest = [...baselines.value].sort((a, b) => String(b.baseline_date || "").localeCompare(String(a.baseline_date || "")))[0]?.name;
+		show_baseline(has(preferred) ? preferred : has(message.active_baseline) ? message.active_baseline : latest);
 		saved_state.value = snapshot();
 		save_error.value = false;
 		remote_changed.value = false;
@@ -670,6 +672,21 @@ export function create_planner({ readonly = false, loader = null } = {}) {
 		return call_structure("change_structure", { action, tasks: names, item_name });
 	}
 
+	// ชื่อย่อของงาน/หัวข้อกลุ่ม (ใช้ในข้อความรายงานไลน์) บันทึกทันที แยกจากข้อมูลแผน (ไม่ Undo ไม่ทำให้แผนเป็น "ยังไม่บันทึก")
+	async function set_abbr(task, value) {
+		const text = String(value ?? "").trim();
+		if (text === (task.abbr || "")) return;
+		try {
+			task.abbr = await post(
+				"consbiz.consbiz.doctype.construction_management.construction_management.set_task_abbr",
+				{ name: name.value, task: task.name, abbr: text }
+			);
+			toast(task.abbr ? `ตั้งชื่อย่อ ${task.abbr} แล้ว` : "ลบชื่อย่อแล้ว", "success");
+		} catch (error) {
+			show_error(error);
+		}
+	}
+
 	// ยกเลิกการยืนยันแผน: ลบ Baseline ทุกชุด แล้วกลับไปแก้โครงสร้างงานได้
 	function unconfirm_plan() {
 		return call_structure("unconfirm_plan");
@@ -770,6 +787,7 @@ export function create_planner({ readonly = false, loader = null } = {}) {
 		undo,
 		redo,
 		update_task,
+		set_abbr,
 		update_links,
 		update_distribution,
 		add_resource,

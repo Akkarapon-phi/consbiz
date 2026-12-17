@@ -321,7 +321,7 @@ onMounted(() => load());
 .ect-head h2 { margin: 0; font-size: var(--ss-fs-xl); font-weight: 650; }
 .ect-actions { display: flex; gap: 6px; }
 .ect-note { margin: 0; font-size: var(--ss-fs-sm); }
-.ect-layout { border: 1px solid var(--ss-border); border-radius: 12px; padding: 8px 12px 12px; }
+.ect-layout { background: var(--ss-surface-2); border-radius: 12px; padding: 8px 12px 12px; }
 .ect-layout summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .ect-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; align-items: end; margin-top: 8px; }
 .ect-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }

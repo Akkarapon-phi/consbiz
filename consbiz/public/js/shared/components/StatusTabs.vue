@@ -65,7 +65,7 @@ const shown = computed(() => {
 	if (fit.value >= props.options.length) return props.options;
 	const out = props.options.slice(0, fit.value);
 	const active = props.options.find((o) => o.value === props.modelValue);
-	if (active && !out.includes(active)) out.splice(Math.max(fit.value - 1, 0), 1, active);
+	if (out.length && active && !out.includes(active)) out.splice(out.length - 1, 1, active);
 	return out;
 });
 const hidden = computed(() => props.options.filter((o) => !shown.value.includes(o)));
@@ -102,7 +102,7 @@ function relayout() {
 	};
 	let n = 0;
 	while (n < widths.length && width_of(n + 1) <= room) n++;
-	fit.value = Math.max(n, 1);
+	fit.value = n;
 }
 
 let observer;

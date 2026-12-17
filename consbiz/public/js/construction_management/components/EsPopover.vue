@@ -52,5 +52,8 @@ defineExpose({ close: () => popover?.close("owner") });
 .es-popover.cs-es-popover {
 	width: auto;
 	padding: 0;
+	border: 0;
+	background: var(--consbiz-overlay-surface);
+	box-shadow: var(--consbiz-shadow-lg);
 }
 </style>

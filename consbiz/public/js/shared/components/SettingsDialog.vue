@@ -1,5 +1,5 @@
-<!-- หน้าต่างตั้งค่า ใช้ 2 ที่ (ตกลง 2026-11-18, หัวข้ออยู่ shared/settings_pages.js):
-     ตั้งค่าส่วนตัว (เมนู avatar: personal_pages) / ตั้งค่าของหมวด (เมนู ⋯ ในหัวรายการ: module_pages) initial = หัวข้อที่เปิดก่อน
+<!-- หน้าต่างตั้งค่า ใช้ 2 ที่ (หัวข้ออยู่ shared/settings_pages.js):
+     บัญชีของฉัน (เมนู avatar: personal_pages) / ตั้งค่าระบบของหมวด (เมนู ⋯ ในหัวรายการ: module_topics) initial = หัวข้อที่เปิดก่อน
      ซ้าย = เมนูแบ่งตามหัวข้อหลัก (group) ขวา = การตั้งค่า หัวข้อเดียว = ไม่มีเมนูซ้าย -->
 <template>
 	<Sheet :open="open && !!page" :title="title" wide @close="emit('close')">
@@ -41,6 +41,8 @@ const props = defineProps({
 const emit = defineEmits(["close"]);
 // หัวข้อที่พาไปหน้าอื่นในแอป ปิดหน้าต่างก่อน (HrSettings ลิงก์ในแอป)
 provide("close_settings", () => emit("close"));
+// หัวรายการในหน้าต่างนี้ (สิทธิ์การใช้งาน) ไม่มีเมนูตั้งค่าซ้อน
+provide("module_settings", null);
 
 const groups = computed(() =>
 	props.pages.reduce((out, p) => {

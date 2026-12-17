@@ -5,6 +5,7 @@ import { boot, go, state } from "../api.js";
 export const DOC_KINDS = {
 	mr: {
 		doctype: "Material Request",
+		sheet_view: true,
 		section: "buy",
 		label: "ใบขอซื้อ",
 		// แท็บรายการของขั้นอนุมัติ/ลงนาม (consbiz/doc_approval.py)
@@ -20,6 +21,7 @@ export const DOC_KINDS = {
 	},
 	po: {
 		doctype: "Purchase Order",
+		sheet_view: true,
 		section: "buy",
 		label: "ใบสั่งซื้อ",
 		// แท็บรายการของขั้นอนุมัติ/ลงนาม (consbiz/doc_approval.py)
@@ -37,6 +39,7 @@ export const DOC_KINDS = {
 	},
 	pi: {
 		doctype: "Purchase Invoice",
+		sheet_view: true,
 		section: "buy",
 		label: "ใบแจ้งหนี้ซื้อ",
 		// แท็บรายการของขั้นอนุมัติ/ลงนาม (consbiz/doc_approval.py)

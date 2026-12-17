@@ -1,15 +1,23 @@
 <!-- S-Curve: % แผนสะสม (เส้นประ) เทียบ % จริงสะสม (เส้นทึบสีหมวด) จุด = วันเริ่ม/สิ้นเดือน/วันนี้/วันจบ
      ข้อมูลจาก dashboard.progress_curve ชุดเดียวกับ Tab ภาพรวมของ CM แตะ/ชี้ดูค่าแต่ละจุด -->
 <template>
-	<div class="ss-curve" :class="{ 'is-fill': fill }">
+	<div class="ss-curve" :class="{ 'is-fill': fill, 'ss-pmh-curve-body': overview }">
 		<div class="ss-curve-head">
-			<div class="ss-curve-legend">
-				<span class="is-actual"><i></i>จริง</span>
-				<span class="is-plan"
-					><i></i>{{ basis === "Baseline" ? "แผนสัญญา" : "แผน" }}</span
-				>
+			<div v-if="overview" class="ss-pmh-curve-title">
+				<h2>S-Curve</h2>
+				<p>ความคืบหน้าสะสม (%)</p>
 			</div>
-			<button type="button" class="ss-link" @click="table = !table">
+			<div class="ss-curve-legend">
+				<span class="is-actual"><i></i>{{ overview ? "ผลงานจริง" : "จริง" }}</span>
+				<span class="is-plan"
+					><i></i
+					>{{
+						basis === "Baseline" ? "แผนสัญญา" : overview ? "แผนปัจจุบัน" : "แผน"
+					}}</span
+				>
+				<span v-if="overview" class="is-today"><i></i>วันสรุปข้อมูล</span>
+			</div>
+			<button type="button" class="ss-link" :aria-pressed="table" @click="table = !table">
 				{{ table ? "ดูกราฟ" : "ดูตาราง" }}
 			</button>
 		</div>
@@ -125,6 +133,7 @@ const props = defineProps({
 	points: { type: Array, default: () => [] }, // [{date, plan, actual|null}]
 	basis: String,
 	fill: Boolean, // สูงเต็มพื้นที่ของการ์ด (อย่างน้อย MIN_HEIGHT) เมื่อการ์ดถูกยืดด้วยกริด
+	overview: Boolean,
 });
 
 const MIN_HEIGHT = 210;

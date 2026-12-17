@@ -52,10 +52,11 @@ const percent = (value) =>
 	gap: 12px;
 	height: 30px;
 	padding: 0 4px 0 10px;
-	border: 1px solid var(--border-color);
 	border-radius: var(--radius);
 	font-size: var(--text-sm);
 	white-space: nowrap;
+	background: var(--consbiz-surface);
+	box-shadow: var(--consbiz-shadow-sm);
 }
 .cs-readout-item {
 	display: inline-flex;

@@ -1,5 +1,5 @@
 // เอกสารโครงการที่สร้าง/แก้/ดูในแอป (API consbiz/project_docs.py, ช่องตรงกับ KINDS ของไฟล์นั้น)
-// ขอตรวจงาน/Punch List อยู่หมวดควบคุมงาน (คนหน้างานบางคนไม่มีสิทธิ์เข้าหมวดแผนงาน) งานลด-เพิ่ม/EOT อยู่หมวดแผนงาน
+// ขอตรวจงาน/Punch List อยู่หมวดควบคุมงาน (คนหน้างานบางคนไม่มีสิทธิ์เข้าหมวดโครงการ) งานลด-เพิ่ม/EOT อยู่หมวดโครงการ
 const PM = { view: "pm-doc", form: "pm-doc-form", list: "pm-docs" };
 const WORK = { view: "site-doc", form: "site-form", list: "inspections" };
 

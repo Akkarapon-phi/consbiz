@@ -53,6 +53,19 @@
 				<div v-else-if="!shown.length && !allow_text" class="ss-options-note">
 					{{ empty_text || "ไม่พบรายการ" }}
 				</div>
+				<button
+					v-if="create_label && !loading && !exact"
+					type="button"
+					class="ss-option ss-option--create"
+					@click="create"
+				>
+					<Icon name="plus" :size="18" />
+					<span class="ss-option-main">
+						<span class="ss-option-label">
+							สร้าง{{ create_label }}{{ txt.trim() ? ` “${txt.trim()}”` : "ใหม่" }}
+						</span>
+					</span>
+				</button>
 			</div>
 			<template v-if="modelValue && clearable" #footer>
 				<button
@@ -88,8 +101,10 @@ const props = defineProps({
 	allow_text: Boolean,
 	// ข้อความเมื่อไม่มีรายการ (ค่าเริ่มต้น "ไม่พบรายการ")
 	empty_text: String,
+	// มีค่า = แสดงแถว "สร้าง<create_label>" ท้ายรายการ กดแล้ว emit("create", ข้อความที่พิมพ์) ให้หน้าเปิดฟอร์มสร้างเอง
+	create_label: String,
 });
-const emit = defineEmits(["update:modelValue", "select"]);
+const emit = defineEmits(["update:modelValue", "select", "create"]);
 
 const open = ref(false);
 const txt = ref("");
@@ -109,6 +124,11 @@ const shown = computed(() => {
 		  )
 		: props.options;
 	return list.slice(0, 200);
+});
+// พิมพ์ตรงกับรายการที่มีอยู่แล้ว = ไม่เสนอสร้างซ้ำ
+const exact = computed(() => {
+	const q = txt.value.trim().toLowerCase();
+	return !!q && shown.value.some((o) => (o.label || "").trim().toLowerCase() === q);
 });
 const display = computed(() => {
 	if (!props.modelValue) return "";
@@ -141,6 +161,11 @@ watch(open, async (value) => {
 	// มือถือ: โฟกัสหลัง sheet เลื่อนขึ้นเสร็จ ไม่งั้นคีย์บอร์ดดันหน้ากระตุก
 	setTimeout(() => input.value?.focus(), 320);
 });
+
+function create() {
+	emit("create", txt.value.trim());
+	open.value = false;
+}
 
 function choose(option) {
 	chosen.value = option;

@@ -1,4 +1,4 @@
-<!-- ตั้งค่าส่วนตัว > การแสดงผล (avatar > ตั้งค่า, ตกลง 2026-11-18): โหมดสี ตามเครื่อง / สว่าง / มืด (shared/theme.js จำในเครื่องนี้) -->
+<!-- บัญชีของฉัน > การแสดงผล (avatar > บัญชีของฉัน, ตกลง 2026-11-18): โหมดสี ตามเครื่อง / สว่าง / มืด (shared/theme.js จำในเครื่องนี้) -->
 <template>
 	<div class="ss-settings-form">
 		<div class="ss-settings-form-inner">
@@ -67,18 +67,18 @@ function pick(value) {
 	align-items: center;
 	gap: 6px;
 	padding: 6px;
-	border: 1.5px solid var(--ss-border);
+	background: var(--ss-field);
 	border-radius: 14px;
-	background: transparent;
+
 	color: var(--ss-text-2);
 	font-size: var(--ss-fs-sm);
 	cursor: pointer;
 }
-.as-theme.is-active { border-color: var(--ss-brand); color: var(--ss-text); font-weight: 600; }
-.as-swatch { display: block; width: 72px; height: 44px; border-radius: 9px; border: 1px solid var(--ss-border); }
-.as-swatch--light { background: linear-gradient(#17233f 0 30%, #f2f4f8 30%); }
-.as-swatch--dark { background: linear-gradient(#17233f 0 30%, #0b1020 30%); }
-.as-swatch--auto { background: linear-gradient(90deg, transparent 50%, #0b1020 50%), linear-gradient(#17233f 0 30%, #f2f4f8 30%); }
+.as-theme.is-active { background: var(--ss-brand-soft); color: var(--ss-text); font-weight: 600; }
+.as-swatch { display: block; width: 72px; height: 44px; border-radius: 9px; box-shadow: var(--ss-shadow-sm); }
+.as-swatch--light { background: linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-light) 30%); }
+.as-swatch--dark { background: linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-dark) 30%); }
+.as-swatch--auto { background: linear-gradient(90deg, transparent 50%, var(--ss-preview-dark) 50%), linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-light) 30%); }
 @media (max-width: 767px) {
 	.as-row { flex-direction: column; align-items: stretch; }
 	.as-themes { justify-content: space-between; }

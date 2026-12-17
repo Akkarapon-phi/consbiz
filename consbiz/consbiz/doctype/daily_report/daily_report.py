@@ -10,7 +10,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, flt, getdate
+from frappe.utils import cint, flt, get_time, getdate
 
 from consbiz.consbiz.doctype.construction_management.construction_management import (
 	PROGRESS_ENTRY,
@@ -20,6 +20,7 @@ from consbiz.consbiz.doctype.construction_management.construction_management imp
 	update_actual_progress,
 	validate_task_progress,
 )
+from consbiz.consbiz.doctype.daily_work_detail.daily_work_detail import wbs_with_details
 
 # รายการตั้งต้นของตาราง Manpower / Equipment ในเอกสารใหม่ (แถวที่ไม่กรอกจำนวนถูกลบตอนบันทึก)
 DEFAULT_LABOUR = ("วิศวกร", "โฟร์แมน", "หัวหน้าคนงาน", "คนงาน")
@@ -34,12 +35,17 @@ DEFAULT_EQUIPMENT = (
 )
 
 
+# สภาพอากาศที่ต้องระบุช่วงเวลา (ตรงกับ ReportForm.vue RAINY_WEATHER)
+RAINY_WEATHER = ("ฝนตก", "ฝนตกหนัก", "พายุ")
+
+
 class DailyReport(Document):
 	def validate(self):
 		self.validate_daily_request()
 		remove_empty_resources(self)
 		tasks = get_leaf_tasks(self.construction_management)
 		previous = get_task_totals(self.construction_management, exclude_report=self.name)
+		self.flags.wbs_with_details = wbs_with_details(self)
 		seen = set()
 		for row in self.items:
 			task = tasks.get((row.wbs or "").strip())
@@ -55,7 +61,41 @@ class DailyReport(Document):
 			seen.add(task.name)
 			self.set_row(row, task, previous.get(task.name, (0, 0)), tasks)
 		self.total_amount = sum(flt(row.amount) for row in self.items)
+		self.validate_photos()
+		self.validate_weather_periods()
 		self.set_progress()
+
+	def validate_weather_periods(self):
+		"""สภาพอากาศ: เลือกฝนตก/ฝนตกหนัก/พายุ = ระบุช่วงเวลาที่ตก (หลายช่วงได้) อย่างอื่น = ไม่มีช่วงเวลา
+		ผลกระทบ: ติ๊กว่ามีผลกระทบต่องาน = ต้องระบุชั่วโมงที่หยุดงานทั้งวัน (ใช้ประกอบขอขยายระยะเวลา) ไม่ติ๊ก = ล้างค่า"""
+		rows = []
+		if self.weather in RAINY_WEATHER:
+			rows = [row for row in self.weather_periods if row.start_time or row.end_time]
+		for idx, row in enumerate(rows, 1):
+			row.idx = idx
+			row.condition = self.weather
+			if row.start_time and row.end_time and get_time(row.end_time) <= get_time(row.start_time):
+				frappe.throw(_("ช่วงฝนตกที่ {0}: เวลาจบต้องหลังเวลาเริ่ม").format(idx))
+		self.weather_periods = rows
+		if cint(self.has_weather_impact):
+			hours = flt(self.weather_lost_hours)
+			if hours <= 0 or hours > 24:
+				frappe.throw(_("มีผลกระทบจากสภาพอากาศ: ระบุชั่วโมงที่หยุดงาน (มากกว่า 0 ไม่เกิน 24 ชั่วโมง)"))
+		else:
+			self.weather_lost_hours = 0  # weather_impact (ข้อความเดิม) คงไว้ ไม่ล้าง
+
+	def validate_photos(self):
+		"""รูปถ่าย: wbs ว่าง = รูปรวมของวัน ไม่ว่างต้องเป็นงานที่อยู่ในรายงานนี้ และตรวจงานย่อย (details)"""
+		from consbiz.consbiz.doctype.daily_work_detail.daily_work_detail import validate_details
+
+		wbs_of_items = {(row.wbs or "").strip() for row in self.items}
+		self.photos = [row for row in self.photos if row.image]
+		for idx, row in enumerate(self.photos, 1):
+			row.idx = idx
+			row.wbs = (row.wbs or "").strip() or None
+			if row.wbs and row.wbs not in wbs_of_items:
+				frappe.throw(_("รูปที่ {0}: งาน WBS {1} ไม่อยู่ในรายงานนี้").format(idx, row.wbs))
+		validate_details(self)
 
 	def before_insert(self):
 		# Amend: daily_request เป็น no_copy (Duplicate ไม่ติดไป) แต่ฉบับแก้ไขต้องอ้างคำขอเดิม
@@ -126,7 +166,10 @@ class DailyReport(Document):
 		row.rate = flt(task.rate)
 		row.amount = flt(task.amount) * flt(row.percent) / 100
 
-		if flt(row.percent) <= 0:
+		# 0 ได้เฉพาะงานที่มีงานย่อย: Submit แล้วยังสร้าง Progress Entry 0% ไว้เป็นวันเริ่มงานจริง
+		if flt(row.percent) < 0 or (
+			flt(row.percent) == 0 and row.wbs not in (self.flags.wbs_with_details or ())
+		):
 			frappe.throw(_("แถว {0} ({1}): กรอกปริมาณหรือ % ที่ทำได้").format(row.idx, row.wbs))
 		if flt(row.previous_percent) + flt(row.percent) > 100 + TOLERANCE:
 			if row.boq_qty > 0:
@@ -213,6 +256,33 @@ def remove_empty_resources(doc):
 	for table in (doc.labour, doc.equipment):
 		for idx, row in enumerate(table, 1):
 			row.idx = idx
+	ensure_resource_masters(doc)
+
+
+RESOURCE_MASTERS = (("labour", "role", "Labour Role", "role_name"), ("equipment", "equipment", "Equipment Type", "equipment_name"))
+
+
+def ensure_resource_masters(doc):
+	"""ชื่อตำแหน่ง/เครื่องจักรที่พิมพ์เพิ่มในรายงาน -> สร้างเป็นข้อมูลหลักให้อัตโนมัติ (ครั้งต่อไปเลือกจากรายการ)
+	ใช้ ignore_permissions เพราะผู้เขียนรายงานหน้างานไม่จำเป็นต้องมีสิทธิ์แก้ข้อมูลหลัก"""
+	for table, field, master, name_field in RESOURCE_MASTERS:
+		for row in doc.get(table):
+			value = (row.get(field) or "").strip()
+			row.set(field, value)
+			if value and not frappe.db.exists(master, value):
+				frappe.get_doc({"doctype": master, name_field: value}).insert(ignore_permissions=True)
+
+
+def default_resource_names(master, name_field, fallback):
+	"""รายการที่ติ๊ก "แสดงในรายงานใหม่" ตามลำดับ ถ้ายังไม่มีข้อมูลหลักเลยใช้ค่ามาตรฐานในโค้ด"""
+	if not frappe.db.count(master):
+		return list(fallback)
+	return frappe.get_all(
+		master,
+		filters={"is_default": 1, "disabled": 0},
+		order_by="sort_order asc, creation asc",
+		pluck=name_field,
+	)
 
 
 @frappe.whitelist()
@@ -235,8 +305,10 @@ def get_default_resources(doctype, construction_management=None):
 		labour = [row.role for row in last.labour]
 		equipment = [row.equipment for row in last.equipment]
 	return {
-		"labour": labour + [role for role in DEFAULT_LABOUR if role not in labour],
-		"equipment": equipment + [item for item in DEFAULT_EQUIPMENT if item not in equipment],
+		"labour": labour
+		+ [r for r in default_resource_names("Labour Role", "role_name", DEFAULT_LABOUR) if r not in labour],
+		"equipment": equipment
+		+ [e for e in default_resource_names("Equipment Type", "equipment_name", DEFAULT_EQUIPMENT) if e not in equipment],
 	}
 
 

@@ -1,0 +1,59 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-13 16:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "image",
+  "wbs",
+  "detail_key",
+  "caption"
+ ],
+ "fields": [
+  {
+   "columns": 4,
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "in_list_view": 1,
+   "label": "Photo",
+   "reqd": 1
+  },
+  {
+   "columns": 2,
+   "description": "ว่าง = รูปรวมของวัน",
+   "fieldname": "wbs",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "WBS"
+  },
+  {
+   "description": "รหัสงานย่อย (Daily Work Detail.key) ว่าง = รูปทั่วไปของงาน",
+   "fieldname": "detail_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Sub-task Key"
+  },
+  {
+   "columns": 2,
+   "fieldname": "caption",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Caption"
+  }
+ ],
+ "grid_page_length": 50,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-13 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ConsBiz",
+ "name": "Daily Report Photo",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

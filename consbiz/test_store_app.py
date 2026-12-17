@@ -165,3 +165,27 @@ class IntegrationTestStoreApp(IntegrationTestCase):
 
 	def test_issue_needs_items(self):
 		self.assertRaises(frappe.ValidationError, store_app.submit_issue, self.project, json.dumps([]))
+
+	def test_quick_create_supplier(self):
+		name = f"_Test แพลนท์ {frappe.generate_hash(length=6)}"
+		created = store_app.quick_create_supplier(self.project, f"  {name} ", tax_id="0105555000001")
+		self.assertEqual(created["label"], name)
+		self.assertFalse(created["existing"])
+		self.assertEqual(frappe.db.get_value("Supplier", created["value"], "tax_id"), "0105555000001")
+		self.assertTrue(
+			frappe.db.exists(
+				"Comment",
+				{"reference_doctype": "Supplier", "reference_name": created["value"], "comment_type": "Comment"},
+			)
+		)
+
+		# ชื่อเดิม (ช่องว่างต่างกัน) = คืนผู้ขายเดิม ไม่สร้างซ้ำ
+		again = store_app.quick_create_supplier(self.project, name.replace(" ", "  "))
+		self.assertEqual(again["value"], created["value"])
+		self.assertTrue(again["existing"])
+		self.assertEqual(frappe.db.count("Supplier", {"supplier_name": name}), 1)
+
+		self.assertRaises(frappe.ValidationError, store_app.quick_create_supplier, self.project, " ")
+		self.assertRaises(
+			frappe.ValidationError, store_app.quick_create_supplier, self.project, f"{name} 2", tax_id="123"
+		)

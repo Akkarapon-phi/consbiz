@@ -789,6 +789,55 @@ def search_concrete(project, txt=""):
 	]
 
 
+SUPPLIER_TYPES = ("Company", "Individual", "Partnership")
+
+
+@frappe.whitelist(methods=["POST"])
+def quick_create_supplier(project, supplier_name, supplier_type="Company", tax_id=None, branch_code=None):
+	"""ผู้ขาย/แพลนท์ที่ยังไม่มีในระบบ สร้างจากหน้างานได้ (ผู้บันทึกคอนกรีตไม่ต้องมีสิทธิ์ Supplier)
+
+	สร้างแค่ข้อมูลย่อ + Comment "สร้างจากหน้างาน" ให้บัญชีตรวจ/เติมที่อยู่ภายหลัง
+	ชื่อซ้ำ (ไม่สนตัวพิมพ์/ช่องว่าง) = คืนผู้ขายเดิม ไม่สร้างใหม่
+	"""
+	info = check_project(project)
+	if not frappe.has_permission("Concrete Usage", "create"):
+		frappe.throw(_("ไม่มีสิทธิ์บันทึกคอนกรีต"), frappe.PermissionError)
+	supplier_name = " ".join((supplier_name or "").split())
+	if not supplier_name:
+		frappe.throw(_("กรุณากรอกชื่อผู้ขาย"))
+	tax_id = (tax_id or "").strip() or None
+	branch_code = (branch_code or "").strip() or None
+	if tax_id and not (tax_id.isdigit() and len(tax_id) == 13):
+		frappe.throw(_("เลขประจำตัวผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก"))
+	if supplier_type not in SUPPLIER_TYPES:
+		supplier_type = "Company"
+
+	existing = frappe.get_all(
+		"Supplier",
+		filters={"supplier_name": supplier_name},
+		fields=["name", "supplier_name"],
+		limit=1,
+	)
+	if existing:
+		return {"value": existing[0].name, "label": existing[0].supplier_name, "existing": 1}
+
+	doc = frappe.new_doc("Supplier")
+	doc.supplier_name = supplier_name
+	doc.supplier_type = supplier_type
+	doc.supplier_group = doc.supplier_group or frappe.db.get_single_value("Buying Settings", "supplier_group")
+	doc.tax_id = tax_id
+	if branch_code and doc.meta.has_field("branch_code"):
+		doc.branch_code = branch_code
+	doc.insert(ignore_permissions=True)
+	doc.add_comment(
+		"Comment",
+		_("สร้างจากหน้างาน (บันทึกคอนกรีต โครงการ {0}) กรุณาตรวจข้อมูลและเติมที่อยู่").format(
+			info.project_name or info.name
+		),
+	)
+	return {"value": doc.name, "label": doc.supplier_name, "existing": 0}
+
+
 @frappe.whitelist()
 def get_concrete_doc(name):
 	doc = frappe.get_doc("Concrete Usage", name)

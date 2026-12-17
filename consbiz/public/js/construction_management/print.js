@@ -23,6 +23,7 @@ import {
 	parse_distribution,
 	period_shares,
 	segments,
+	split_dividers,
 	periods,
 	sample_curve,
 	smooth_path,
@@ -113,6 +114,8 @@ const STATUS_PILL = {
 	rose: ["#fde8ec", "#be123c"],
 	gray: ["#f0f0f0", "#6b6b6b"],
 };
+// กรอบสีของแบบที่กำลังสร้าง (แบบตามหน้าจอใช้ palette.pills ของแอปทับ) ตั้งที่ต้น build_print
+let pill_of = { ...STATUS_PILL };
 // สีแถบตามสถานะ = --green-500 / --orange-500 / --red-500 ของ Frappe
 const STATUS_COLOR = { green: "#43ac79", orange: "#e86c13", red: "#e03434" };
 // ฟอนต์ของงานพิมพ์ = Noto Sans Thai ทั้งตัวไทยและตัวเลข/อังกฤษ (ตกลง 2026-11-18)
@@ -150,10 +153,9 @@ export function print_font_ready() {
 // แบบเอกสาร (options.template) ไม่ระบุ = แบบเดิมของ desk
 // color = สีของแบบ, bar = ทรงแถบงาน (ไม่มี = แบบเดิม), head = ส่วนหัวกระดาษ (page_head), foot_mm = ช่องลงนามท้ายหน้า
 // curve_panel = แยก S-Curve เป็นแถบล่าง สูง (px), summary = app แถวสะสมพื้นทึบตามหน้าจอแผนงาน
-const NAVY = "#1e3a8a";
-const GREEN = "#12a150";
-const RED = "#e5484d";
-const STATUS_BY_TONE = { green: GREEN, blue: "#1f6feb", teal: "#0d9488", amber: "#f59e0b", rose: RED };
+// สีของแบบ "ตามหน้าจอ" / "แถบข้าง" = สีกลางของแอป (options.palette จาก PlanPrint: --ss-brand/success/danger/warning
+// ของธีมสว่าง ตกลง 2026-11-23 ให้งานพิมพ์เปลี่ยนตามหน้าจอเอง) ไม่ส่ง (หน้า Gantt ของ desk) = ค่าด้านล่าง
+const DEFAULT_PALETTE = { brand: "#1e3a8a", brand2: "#0369a1", success: "#12a150", danger: "#e5484d", warning: "#f59e0b", today: "#1f6feb" };
 const CLASSIC = { color: COLOR, head: "classic", head_mm: HEAD_MM, foot_mm: 0 };
 const LIGHT = {
 	...COLOR,
@@ -167,10 +169,17 @@ const LIGHT = {
 	frame: "#cbd5e1",
 };
 // Baseline = แผนตามสัญญา (เส้นหลัก) แผนปัจจุบันเป็นเส้นรอง
-const APP_CURVES = { baseline: NAVY, actual: GREEN, plan: "#94a3b8" };
+// ช่องสีของแบบที่ตามหน้าจอ (screen: true) สร้างจาก palette ทุกครั้งที่ build_print
+const screen_colors = (p) => ({
+	color: { ...LIGHT, today: p.today || p.brand, status: p.warning, group: p.brand },
+	bar_color: (task, metric, m) =>
+		(metric.actual_pct || 0) >= 99.995 ? p.success : m.show_critical && metric.critical ? p.danger : p.brand,
+	curve_colors: { baseline: p.brand, actual: p.success, plan: "#94a3b8" },
+	band: `${p.brand}, ${p.brand2}`,
+});
 const THEMES = {
 	app: {
-		color: { ...LIGHT, today: "#1f6feb", status: "#f59e0b", group: NAVY },
+		screen: true,
 		head: "app",
 		head_mm: 25,
 		foot_mm: 0,
@@ -181,12 +190,9 @@ const THEMES = {
 			bg: 0.34,
 			stroke: 0.55,
 			group: "slim",
-			color: (task, metric, m) =>
-				(metric.actual_pct || 0) >= 99.995 ? GREEN : m.show_critical && metric.critical ? RED : NAVY,
 		},
 		pill_rx: 2,
 		cutoff_flag: true,
-		curve_colors: APP_CURVES,
 		curve_dash: { plan: "4 3" },
 		curve_width: 1.3,
 		summary: "app",
@@ -221,7 +227,7 @@ const THEMES = {
 	},
 	// แนวเดียวกับหน้าจอ แต่ข้อมูลโครงการอยู่แถบซ้ายของกระดาษ และแยก S-Curve ไว้ใต้แถบงาน
 	sidebar: {
-		color: { ...LIGHT, today: "#1f6feb", status: "#f59e0b", group: NAVY },
+		screen: true,
 		head: "sidebar",
 		head_mm: 0,
 		side_mm: 46,
@@ -233,13 +239,10 @@ const THEMES = {
 			bg: 0.3,
 			stroke: 0.5,
 			group: "slim",
-			color: (task, metric, m) =>
-				(metric.actual_pct || 0) >= 99.995 ? GREEN : m.show_critical && metric.critical ? RED : NAVY,
 		},
 		pill_rx: 6,
 		cutoff_flag: true,
 		curve_panel: 130,
-		curve_colors: APP_CURVES,
 		curve_dash: { plan: "4 3" },
 		curve_width: 1.6,
 		curve_area: 0.08,
@@ -332,6 +335,11 @@ export function print_gantt(model, options) {
 // curve_scale (%) = ขนาดเส้น S-Curve
 export function build_print(model, options) {
 	T = THEMES[options.template] || CLASSIC;
+	if (T.screen) {
+		const { color, bar_color, curve_colors, band } = screen_colors({ ...DEFAULT_PALETTE, ...options.palette });
+		T = { ...T, color, curve_colors, band, bar: { ...T.bar, color: bar_color } };
+	}
+	pill_of = { ...STATUS_PILL, ...(T.screen && options.palette?.pills) };
 	clip_seq = 0;
 	curve_k = (options.curve_scale || 100) / 100;
 	C = T.color;
@@ -861,9 +869,7 @@ function bar_shares(task, start, end, x, m) {
 	if (!distribution || !distribution_fits(start, end, distribution)) return none;
 	const font = `600 ${SHARE_FONT}px ${PRINT_FONT}`;
 	return {
-		dividers: segments(start, end, distribution.unit)
-			.slice(1)
-			.map((part) => x(part.start)),
+		dividers: split_dividers(start, end, distribution, m.units.bottom).map((day) => x(day)),
 		labels: m.show_split
 			? period_shares(start, end, distribution, m.counting_holidays, m.units.bottom)
 					.map((part) => ({
@@ -916,13 +922,15 @@ function end_items(task, m) {
 	if (metrics) {
 		// show_plan / show_actual / show_status_text: แอปเปิด-ปิดแยกได้ desk ใช้ show_progress
 		if (m.show_status_text && metrics.status) {
-			pills.push(["status", metrics.status.label, STATUS_PILL[metrics.status.tone] || STATUS_PILL.gray]);
+			pills.push(["status", metrics.status.label, pill_of[metrics.status.tone] || pill_of.gray]);
 		}
 		if (m.show_plan ?? m.show_progress) {
-			pills.push(["plan", `${__("แผน")} ${format_number(metrics.plan_pct, null, 1)}%`, PILL.blue]);
+			pills.push(["plan", `${__("แผน")} ${format_number(metrics.plan_pct, null, 1)}%`, pill_of.plan || pill_of.blue]);
 		}
 		if (m.show_actual ?? m.show_progress) {
-			pills.push(["actual", `${__("จริง")} ${format_number(metrics.actual_pct, null, 1)}%`, PILL.green]);
+			// แบบตามหน้าจอ: ช่องจริงสีตามสถานะ (.pl-pill .is-actual) แบบอื่นเขียวเสมอ
+			const tone = T.screen && metrics.status ? pill_of[metrics.status.tone] : null;
+			pills.push(["actual", `${__("จริง")} ${format_number(metrics.actual_pct, null, 1)}%`, tone || pill_of.green]);
 		}
 	}
 	return {
@@ -932,7 +940,7 @@ function end_items(task, m) {
 	};
 }
 
-const pill_width = (value) => text_width(value, `600 7px ${PRINT_FONT}`) + 10;
+const pill_width = (value) => text_width(value, `600 ${T.screen ? 6.5 : 7}px ${PRINT_FONT}`) + (T.screen ? 8 : 10);
 const name_font = (weight) => `${weight} 8px ${PRINT_FONT}`;
 const total_width = (pills) => pills.reduce((sum, pill) => sum + pill.width, 0);
 
@@ -943,21 +951,37 @@ function draw_end(x0, y, name, weight, pills) {
 		out.push(text(x0, y + ROW / 2 + 3, name, { size: 8, weight }));
 		pill_x += text_width(name, name_font(weight)) + NAME_GAP;
 	}
+	// แบบตามหน้าจอ: กล่องเดียวแบ่งช่อง สูงเท่าแถบงาน (.pl-pill) แบบอื่น = กรอบละช่องแบบเดิม
+	const joined = T.screen && pills.length > 1;
+	const pill_h = T.screen ? T.bar.h + 1 : 12;
+	const pill_y = y + ROW / 2 - pill_h / 2;
+	const pill_font = T.screen ? 6.5 : 7;
+	const start_x = pill_x;
+	const boxes = [];
+	const labels = [];
 	for (const { value, fill, ink, width } of pills) {
-		out.push(
-			T.pill_plain
-				? ""
-				: `<rect x="${pill_x}" y="${y + ROW / 2 - 6}" width="${width}" height="12" rx="${
-						T.pill_rx || 0
-				  }" fill="${fill}"/>`,
-			`<text x="${pill_x + width / 2}" y="${
-				y + ROW / 2 + 2.5
-			}" font-size="7" font-weight="600" text-anchor="middle" fill="${
+		if (!T.pill_plain) {
+			boxes.push(
+				`<rect x="${pill_x}" y="${pill_y}" width="${width}" height="${pill_h}" rx="${joined ? 0 : T.pill_rx || 0}" fill="${fill}"/>`
+			);
+		}
+		labels.push(
+			`<text x="${pill_x + width / 2}" y="${y + ROW / 2 + pill_font * 0.36}" font-size="${pill_font}" font-weight="600" text-anchor="middle" fill="${
 				T.pill_plain ? C.text : ink
 			}">${escape(value)}</text>`
 		);
 		pill_x += width;
 	}
+	if (joined && boxes.length) {
+		const id = `p${++clip_seq}`;
+		out.push(
+			`<clipPath id="${id}"><rect x="${start_x}" y="${pill_y}" width="${pill_x - start_x}" height="${pill_h}" rx="${T.pill_rx || 0}"/></clipPath>`,
+			`<g clip-path="url(#${id})">${boxes.join("")}</g>`
+		);
+	} else {
+		out.push(...boxes);
+	}
+	out.push(...labels);
 	return out;
 }
 
@@ -1229,7 +1253,7 @@ svg text { font-family: ${PRINT_FONT}; }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 .page > svg { flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; }
 .head-app, .head-exec { display: block; padding: 0 0 1.5mm; }
-.head-app .band { display: flex; justify-content: space-between; align-items: center; padding: 2mm 4mm; border-radius: 2mm; background: linear-gradient(90deg, #1e3a8a, #0369a1); color: #fff; }
+.head-app .band { display: flex; justify-content: space-between; align-items: center; padding: 2mm 4mm; border-radius: 2mm; background: linear-gradient(90deg, ${T.band || "#1e3a8a, #0369a1"}); color: #fff; }
 .head-app h1 { font-size: 16px; }
 .head-app .project { font-size: 10px; font-weight: 500; opacity: 0.9; }
 .head-app .chips { display: flex; gap: 7mm; }
@@ -1248,7 +1272,7 @@ svg text { font-family: ${PRINT_FONT}; }
 .head-formal h1 { font-size: 16px; margin: 0; }
 .page-side { flex-direction: row; }
 .page-side > svg { flex: 1 1 0; min-width: 0; width: auto; }
-.head-side { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; margin-right: ${SIDE_GAP_MM}mm; padding: 5mm 4mm; border-radius: 3mm; background: linear-gradient(180deg, #1e3a8a, #0369a1); color: #fff; font-size: 8.5px; }
+.head-side { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; margin-right: ${SIDE_GAP_MM}mm; padding: 5mm 4mm; border-radius: 3mm; background: linear-gradient(180deg, ${T.band || "#1e3a8a, #0369a1"}); color: #fff; font-size: 8.5px; }
 .head-side h1 { font-size: 15px; }
 .head-side .project { margin-top: 1mm; font-size: 9.5px; line-height: 1.35; opacity: 0.92; }
 .head-side .big { margin: 5mm 0 3mm; }

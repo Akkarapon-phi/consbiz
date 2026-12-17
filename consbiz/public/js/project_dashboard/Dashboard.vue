@@ -86,16 +86,15 @@ const timeline = computed(() => {
 			value: finish,
 		},
 	].filter(Boolean);
-	const remaining = Math.round((day(s.contract_finish) - day(data.value.date)) / 86400000);
-	const total = Math.round((day(s.contract_finish) - start) / 86400000) + 1;
 	return {
 		// เวลาที่ใช้ไปเทียบระยะสัญญา (ปรับปรุง) ใช้ในกล่องความคืบหน้า
-		time_pct: Math.min(Math.max(((day(data.value.date) - start) / 86400000 + 1) / (total || 1), 0), 1) * 100,
-		total,
+		time_pct: s.elapsed_percent,
+		total: s.duration_days,
 		elapsed: Math.min(Math.max(pos(data.value.date), 0), 100),
 		contract: pos(s.contract_finish),
 		markers,
-		remaining,
+		remaining: s.remaining_days,
+		days_past_finish: s.days_past_finish,
 	};
 });
 
@@ -314,11 +313,11 @@ const index_color = (value) =>
 							<div class="pd-meter-track">
 								<div class="pd-meter-fill pd-fill-time" :style="{ width: timeline.time_pct + '%' }" />
 							</div>
-							<div class="pd-meter-note" :class="{ 'pd-text-red': timeline.remaining < 0 }">
+							<div class="pd-meter-note" :class="{ 'pd-text-red': timeline.days_past_finish }">
 								{{
-									timeline.remaining >= 0
-										? __("เหลืออีก {0} วันถึงวันสิ้นสุดสัญญา (จาก {1} วัน)", [timeline.remaining, timeline.total])
-										: __("เลยวันสิ้นสุดสัญญามา {0} วัน", [-timeline.remaining])
+									timeline.days_past_finish
+										? __("เลยวันสิ้นสุดสัญญามา {0} วัน", [timeline.days_past_finish])
+										: __("เหลืออีก {0} วันถึงวันสิ้นสุดสัญญา (จาก {1} วัน)", [timeline.remaining, timeline.total])
 								}}
 							</div>
 						</div>
@@ -451,29 +450,29 @@ const index_color = (value) =>
 .pdoc {
 	--pd-radius: 16px;
 	--pd-radius-sm: 10px;
-	--pd-border: color-mix(in srgb, var(--border-color) 70%, transparent);
-	--pd-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
-	--pd-shadow-hover: 0 2px 4px rgb(0 0 0 / 0.06), 0 10px 28px rgb(0 0 0 / 0.08);
+	--pd-border: var(--consbiz-divider);
+	--pd-shadow: var(--consbiz-shadow-md);
+	--pd-shadow-hover: var(--consbiz-shadow-lg);
 }
 .pd-tone-green {
-	--pd-tone-bg: color-mix(in srgb, var(--green-500) 14%, transparent);
-	--pd-tone-fg: var(--green-600);
+	--pd-tone-bg: var(--consbiz-success-soft);
+	--pd-tone-fg: var(--consbiz-success);
 }
 .pd-tone-orange {
-	--pd-tone-bg: color-mix(in srgb, var(--orange-500) 14%, transparent);
-	--pd-tone-fg: var(--orange-600);
+	--pd-tone-bg: var(--consbiz-warning-soft);
+	--pd-tone-fg: var(--consbiz-warning);
 }
 .pd-tone-red {
-	--pd-tone-bg: color-mix(in srgb, var(--red-500) 14%, transparent);
-	--pd-tone-fg: var(--red-600);
+	--pd-tone-bg: var(--consbiz-danger-soft);
+	--pd-tone-fg: var(--consbiz-danger);
 }
 .pd-tone-blue {
-	--pd-tone-bg: color-mix(in srgb, var(--blue-500) 14%, transparent);
-	--pd-tone-fg: var(--blue-600);
+	--pd-tone-bg: var(--consbiz-info-soft);
+	--pd-tone-fg: var(--consbiz-info);
 }
 .pd-tone-gray {
-	--pd-tone-bg: color-mix(in srgb, var(--gray-500) 12%, transparent);
-	--pd-tone-fg: var(--gray-600);
+	--pd-tone-bg: var(--consbiz-neutral-soft);
+	--pd-tone-fg: var(--consbiz-neutral);
 }
 .pd-pill {
 	display: inline-flex;
@@ -501,9 +500,8 @@ const index_color = (value) =>
 	gap: 16px;
 	min-width: 0;
 	padding: 20px 24px;
-	border: 1px solid var(--pd-border);
 	border-radius: var(--pd-radius);
-	background: var(--card-bg);
+	background: var(--consbiz-surface);
 	box-shadow: var(--pd-shadow);
 }
 .pd-card-head {
@@ -551,10 +549,9 @@ const index_color = (value) =>
 	align-items: center;
 	gap: 8px;
 	padding: 4px 4px 4px 14px;
-	border: 1px solid var(--pd-border);
 	border-radius: var(--radius);
-	background: var(--card-bg);
-	box-shadow: var(--pd-shadow);
+	background: var(--consbiz-surface);
+	box-shadow: var(--consbiz-shadow-md);
 }
 .pd-toolbar-icon {
 	display: flex;
@@ -569,6 +566,8 @@ const index_color = (value) =>
 	width: 120px;
 	height: 30px;
 	border-radius: var(--radius);
+	border: 0;
+	background: var(--consbiz-field);
 }
 .pd-chip-btn,
 .pd-icon-btn {

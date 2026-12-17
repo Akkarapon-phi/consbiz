@@ -123,6 +123,7 @@
 						<input
 							v-if="row.item_code"
 							v-model.number="row.qty"
+							:aria-invalid="show_errors && !!error(row)"
 							class="ss-cell ss-cell--num"
 							type="number"
 							inputmode="decimal"
@@ -254,6 +255,7 @@
 						<span class="ss-field-label">จำนวน</span>
 						<input
 							v-model.number="row.qty"
+							:aria-invalid="show_errors && !!error(row)"
 							class="ss-input ss-input--num"
 							type="number"
 							inputmode="decimal"

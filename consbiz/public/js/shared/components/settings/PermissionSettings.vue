@@ -1,39 +1,36 @@
-<!-- ตั้งค่าสิทธิ์ต่อหมวดในแอป (API consbiz/app_settings.py): เลือกหมวด แล้วเพิ่ม Role และกำหนดว่าแต่ละ Role ทำอะไรได้
+<!-- ตั้งค่าสิทธิ์ต่อหมวดในแอป (API consbiz/app_settings.py): ของหมวดเดียว (module = "แอป:หมวด") เพิ่ม Role และกำหนดว่าแต่ละ Role ทำอะไรได้
      ค่าเดียวกับ Role Permission Manager ของระบบเต็ม สวิตช์มีผลทันที และ server เปิด/ปิดสิทธิ์ที่ต้องไปด้วยกันให้
      Role ที่เพิ่มใหม่ยังไม่บันทึกอะไรจนกว่าจะเปิดสวิตช์ -->
 <template>
 	<div class="ss-perm">
 		<Skeleton v-if="!setup || !rules" :rows="6" />
 		<template v-else>
-			<ListHead
-				many
-				v-model="active"
-				:tabs="tabs"
-				create="เพิ่ม Role"
-				@create="open_picker"
-			>
-				<template #tools>
-					<div ref="adder" class="ss-perm-add">
-						<div v-if="picking" class="ss-perm-picker">
-							<input
-								ref="search"
-								v-model="txt"
-								class="ss-input"
-								type="search"
-								placeholder="ค้นหา Role"
-								aria-label="ค้นหา Role"
-								@keydown.esc.stop="picking = false"
-							/>
-							<div class="ss-perm-options">
-								<button v-for="r in choices" :key="r.value" type="button" @click="add_role(r.value)">
-									{{ r.label }}
-								</button>
-								<p v-if="!choices.length" class="ss-muted">ไม่พบ Role</p>
-							</div>
+			<header class="ss-perm-head">
+				<h2 class="ss-perm-title">สิทธิ์การใช้งาน</h2>
+				<div ref="adder" class="ss-perm-add">
+					<button type="button" class="ss-btn ss-btn--primary" :aria-expanded="picking" @click="open_picker">
+						<Icon name="plus" :size="16" :stroke="2.6" />
+						<span>เพิ่ม Role</span>
+					</button>
+					<div v-if="picking" class="ss-perm-picker">
+						<input
+							ref="search"
+							v-model="txt"
+							class="ss-input"
+							type="search"
+							placeholder="ค้นหา Role"
+							aria-label="ค้นหา Role"
+							@keydown.esc.stop="picking = false"
+						/>
+						<div class="ss-perm-options">
+							<button v-for="r in choices" :key="r.value" type="button" @click="add_role(r.value)">
+								{{ r.label }}
+							</button>
+							<p v-if="!choices.length" class="ss-muted">ไม่พบ Role</p>
 						</div>
 					</div>
-				</template>
-			</ListHead>
+				</div>
+			</header>
 
 			<p class="ss-muted ss-perm-note">มีผลทันทีทั้งแอปและระบบเต็ม ผู้ใช้ต้องโหลดหน้าใหม่จึงจะเห็นเมนูและปุ่มที่เปลี่ยน</p>
 
@@ -98,10 +95,9 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref } from "vue";
 import Icon from "../Icon.vue";
 import Empty from "../Empty.vue";
 import Skeleton from "../Skeleton.vue";
-import ListHead from "../ListHead.vue";
-import { MODULE_META } from "../../modules.js";
 import { call, post, show_error } from "../../api.js";
 
+const props = defineProps({ module: { type: String, required: true } });
 const API = "consbiz.app_settings";
 const PTYPES = {
 	read: "อ่าน",
@@ -116,7 +112,7 @@ const PTYPES = {
 
 const setup = ref(null);
 const rules = ref(null);
-const active = ref(null);
+const active = computed(() => props.module);
 const saving = ref(false);
 // Role ของแต่ละหมวด คงแถวไว้ระหว่างเปิดหน้านี้ ปิดสวิตช์หมดแล้วแถวไม่หายไปกลางคัน
 const members = reactive({});
@@ -124,13 +120,6 @@ const members = reactive({});
 const module_key = (m) => `${m.app}:${m.section}`;
 const module = computed(() => setup.value.modules.find((m) => module_key(m) === active.value));
 const current_roles = computed(() => members[active.value] || []);
-const tabs = computed(() =>
-	setup.value.modules.map((m) => ({
-		value: module_key(m),
-		label: MODULE_META[m.app][m.section].label,
-		count: members[module_key(m)]?.length || 0,
-	}))
-);
 const role_label = (role) => setup.value.roles.find((r) => r.value === role)?.label || role;
 const is_on = (role, row, ptype) => !!rules.value[role]?.[row.key]?.[ptype];
 
@@ -142,7 +131,6 @@ async function load() {
 				.filter((role) => m.rows.some((row) => r[role.value]?.[row.key]))
 				.map((role) => role.value);
 		}
-		active.value = module_key(s.modules[0]);
 		rules.value = r;
 		setup.value = s;
 	} catch (error) {

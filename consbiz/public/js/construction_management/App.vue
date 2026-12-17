@@ -1749,13 +1749,10 @@ onBeforeUnmount(() => {
 .cs-panes {
 	position: relative;
 	display: flex;
-	border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
 	border-radius: var(--radius-xl);
 	overflow: hidden;
-	background: var(--card-bg);
-	box-shadow:
-		0 1px 2px rgb(0 0 0 / 0.04),
-		0 4px 16px rgb(0 0 0 / 0.04);
+	background: var(--consbiz-surface);
+	box-shadow: var(--consbiz-shadow-md);
 }
 .cs-splitter {
 	flex: 0 0 4px;

@@ -8,6 +8,7 @@
  "field_order": [
   "wbs",
   "item_name",
+  "abbr",
   "is_group",
   "indent",
   "boq_detail",
@@ -57,6 +58,14 @@
    "in_list_view": 1,
    "label": "Item Name",
    "read_only": 1
+  },
+  {
+   "description": "เช่น DR04-1 ใช้ต่อท้ายบรรทัดงานในข้อความรายงานไลน์",
+   "fieldname": "abbr",
+   "fieldtype": "Data",
+   "label": "Short Name",
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "is_group",
