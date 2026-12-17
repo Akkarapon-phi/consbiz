@@ -184,3 +184,11 @@ class IntegrationTestAccountingApp(IntegrationTestCase):
 	def test_unknown_list(self):
 		with self.assertRaises(frappe.PermissionError):
 			accounting_app.get_list("unknown")
+
+	def test_tax_view_without_branch_code(self):
+		# erpnext_thailand รุ่นเก่าไม่มีช่อง branch_code ในใบกำกับภาษี: หน้าภาษีขายต้องเปิดได้
+		tinv = frappe.get_doc({"doctype": "Sales Tax Invoice", "company": COMPANY, "tax_base": 100, "tax_amount": 7})
+		tinv.__dict__.pop("branch_code", None)
+		view = accounting_app.tax_view(tinv)
+		self.assertIsNone(view["doc"]["branch_code"])
+		self.assertEqual(view["doc"]["tax_amount"], 7)

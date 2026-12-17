@@ -1158,7 +1158,8 @@ def tax_view(tinv):
 			"party": tinv.party,
 			"party_name": tinv.party_name,
 			"tax_id": tinv.get("tax_id") or party_tax_id(tinv.doctype, tinv.party),
-			"branch_code": tinv.branch_code,
+			# erpnext_thailand รุ่นเก่า (เช่นบนเครื่องจริง) ไม่มีช่อง branch_code ในใบกำกับ
+			"branch_code": tinv.get("branch_code"),
 			"tax_base": flt(tinv.tax_base),
 			"tax_amount": flt(tinv.tax_amount),
 			"tax_percent": flt(tinv.get("tax_percent")),
