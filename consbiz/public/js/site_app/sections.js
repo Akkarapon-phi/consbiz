@@ -42,6 +42,7 @@ export const SECTIONS = {
 		key: "work",
 		...MODULE_META.site.work,
 		home: "work",
+		settings: "work-print",
 		tabs: [
 			{ view: "work", label: "ภาพรวม", icon: "home" },
 			{
@@ -127,7 +128,7 @@ export const ROUTES = {
 	work: { section: "work", params: [] },
 	reports: { section: "work", params: ["tab", "day"] },
 	// kind = dr (Daily Report) / drq (Daily Request), name = new: เอกสารใหม่ (date, from = Daily Request ที่อนุมัติแล้ว)
-	"report-form": { section: "work", params: ["kind", "name", "date", "from"] },
+	"report-form": { section: "work", params: ["kind", "name", "date", "from", "step"], query_params: ["step"] },
 	"report-view": { section: "work", params: ["kind", "name"] },
 	inspections: { section: "work", params: ["tab"] },
 	"site-doc": { section: "work", params: ["kind", "name"] },

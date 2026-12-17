@@ -14,15 +14,17 @@
 		@close="close_html"
 	>
 		<template #tools>
-			<label v-for="c in COPY_OPTIONS" :key="c.value" class="ss-checkline ss-pdf-check">
-				<input
-					type="checkbox"
-					:checked="copies.includes(c.value)"
-					:disabled="copies.length === 1 && copies.includes(c.value)"
-					@change="toggle_copy(c.value)"
-				/>
-				<span>{{ c.label }}</span>
-			</label>
+			<template v-if="with_copies">
+				<label v-for="c in COPY_OPTIONS" :key="c.value" class="ss-checkline ss-pdf-check">
+					<input
+						type="checkbox"
+						:checked="copies.includes(c.value)"
+						:disabled="copies.length === 1 && copies.includes(c.value)"
+						@change="toggle_copy(c.value)"
+					/>
+					<span>{{ c.label }}</span>
+				</label>
+			</template>
 		</template>
 	</HtmlViewer>
 
@@ -47,6 +49,7 @@ const props = defineProps({
 	title: String,
 	format: String,
 	pdf_url: String,
+	with_copies: { type: Boolean, default: true }, // false = แบบที่ไม่มีต้นฉบับ/สำเนา (เช่น รายงานประจำวัน)
 });
 const pdf = ref(false);
 defineExpose({ print });
@@ -92,11 +95,17 @@ const print_args = () => ({
 	no_letterhead: "1",
 	copies: copies.value.join(","),
 });
+// แบบ HTML ไม่มีต้นฉบับ/สำเนา (Daily Report, Daily Request) = PDF จาก HTML ที่ฝังฟอนต์เอง (site_docs.html_format_pdf) เร็วกว่า download_pdf มาก
 const fetch_pdf = () =>
-	fetch(
-		`/api/method/frappe.utils.print_format.download_pdf?${new URLSearchParams({ ...print_args(), pdf_generator: "chrome" })}`,
-		{ credentials: "same-origin" }
-	);
+	props.with_copies
+		? fetch(
+				`/api/method/frappe.utils.print_format.download_pdf?${new URLSearchParams({ ...print_args(), pdf_generator: "chrome" })}`,
+				{ credentials: "same-origin" }
+			)
+		: fetch(
+				`/api/method/consbiz.site_docs.html_format_pdf?${new URLSearchParams({ doctype: props.doctype, name: props.name })}`,
+				{ credentials: "same-origin" }
+			);
 let preview_request = 0;
 function close_html() {
 	preview_request++;
@@ -113,6 +122,8 @@ async function open_html() {
 		let html = await res.text();
 		if (request !== preview_request) return;
 		// ลิงก์ CSS/ฟอนต์แบบ path ของไซต์ต้องอ้างจากไซต์ (iframe ที่เขียนด้วย document.write ไม่มี URL ของตัวเอง)
+		// ฟอนต์ใน Print Format อ้างด้วย URL เต็มของไซต์ (get_url: อาจมีพอร์ต เช่น :8000) ที่เบราว์เซอร์ผู้ใช้เข้าไม่ถึง = ตัวอักษรว่าง/ช้า
+		html = html.replace(/url\((["']?)https?:\/\/[^/"')]+\/assets\//g, `url($1${location.origin}/assets/`);
 		html = html.replace(/<head([^>]*)>/i, `<head$1><base href="${location.origin}/">`);
 		html = html.replace(/<\/head>/i, `${PRINT_FIX}</head>`);
 		print_html.value = html;

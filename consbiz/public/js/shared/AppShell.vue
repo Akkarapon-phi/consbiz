@@ -11,22 +11,15 @@
 		<div id="ss-header"></div>
 		<!-- เมนูหลักบนแท็บเล็ตและเดสก์ท็อป -->
 		<aside v-if="has_shell" class="ss-rail" aria-label="เมนูหลัก">
-			<button
-				type="button"
-				class="ss-rail-row ss-rail-logo"
-				:class="{ 'is-active': desktop }"
-				title="หน้าแรก"
-				:aria-current="desktop ? 'page' : undefined"
-				aria-label="หน้าแรก"
-				@click="switch_section('desktop')"
-			>
-				<span class="ss-rail-icon"><Icon name="grid-circles" :size="20" /></span>
-				<span class="ss-rail-text ss-rail-brand">ConsERP</span>
-			</button>
+			<!-- หน้าแรกเปิดจากไอคอนแอปซ้ายสุดของแถบบน (ตกลง 2026-12-10: ไม่มีปุ่มหน้าแรกในแถบข้าง) -->
 			<nav id="ss-module-nav" class="ss-rail-list" aria-label="หมวดงาน">
-				<template v-for="m in rail_modules" :key="m.key">
+				<!-- ทุกหมวดที่ผู้ใช้มีสิทธิ์ แบ่งตามกลุ่ม (boot.modules กรองสิทธิ์จาก server แล้ว) -->
+				<section v-for="g in rail_groups" :key="g.key" class="ss-rail-group" :aria-label="g.label">
+					<h2 class="ss-rail-group-title">{{ g.label }}</h2>
 					<component
 						:is="m.local ? 'button' : 'a'"
+						v-for="m in g.modules"
+						:key="m.key"
 						:type="m.local ? 'button' : undefined"
 						:href="m.local ? undefined : m.url"
 						class="ss-rail-row ss-rail-mod"
@@ -41,15 +34,30 @@
 					>
 						<span class="ss-rail-icon">
 							<Icon :name="m.icon" :size="18" :stroke="2.1" />
-							<span v-if="module_badge(m, state)" class="ss-rail-badge" aria-hidden="true">{{
-								badge_text(module_badge(m, state))
-							}}</span>
+							<!-- งานรอ = จุดแดง (ตัวเลขล้นขอบไอคอน) จำนวนอยู่ใน title/aria-label -->
+							<span v-if="module_badge(m, state)" class="ss-rail-badge" aria-hidden="true"></span>
 						</span>
 						<span class="ss-rail-text">{{ m.label }}</span>
 					</component>
-				</template>
+				</section>
 			</nav>
 			<div class="ss-rail-foot">
+				<!-- ตั้งค่าระบบ (ทุกหมวด) ท้ายสุดของแถบข้าง เฉพาะผู้ดูแลระบบ Self Service เป็นคนละ bundle จึงเป็นลิงก์ -->
+				<component
+					:is="app.sections.settings ? 'button' : 'a'"
+					v-if="is_admin()"
+					:type="app.sections.settings ? 'button' : undefined"
+					:href="app.sections.settings ? undefined : '/conserp/settings'"
+					class="ss-rail-row ss-rail-mod"
+					:class="{ 'is-open': state.section === 'settings' }"
+					:aria-current="state.section === 'settings' ? 'true' : undefined"
+					title="ตั้งค่าระบบ"
+					aria-label="ตั้งค่าระบบ"
+					@click="app.sections.settings && go('settings')"
+				>
+					<span class="ss-rail-icon"><Icon name="settings" :size="18" :stroke="2.1" /></span>
+					<span class="ss-rail-text">ตั้งค่าระบบ</span>
+				</component>
 				<button
 					type="button"
 					class="ss-rail-row ss-rail-toggle"
@@ -328,11 +336,11 @@ import InstallHelp from "./components/InstallHelp.vue";
 import ShortcutHelp from "./components/ShortcutHelp.vue";
 import { on_help_key, shortcut_help } from "./shortcuts.js";
 import { install_mode, start_install } from "./install.js";
-import { module_pages, personal_pages } from "./settings_pages.js";
+import { is_admin, module_settings_title, module_topics, personal_pages } from "./settings_pages.js";
 import SectionLauncher from "./components/SectionLauncher.vue";
 import Desktop from "./components/Desktop.vue";
 import { app, app_of, is_desktop, is_filter_section, is_tab } from "./app.js";
-import { group_of, is_company_section, module_badge, module_list, MODULE_META } from "./modules.js";
+import { APP_LABELS, group_of, is_company_section, module_badge, module_groups, MODULE_META } from "./modules.js";
 import {
 	boot,
 	call,
@@ -462,13 +470,14 @@ function select_nav_item(tab) {
 	close_nav_menu();
 	tap_nav(tab);
 }
-// ตั้งค่าของหมวด (ตกลง 2026-11-18): เมนู ⋯ ในหัวรายการ (ListHead) ของหน้าเมนูหลัก
-// key = groups[กลุ่มที่เปิด].settings หรือ section.settings (หัวข้อใน settings_pages.js MODULE) ไม่มีสิทธิ์ = ไม่มีเมนู
+// ตั้งค่าระบบของหมวด: เมนู ⋯ ในหัวรายการ (ListHead) ของหน้าเมนูหลักเท่านั้น เฉพาะผู้ดูแลระบบ (module_topics คืน [] = ไม่มีเมนู)
+// key = หัวข้อที่เปิดก่อน: groups[กลุ่มที่เปิด].settings > section.settings > หัวข้อแรกของหมวด
 const module_settings = computed(() => {
 	const s = section.value;
 	if (!s || !is_tab(state.route.view)) return null;
-	const key = s.groups?.[active_group.value]?.settings || s.settings;
-	return key && module_pages(key).length ? key : null;
+	const topics = module_topics(state.section);
+	const wanted = s.groups?.[active_group.value]?.settings || s.settings;
+	return (topics.find((p) => p.key === wanted) || topics[0])?.key || null;
 });
 const mobile_tabs = computed(() => tabs.value.filter((t) => !t.wide_only));
 // แถบล่างมีได้ NAV_MAX ช่อง เกินแล้วช่องสุดท้ายเป็น "อื่นๆ" (เปิด sheet เลือกเมนูที่เหลือ)
@@ -490,26 +499,17 @@ const nav_tabs = computed(() => {
 	return [...mobile_tabs.value.slice(0, NAV_MAX - 1), more];
 });
 
-// Dock: เฉพาะหมวดของกลุ่มที่หมวดที่เปิดอยู่สังกัด (GROUPS ใน modules.js กลุ่มอื่นเปิดจากหน้าแรก)
-// + หมวดที่เปิดอยู่ถ้าไม่อยู่ในรายการ (เช่น ขอซื้อของหน้างานที่ซ่อนเพราะมีจัดซื้อของออฟฟิศ)
-const MODULES = module_list();
-const rail_modules = computed(() => {
-	const group = group_of(state.section);
-	const list = MODULES.filter((m) => m.group === group);
-	if (desktop.value || list.some((m) => m.local && m.section === state.section)) return list;
+// Sidebar: ทุกหมวดที่ผู้ใช้มีสิทธิ์ แบ่งตามกลุ่ม (GROUPS ใน modules.js)
+// + หมวดที่เปิดอยู่ถ้าไม่อยู่ในรายการ (เช่น ขอซื้อของหน้างานที่ซ่อนเพราะมีจัดซื้อของออฟฟิศ) ต่อท้ายกลุ่มของมัน
+const rail_groups = computed(() => {
+	const groups = module_groups();
 	const owner = app_of(state.section);
 	const meta = MODULE_META[owner]?.[state.section];
-	if (!meta) return list;
-	const current = {
-		...meta,
-		app: owner,
-		section: state.section,
-		key: `${owner}:${state.section}`,
-		group,
-		local: true,
-	};
-	const at = list.findLastIndex((m) => m.app === owner) + 1;
-	return [...list.slice(0, at), current, ...list.slice(at)];
+	if (!meta || groups.some((g) => g.modules.some((m) => m.local && m.section === state.section))) return groups;
+	const current = { ...meta, app: owner, section: state.section, key: `${owner}:${state.section}`, group: group_of(state.section), local: true };
+	const group = groups.find((g) => g.key === current.group);
+	if (group) return groups.map((g) => (g === group ? { ...g, modules: [...g.modules, current] } : g));
+	return [...groups, { key: current.group, label: APP_LABELS[current.group] || current.group, modules: [current] }];
 });
 const is_open = (m) => m.local && m.section === state.section;
 // หน้าเอกสารจัดซื้อ/ขาย (ดู/ฟอร์ม) ไฮไลต์เมนูของชนิดเอกสาร (params.kind)
@@ -679,8 +679,6 @@ function toggle_side() {
 	}
 }
 
-// ตัวเลขบนแถบข้าง เกิน 99 = 99+
-const badge_text = (n) => (n > 99 ? "99+" : n);
 
 function module_label(module) {
 	const count = module_badge(module, state);
@@ -694,16 +692,16 @@ function toggle_header_user_menu(anchor) {
 	user_menu.value = !user_menu.value;
 }
 
-// หน้าต่างตั้งค่าเดียว 2 ชุดหัวข้อ: ส่วนตัว (avatar) / ของหมวด (⋯ ในหัวรายการ)
+// หน้าต่างเดียว 2 ชุดหัวข้อ: บัญชีของฉัน (avatar) / ตั้งค่าระบบของหมวด (⋯ ในหัวรายการ)
 const settings = ref({ open: false, pages: [], title: "ตั้งค่า", initial: null });
 const PERSONAL = personal_pages();
 function open_settings(initial = null) {
-	settings.value = { open: true, pages: PERSONAL, title: "ตั้งค่า", initial };
+	settings.value = { open: true, pages: PERSONAL, title: "บัญชีของฉัน", initial };
 }
 function open_module_settings(key = module_settings.value) {
-	const pages = module_pages(key);
+	const pages = module_topics(state.section);
 	if (!pages.length) return;
-	settings.value = { open: true, pages, title: `ตั้งค่า${section.value?.label || ""}`, initial: key };
+	settings.value = { open: true, pages, title: module_settings_title(state.section), initial: key };
 }
 // ติดตั้งแอป (shared/install.js): แสดงเมื่อเบราว์เซอร์นี้ติดตั้งได้และยังไม่ได้ติดตั้ง
 const user_groups = computed(() => [
@@ -723,7 +721,7 @@ const user_groups = computed(() => [
 		],
 	},
 	...(PERSONAL.length
-		? [{ items: [{ key: "settings", label: "ตั้งค่า", icon: "sliders", onclick: () => open_settings() }] }]
+		? [{ items: [{ key: "settings", label: "บัญชีของฉัน", icon: "user", onclick: () => open_settings() }] }]
 		: []),
 	...(boot.desk
 		? [{ items: [{ key: "desk", label: "ระบบเต็ม", icon: "monitor", href: "/app" }] }]
@@ -743,14 +741,14 @@ async function logout() {
 	} catch {
 		// ออกไม่สำเร็จก็ไปหน้าเข้าสู่ระบบ (session อาจหมดแล้ว)
 	}
-	window.location.href = "/login";
+	window.location.href = "/conserp/login";
 }
 provide("open_launcher", () => (launcher.value = true));
-// ค้นหาทั้งระบบ: ปุ่มบนแถบบน + Ctrl/⌘ + G (ทับ "ค้นหาถัดไป" ของเบราว์เซอร์) ผู้เปิดจากลิงก์ไม่ login ไม่มี
+// ค้นหาทั้งระบบ: ปุ่มบนแถบบน + Ctrl/⌘ + K ผู้เปิดจากลิงก์ไม่ login ไม่มี
 const search_open = ref(false);
 function on_search_key(event) {
 	if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-	if (event.key.toLowerCase() !== "g") return;
+	if (event.key.toLowerCase() !== "k") return;
 	event.preventDefault();
 	search_open.value = true;
 }
@@ -765,9 +763,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", on_help_key));
 provide("user_menu", { open: user_menu, toggle: toggle_header_user_menu });
 // เมนูของหมวดบนแถบบน (SectionTabs.vue ใน TopBar จอ ≥768)
 provide("section_nav", { tabs, active_view, open_tab, group_members, group_label });
-// heads = จำนวน ListHead ที่แสดงอยู่ (หน้าที่ไม่มีหัวรายการ เช่น มือถือของหน้าเวลาทำงาน TopBar แสดงปุ่มตั้งค่าแทน)
-const list_heads = ref(0);
-provide("module_settings", { key: module_settings, open: open_module_settings, heads: list_heads });
+provide("module_settings", {
+	key: module_settings,
+	title: computed(() => module_settings_title(state.section)),
+	open: open_module_settings,
+});
 
 onMounted(async () => {
 	shell_mounted.value = true;

@@ -66,7 +66,7 @@ def analyse(doc, date):
 				variance=actual - plan,
 				total_float=floats.get(row.name),
 				critical=floats.get(row.name, 1) <= 0,
-				status=task_status(start, end, day, plan, actual),
+				status=task_status(start, end, day, plan, actual, row.name in progress),
 				forecast_end=forecast_end,
 				delay_days=max(date_diff(forecast_end, end), 0) if end else 0,
 			)
@@ -92,12 +92,13 @@ def task_plan_percent(row, day, holidays, baseline):
 	)
 
 
-def task_status(start, end, day, plan, actual):
+def task_status(start, end, day, plan, actual, started=False):
+	"""started = มี Progress Entry แล้ว (รวมรายการ 0% จาก Daily Report ที่ทำแต่งานย่อย) นับว่าเริ่มงานแล้ว"""
 	if actual >= 100 - TOLERANCE:
 		return "done"
 	if start > day:
 		return "not_due"
-	if actual <= TOLERANCE and plan > TOLERANCE:
+	if actual <= TOLERANCE and plan > TOLERANCE and not started:
 		return "overdue" if end < day else "not_started"
 	if end < day:
 		return "overdue"
@@ -105,7 +106,8 @@ def task_status(start, end, day, plan, actual):
 
 
 def actual_by_task(name, day):
-	"""{task: {"percent", "first", "last"}} จาก Progress Entry ถึงสิ้นวัน day"""
+	"""{task: {"percent", "first", "last"}} จาก Progress Entry ถึงสิ้นวัน day
+	งานที่มีอยู่ใน dict = เริ่มแล้ว (first = วันเริ่มจริง) แม้ % รวมเป็น 0"""
 	result = {}
 	for entry in frappe.get_all(
 		PROGRESS_ENTRY,
@@ -144,7 +146,7 @@ def forecast_dates(doc, day, progress, holidays):
 		percent = done["percent"] if done else 0
 		if percent >= 100 - TOLERANCE:
 			start, end = done["first"], done["last"]
-		elif percent > TOLERANCE:
+		elif done:
 			start = done["first"]
 			end = add_working_days(next_day, math.ceil(duration * (100 - percent) / 100 - TOLERANCE), holidays)
 		else:

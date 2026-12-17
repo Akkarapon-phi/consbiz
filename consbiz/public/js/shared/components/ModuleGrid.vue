@@ -1,8 +1,8 @@
 <!-- ตารางหมวดงาน: ไอคอน + ชื่อ จัดกลุ่มตาม GROUPS (modules.js)
-     หน้าแรก (Desktop.vue) = ทุกกลุ่ม, ตารางหมวดของมือถือ (SectionLauncher.vue) = local_only เฉพาะกลุ่มของหมวดที่เปิดอยู่
+     หน้าแรก (Desktop.vue) = home: ทุกกลุ่มกลางจอ ไอคอนใหญ่, ตารางหมวดของมือถือ (SectionLauncher.vue) = ทุกกลุ่มเหมือนกัน (local_only ยังใช้กรองเฉพาะกลุ่มปัจจุบันได้)
      หมวดของแอปนี้สลับในแอป หมวดของแอปอื่นเป็นลิงก์ (โหลด bundle ของแอปนั้น) -->
 <template>
-	<div class="ss-modules">
+	<div class="ss-modules" :class="{ 'ss-modules--home': home }">
 		<section v-for="g in groups" :key="g.key" class="ss-module-group">
 			<h2 v-if="groups.length > 1" class="ss-module-group-title">{{ g.label }}</h2>
 			<div class="ss-module-grid">
@@ -46,7 +46,7 @@ import Icon from "./Icon.vue";
 import { boot, state, vibrate } from "../api.js";
 import { group_of, module_badge, module_groups } from "../modules.js";
 
-const props = defineProps({ local_only: Boolean });
+const props = defineProps({ local_only: Boolean, home: Boolean });
 const emit = defineEmits(["choose"]);
 const groups = module_groups().filter((g) => !props.local_only || g.key === group_of(state.section));
 const badge = (m) => module_badge(m, state);

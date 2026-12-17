@@ -34,7 +34,7 @@ DEFAULTS = {
 	"Purchase Order": {"roles": ["Purchase Manager", "Projects Manager"], "proxy_roles": ["Purchase User"]},
 	"Purchase Invoice": {"roles": ["Purchase Manager", "Accounts Manager"], "proxy_roles": ["Accounts User"]},
 }
-EDIT_ROLES = ("Purchase Manager", "System Manager")
+EDIT_ROLES = ("System Manager",)
 WORDS = {
 	"approve": {
 		"send": "ส่งอนุมัติ",

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="{{ lang }}">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="light dark" />
+		<meta name="theme-color" content="#f4f5fb" id="theme-color" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="ConsERP" />
+		<meta name="robots" content="noindex" />
+		<title>เข้าสู่ระบบ · ConsERP</title>
+		<link rel="manifest" href="/assets/consbiz/site_app/manifest.webmanifest?v=5" />
+		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/conserp-round-192.png" />
+		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/conserp-round-192.png" />
+		<style>
+			@font-face {
+				font-family: "Noto Sans Thai";
+				font-weight: 100 900;
+				font-display: swap;
+				src: url("/assets/consbiz/fonts/noto-sans-thai/NotoSansThai-Variable-thai.woff2") format("woff2");
+				unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+			}
+			@font-face { font-family: "Inter"; font-weight: 400 500; font-display: swap; src: url("/assets/frappe/css/fonts/inter/Inter-Regular.woff2") format("woff2"); }
+			@font-face { font-family: "Inter"; font-weight: 600 650; font-display: swap; src: url("/assets/frappe/css/fonts/inter/Inter-SemiBold.woff2") format("woff2"); }
+			@font-face { font-family: "Inter"; font-weight: 700 900; font-display: swap; src: url("/assets/frappe/css/fonts/inter/Inter-Bold.woff2") format("woff2"); }
+
+			/* ค่าสี/มุม/เงาเดียวกับ shared/style.css (DESIGN.md) หน้านี้ไม่โหลด bundle จึงประกาศซ้ำเฉพาะที่ใช้ */
+			:root {
+				--navy: #17233f;
+				--brand: #283a9d;
+				--brand-fill: #17233f;
+				--on-brand: #fff;
+				--bg: #f4f5fb;
+				--surface: #fff;
+				--field: #f1f3f9;
+				--border: #e3e7f2;
+				--border-strong: #818d9f;
+				--text: #182235;
+				--muted: #566579;
+				--danger: #a23442;
+				--danger-soft: #fae9ea;
+				--focus: #283a9d;
+				--radius: 14px;
+				--radius-sm: 10px;
+				--shadow: 0 0 0 1px var(--border), 0 4px 16px #1a223814;
+				--ease: cubic-bezier(0.22, 1, 0.36, 1);
+			}
+			:root[data-theme="dark"] {
+				--brand: #a3b8d6;
+				--brand-fill: #52698a;
+				--bg: #101622;
+				--surface: #192231;
+				--field: #263247;
+				--border: #303d52;
+				--border-strong: #7c8aa3;
+				--text: #edf1f8;
+				--muted: #aab8cd;
+				--danger: #f2a0a8;
+				--danger-soft: #412a33;
+				--focus: #f5c451;
+				--shadow: 0 0 0 1px var(--border);
+			}
+			* { box-sizing: border-box; }
+			/* หน้าเดียวกับจอ ไม่เลื่อน/ไม่ยืดเด้งขึ้นลง: เลื่อนได้เฉพาะเมื่อเนื้อหาสูงกว่าจอจริง (เช่นแป้นพิมพ์ขึ้นบนจอเตี้ย) */
+			html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overscroll-behavior: none; }
+			body {
+				display: flex;
+				overflow-y: auto;
+				padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+				font-family: "Inter", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+				font-size: 14px;
+				line-height: 1.45;
+				font-variant-numeric: tabular-nums;
+			}
+			.card {
+				margin: auto;
+				width: min(380px, 100%);
+				padding: 28px 24px 22px;
+				border-radius: var(--radius);
+				background: var(--surface);
+				box-shadow: var(--shadow);
+				animation: rise 0.4s var(--ease) both;
+			}
+			.brand { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 22px; text-align: center; }
+			.brand img { width: 64px; height: 64px; border-radius: 18px; }
+			.brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+			.brand p { margin: 0; color: var(--muted); font-size: 13px; }
+			form { display: flex; flex-direction: column; gap: 14px; }
+			label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+			.field { position: relative; display: flex; }
+			input {
+				width: 100%;
+				height: 44px;
+				padding: 0 12px;
+				border: 1px solid var(--border-strong);
+				border-radius: var(--radius-sm);
+				background: var(--field);
+				color: var(--text);
+				font: inherit;
+				font-weight: 400;
+				transition: box-shadow 0.15s var(--ease), border-color 0.15s var(--ease);
+			}
+			input::placeholder { color: var(--muted); opacity: 1; }
+			input:focus-visible { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
+			.field input { padding-right: 48px; }
+			.eye {
+				position: absolute;
+				top: 0;
+				right: 0;
+				width: 44px;
+				height: 44px;
+				display: grid;
+				place-items: center;
+				border: 0;
+				border-radius: var(--radius-sm);
+				background: none;
+				color: var(--muted);
+				cursor: pointer;
+			}
+			.eye:hover { color: var(--text); }
+			.eye:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+			.eye svg { width: 20px; height: 20px; }
+			.eye .off { display: none; }
+			.eye[aria-pressed="true"] .on { display: none; }
+			.eye[aria-pressed="true"] .off { display: block; }
+			.error {
+				margin: 0;
+				padding: 9px 12px;
+				border-radius: var(--radius-sm);
+				background: var(--danger-soft);
+				color: var(--danger);
+				font-size: 13px;
+			}
+			.error[hidden] { display: none; }
+			.submit {
+				height: 44px;
+				margin-top: 4px;
+				border: 0;
+				border-radius: var(--radius-sm);
+				background: var(--brand-fill);
+				color: var(--on-brand);
+				font: inherit;
+				font-weight: 600;
+				cursor: pointer;
+				transition: transform 0.2s var(--ease), opacity 0.2s var(--ease);
+			}
+			.submit:active { transform: scale(0.98); }
+			.submit:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+			.submit[disabled] { opacity: 0.65; cursor: progress; }
+			.help { margin: 16px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+			@keyframes rise { from { opacity: 0; } }
+			@media (prefers-reduced-motion: reduce) {
+				.card { animation: none; }
+				*, ::before, ::after { transition-duration: 0.01ms !important; }
+			}
+		</style>
+		<script>
+			// โหมดมืด/สว่างเดียวกับตัวแอป (คีย์ consbiz.theme: auto = ตามเครื่อง)
+			(function () {
+				var mq = window.matchMedia("(prefers-color-scheme: dark)");
+				function apply() {
+					var pick = "auto";
+					try { pick = localStorage.getItem("consbiz.theme") || "auto"; } catch (e) {}
+					var dark = pick === "dark" || (pick !== "light" && mq.matches);
+					document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+					document.documentElement.style.colorScheme = dark ? "dark" : "light";
+					document.getElementById("theme-color").content = dark ? "#101622" : "#f4f5fb";
+				}
+				apply();
+				if (mq.addEventListener) mq.addEventListener("change", apply);
+			})();
+		</script>
+	</head>
+	<body>
+		<main class="card">
+			<div class="brand">
+				<img src="/assets/consbiz/site_app/conserp-round-192.png" width="64" height="64" alt="" />
+				<div>
+					<h1>ConsERP</h1>
+					<p>เข้าสู่ระบบเพื่อใช้งาน</p>
+				</div>
+			</div>
+			<form id="login" method="post" action="/conserp/login" novalidate>
+				<label>
+					อีเมลหรือชื่อผู้ใช้
+					<input
+						id="usr"
+						name="usr"
+						type="text"
+						inputmode="email"
+						autocomplete="username"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						placeholder="name@company.com"
+						required
+						autofocus
+					/>
+				</label>
+				<label>
+					รหัสผ่าน
+					<span class="field">
+						<input id="pwd" name="pwd" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" required />
+						<button class="eye" id="eye" type="button" aria-pressed="false" aria-label="แสดงรหัสผ่าน" title="แสดงรหัสผ่าน">
+							<svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+							<svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12A3 3 0 1 1 9.88 9.88"/></svg>
+						</button>
+					</span>
+				</label>
+				<p class="error" id="error" role="alert" hidden></p>
+				<button class="submit" id="submit" type="submit">เข้าสู่ระบบ</button>
+			</form>
+			<p class="help">ลืมรหัสผ่าน? กรุณาติดต่อผู้ดูแลระบบ</p>
+		</main>
+		<script>
+			window.frappe = window.frappe || {};
+		</script>
+		<!-- csrf_token -->
+		<script>
+			(function () {
+				var TARGET = {{ target | tojson }};
+				var form = document.getElementById("login");
+				var usr = document.getElementById("usr");
+				var pwd = document.getElementById("pwd");
+				var eye = document.getElementById("eye");
+				var error = document.getElementById("error");
+				var submit = document.getElementById("submit");
+
+				eye.addEventListener("click", function () {
+					var show = pwd.type === "password";
+					pwd.type = show ? "text" : "password";
+					eye.setAttribute("aria-pressed", show ? "true" : "false");
+					var label = show ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน";
+					eye.setAttribute("aria-label", label);
+					eye.title = label;
+				});
+
+				function fail(text) {
+					error.textContent = text;
+					error.hidden = false;
+					submit.disabled = false;
+					submit.textContent = "เข้าสู่ระบบ";
+					pwd.select();
+				}
+
+				form.addEventListener("submit", function (event) {
+					event.preventDefault();
+					error.hidden = true;
+					if (!usr.value.trim() || !pwd.value) return fail("กรุณากรอกอีเมลหรือชื่อผู้ใช้ และรหัสผ่าน");
+					submit.disabled = true;
+					submit.textContent = "กำลังเข้าสู่ระบบ…";
+					fetch("/api/method/login", {
+						method: "POST",
+						credentials: "same-origin",
+						headers: {
+							Accept: "application/json",
+							"Content-Type": "application/x-www-form-urlencoded",
+							"X-Frappe-CSRF-Token": window.frappe.csrf_token || "",
+						},
+						body: new URLSearchParams({ usr: usr.value.trim(), pwd: pwd.value }),
+					})
+						.then(function (response) {
+							return response.json().catch(function () { return {}; }).then(function (data) {
+								return { status: response.status, data: data };
+							});
+						})
+						.then(function (result) {
+							if (result.status === 200 && result.data.message) {
+								// ผู้รับเหมา (Website User) ไปแอปของตัวเอง นอกนั้นไปที่ที่ตั้งใจเข้า (หรือหน้าแรก)
+								var home = result.data.home_page || "";
+								window.location.replace(home.indexOf("/contractor") === 0 && TARGET === "/conserp/desktop" ? home : TARGET);
+								return;
+							}
+							if (result.status === 429) return fail("พยายามเข้าสู่ระบบบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่");
+							if (result.status === 401 || result.status === 403)
+								return fail("อีเมล/ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง");
+							fail("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่หรือติดต่อผู้ดูแลระบบ");
+						})
+						.catch(function () {
+							fail("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบสัญญาณอินเทอร์เน็ต");
+						});
+				});
+			})();
+		</script>
+	</body>
+</html>

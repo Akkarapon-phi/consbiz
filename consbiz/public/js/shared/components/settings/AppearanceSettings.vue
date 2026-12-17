@@ -1,4 +1,4 @@
-<!-- ตั้งค่าส่วนตัว > การแสดงผล (avatar > ตั้งค่า, ตกลง 2026-11-18): โหมดสี ตามเครื่อง / สว่าง / มืด (shared/theme.js จำในเครื่องนี้) -->
+<!-- บัญชีของฉัน > การแสดงผล (avatar > บัญชีของฉัน, ตกลง 2026-11-18): โหมดสี ตามเครื่อง / สว่าง / มืด (shared/theme.js จำในเครื่องนี้) -->
 <template>
 	<div class="ss-settings-form">
 		<div class="ss-settings-form-inner">
@@ -76,9 +76,9 @@ function pick(value) {
 }
 .as-theme.is-active { background: var(--ss-brand-soft); color: var(--ss-text); font-weight: 600; }
 .as-swatch { display: block; width: 72px; height: 44px; border-radius: 9px; box-shadow: var(--ss-shadow-sm); }
-.as-swatch--light { background: linear-gradient(#17233f 0 30%, #eef1f5 30%); }
-.as-swatch--dark { background: linear-gradient(#17233f 0 30%, #101622 30%); }
-.as-swatch--auto { background: linear-gradient(90deg, transparent 50%, #101622 50%), linear-gradient(#17233f 0 30%, #eef1f5 30%); }
+.as-swatch--light { background: linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-light) 30%); }
+.as-swatch--dark { background: linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-dark) 30%); }
+.as-swatch--auto { background: linear-gradient(90deg, transparent 50%, var(--ss-preview-dark) 50%), linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-light) 30%); }
 @media (max-width: 767px) {
 	.as-row { flex-direction: column; align-items: stretch; }
 	.as-themes { justify-content: space-between; }

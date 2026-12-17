@@ -1,6 +1,8 @@
 {#-
 	ขออนุมัติปฏิบัติงานประจำวัน (Daily Request)
-	- โครงหน้าเหมือน Print Format "Daily Report": หัว/ท้ายกระดาษอยู่ใน <thead>/<tfoot> ของ .pf-page
+	- โครงหน้าเหมือน Print Format "Daily Report": แบ่งหน้าเองด้วย paginate.js (#ec-src, หัว/ท้ายกระดาษซ้ำทุกหน้า)
+	  อยู่ใน print_settings.HTML_FORMATS = แอปแสดงตัวอย่าง HTML ทันที, PDF ผ่าน site_docs.html_format_pdf (ฟอนต์ฝังในไฟล์)
+	- งานย่อย (details) อยู่ใต้แถวงาน: ชื่อ · หมายเหตุ, ปริมาณ, หน่วย
 	- ไม่มีมูลค่าเงิน แสดง % ความคืบหน้าโครงการที่จะเพิ่มขึ้นแทน
 	- สรุปเทียบ % คาดการณ์กับ % แผนสะสม ณ วันปฏิบัติงาน ว่าช้า/เร็วกว่าแผน
 	  (ค่าที่บันทึกในเอกสาร: Baseline ถ้าแผนงานตั้งไว้แล้ว ไม่งั้นแผนปัจจุบัน ดู plan_basis)
@@ -15,35 +17,40 @@
 {%- set plan_label = "แผนสัญญา" if doc.plan_basis == "Baseline" else "แผน" -%}
 {%- set pct = "{:,.2f}" -%}
 
+{%- macro sub_row(d) %}
+							<tr class="pf-sub">
+								<td></td>
+								<td class="pf-sub-name">└ {{ d.detail or "" }}</td>
+								<td class="text-right">{{ frappe.format(d.qty, {"fieldtype": "Float"}) if d.qty else "" }}</td>
+								<td class="text-center">{{ d.uom or "" }}</td>
+								<td>{{ d.remarks or "" }}</td>
+								<td></td>
+							</tr>
+{%- endmacro %}
+
 {% include "consbiz/templates/print/print_style.html" %}
+<style>
+	.pf-row-keep { break-inside: avoid; page-break-inside: avoid; }
+	.pf-grid tr.pf-sub td { font-size: 0.92em; color: #525252; padding-top: 2px; padding-bottom: 2px; }
+	.pf-grid tr.pf-sub td.pf-sub-name { padding-left: 16px; }
+</style>
 
+<style>{{ sheet_css() }}</style>
 <div class="pf">
-	<table class="pf-page">
-		<thead>
-			<tr>
-				<td>
-					<div class="pf-title">
-						<h1>ขออนุมัติปฏิบัติงานประจำวัน (Daily Request)</h1>
-						<div>{{ project_name or "" }}</div>
-					</div>
-				</td>
-			</tr>
-		</thead>
-
-		<tfoot>
-			<tr>
-				<td>
-					<div class="pf-footer">
-						<div>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</div>
-						<div class="text-right">{{ doc.name }}</div>
-					</div>
-				</td>
-			</tr>
-		</tfoot>
-
-		<tbody>
-			<tr>
-				<td>
+	<div id="ec-src" data-page="210 297" data-margins="8 10 10 10" data-class="pf">
+		<div class="ec-src-head">
+			<div class="pf-title">
+				<h1>ขออนุมัติปฏิบัติงานประจำวัน (Daily Request)</h1>
+				<div>{{ project_name or "" }}</div>
+			</div>
+		</div>
+		<div class="ec-src-foot">
+			<div class="pf-footer">
+				<div>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</div>
+				<div class="text-right">{{ doc.name }} · หน้า <span class="page"></span>/<span class="topage"></span></div>
+			</div>
+		</div>
+		<div class="ec-main">
 					{#- 1 ข้อมูลคำขอ -#}
 					<div class="pf-section">
 						<span><span class="no">1</span><span class="name">ข้อมูลคำขอ</span></span>
@@ -62,7 +69,7 @@
 								<td class="pf-v">{{ doc.construction_management }}</td>
 								<td class="pf-k">เวลาทำงาน</td>
 								<td class="pf-v">
-									{%- if doc.start_time %}{{ (doc.start_time | string)[:5] }} - {{ (doc.end_time | string)[:5] }} น.{% else %}-{% endif -%}
+									{%- if doc.start_time %}{% set a = (doc.start_time | string).split(":") %}{% set b = (doc.end_time | string).split(":") %}{{ "%02d:%s" | format(a[0] | int, a[1]) }} - {{ "%02d:%s" | format(b[0] | int, b[1]) if doc.end_time else "" }} น.{% else %}-{% endif -%}
 								</td>
 							</tr>
 						</tbody>
@@ -77,16 +84,17 @@
 						<thead>
 							<tr>
 								<th class="text-center" style="width: 6%">ลำดับ</th>
-								<th style="width: 40%">กิจกรรม</th>
-								<th class="text-right" style="width: 9%">ปริมาณ</th>
-								<th class="text-center" style="width: 7%">หน่วย</th>
-								<th style="width: 16%">ตำแหน่ง / พื้นที่</th>
-								<th style="width: 12%">หมายเหตุ</th>
+								<th style="width: 46%">กิจกรรม</th>
+								<th class="text-right" style="width: 10%">ปริมาณ</th>
+								<th class="text-center" style="width: 8%">หน่วย</th>
+								<th style="width: 20%">หมายเหตุ</th>
 								<th class="text-right" style="width: 10%">% โครงการ</th>
 							</tr>
 						</thead>
-						<tbody>
-							{%- for row in doc.items %}
+						{%- for row in doc.items %}
+						{%- set subs = doc.details | selectattr("wbs", "equalto", row.wbs) | list %}
+						{#- งานกับงานย่อยแถวแรกอยู่ tbody เดียวกัน ไม่ให้ชื่องานค้างท้ายหน้า #}
+						<tbody class="pf-row-keep">
 							<tr>
 								<td class="text-center">{{ loop.index }}</td>
 								<td>
@@ -98,14 +106,21 @@
 									{%- else %}{{ pct.format(row.percent or 0) }}%{% endif -%}
 								</td>
 								<td class="text-center">{{ row.uom or "" }}</td>
-								<td>{{ row.location or "" }}</td>
-								<td>{{ row.remarks or "" }}</td>
+								<td>{{ [row.location, row.remarks] | select | join(" · ") }}</td>
 								<td class="text-right">{{ "{:,.4f}".format(row.project_percent or 0) }}%</td>
 							</tr>
-							{%- else %}
-							<tr><td colspan="7" class="empty">ไม่มีรายการ</td></tr>
-							{%- endfor %}
+							{%- for d in subs[:1] %}{{ sub_row(d) }}{% endfor %}
 						</tbody>
+						{%- if subs | length > 1 %}
+						<tbody>
+							{%- for d in subs[1:] %}{{ sub_row(d) }}{% endfor %}
+						</tbody>
+						{%- endif %}
+						{%- else %}
+						<tbody>
+							<tr><td colspan="6" class="empty">ไม่มีรายการ</td></tr>
+						</tbody>
+						{%- endfor %}
 					</table>
 					<div class="pf-total">
 						<span>
@@ -232,8 +247,8 @@
 						</tbody>
 					</table>
 					</div>
-				</td>
-			</tr>
-		</tbody>
-	</table>
+		</div>
+	</div>
+	<div id="ec-pages"></div>
 </div>
+{{ paginate_script() }}

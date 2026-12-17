@@ -368,7 +368,7 @@ load();
 }
 .hr-steps li.is-done b::after {
 	content: " ✓";
-	color: var(--tone-green, #15803d);
+	color: var(--ss-success);
 }
 .hr-actions {
 	display: flex;

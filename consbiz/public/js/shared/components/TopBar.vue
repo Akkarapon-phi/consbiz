@@ -72,7 +72,7 @@
 			<Icon name="chevron-down" :size="14" />
 		</button>
 		<slot name="search" />
-		<!-- ค้นหาทั้งระบบ (GlobalSearch ใน AppShell, Ctrl/⌘ + G) คนละอย่างกับ slot search ของหน้ารายการ -->
+		<!-- ค้นหาทั้งระบบ (GlobalSearch ใน AppShell, Ctrl/⌘ + K) คนละอย่างกับ slot search ของหน้ารายการ -->
 		<button
 			v-if="open_global_search"
 			type="button"
@@ -87,17 +87,6 @@
 		<!-- ผู้ที่เปิดจากลิงก์โดยไม่ login (boot.guest, แอปผู้รับเหมา) ไม่มีการแจ้งเตือน -->
 		<NotificationBell v-if="!boot.guest" />
 		<slot name="actions" />
-		<!-- ตั้งค่าของหมวด: ปกติอยู่เมนู ⋯ ของหัวรายการ หน้าที่ไม่มีหัวรายการ (มือถือบางหน้า) ใช้ปุ่มนี้แทน -->
-		<button
-			v-if="settings_here"
-			type="button"
-			class="ss-icon-btn ss-topbar-settings"
-			title="ตั้งค่า"
-			aria-label="ตั้งค่า"
-			@click="module_settings.open()"
-		>
-			<Icon name="sliders" :size="19" />
-		</button>
 		<button
 			v-if="show_header_user"
 			ref="header_user_button"
@@ -167,12 +156,8 @@ const open_company = inject("open_company_picker", null);
 const open_launcher = inject("open_launcher", null);
 const user_menu = inject("user_menu", null);
 const open_global_search = inject("open_global_search", null);
-const module_settings = inject("module_settings", null);
-const settings_here = computed(
-	() => !props.back_to && !!module_settings?.key.value && module_settings.heads.value === 0
-);
-// ป้ายคีย์ลัดเป็น ⌘G ทุกเครื่อง (ตกลง 2026-11-16) Windows/Linux ไม่มีปุ่ม ⌘ กด Ctrl+G ได้เหมือนกัน (AppShell)
-const search_key = "⌘G";
+// ป้ายคีย์ลัดเป็น ⌘K ทุกเครื่อง (ตกลง 2026-11-16) Windows/Linux ไม่มีปุ่ม ⌘ กด Ctrl+K ได้เหมือนกัน (AppShell)
+const search_key = "⌘K";
 const header_user_button = ref(null);
 const section = computed(() => app.sections[state.section]);
 const LOGO = "/assets/consbiz/site_app/logo-96.png";

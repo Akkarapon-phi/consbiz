@@ -1166,7 +1166,7 @@ load(anchor.value);
 	background-color: var(--ss-surface-2);
 }
 .lb-day.is-holiday small {
-	color: var(--ss-text-danger, #be123c);
+	color: var(--ss-danger);
 	opacity: 1;
 	font-weight: 600;
 }
@@ -1281,7 +1281,7 @@ load(anchor.value);
 }
 .lb-idle {
 	background: var(--tone-rose);
-	color: #fff;
+	color: var(--ss-on-danger);
 }
 .lb-team-list {
 	display: flex;

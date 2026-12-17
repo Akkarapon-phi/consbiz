@@ -14,6 +14,10 @@ Plan editor: `views/pm/AGENTS.md`. Store/stock: `views/store/AGENTS.md`. Purchas
 - Overview: actual/plan % + S-curve (`SCurve.vue`, data `dashboard.progress_curve`), report calendar (`get_site_calendar`)
   + tabs report table / requests; multi-select and print as one file (`ReportList.vue`, `site_app.get_report_list` / `reports_pdf`).
 - Write Daily Report / request-approve-decline Daily Request in the app (`ReportForm.vue` step form, `ReportView.vue`, API `site_app.save_report`).
+  Steps/tabs have no numbers and can be switched freely; all checks run only on save (`step_error`). Required fields carry a red `*` (`.ss-field-label em`, or `.ss-req` where there is no label).
+  Like desk, the form has one primary "บันทึก" (saves as draft: Daily Request `Draft`); confirm (report) / "ส่งขออนุมัติ" (request, `send_request`) is on the view page after saving.
+  View page = one column whose cards follow the edit tabs (facts/KPIs → items → people/machines → notes, titles = tab labels, `STEP_LABELS` must match `STEPS`);
+  a row's remarks show under the task name; each card's pencil opens the form at that tab (`report-form?step=<key>`). No day photos section (photos belong to tasks/sub-tasks).
   The app sends only fields in `FORM_FIELDS` / `ITEM_FIELDS`; everything else is computed in the document's validate as on desk.
 - New forms keep a draft in localStorage while typing (survives lost signal).
 - Requests can be made for any day (back-dated allowed).

@@ -12,7 +12,7 @@ from frappe.utils import flt, fmt_money, getdate, strip_html_tags
 
 from consbiz import contract_terms
 from consbiz.utils import image_data_uri
-from consbiz.warehouse_delivery import get_warehouse_delivery, joined
+from consbiz.warehouse_delivery import get_doc_delivery, joined
 
 # ขอบกระดาษ มม. (บน ขวา ล่าง ซ้าย)
 MARGINS = "8 10 8 15"
@@ -211,7 +211,7 @@ TABLE_HEAD = (
 
 
 def footer(doc):
-	wh = get_warehouse_delivery(doc.get("set_warehouse"), legacy=True)
+	wh = get_doc_delivery(doc, legacy=True)
 	issuer = frappe.db.get_value("User", frappe.session.user, "full_name") or "-"
 	totals = [
 		("จำนวนเงินที่ชำระ", doc.get("custom_paid_amount")),
@@ -386,7 +386,7 @@ def data_of(doc):
 		logo=image_data_uri(company.company_logo) if company.company_logo else "",
 		supplier=supplier,
 		project=frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "",
-		wh=get_warehouse_delivery(doc.get("set_warehouse")),
+		wh=get_doc_delivery(doc),
 		issuer=frappe.db.get_value("User", frappe.session.user, "full_name") or "",
 	)
 

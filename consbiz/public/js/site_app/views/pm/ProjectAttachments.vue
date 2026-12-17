@@ -216,7 +216,7 @@ async function remove(file) {
 }
 .pm-document-form,
 .pm-document-list {
-	border-top: 1px solid var(--ss-purchase-card-border);
+	border-top: 1px solid var(--ss-border);
 }
 .pm-document-form {
 	display: grid;
@@ -246,7 +246,7 @@ async function remove(file) {
 	padding: 12px 0;
 }
 .pm-document-row + .pm-document-row {
-	border-top: 1px solid var(--ss-purchase-card-border);
+	border-top: 1px solid var(--ss-border);
 }
 .pm-document-row:last-child {
 	padding-bottom: 0;

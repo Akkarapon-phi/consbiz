@@ -19,7 +19,11 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from consbiz import row_social, store_app
-from consbiz.warehouse_delivery import WAREHOUSE_DELIVERY_FIELDS, get_warehouse_delivery, warehouse_delivery
+from consbiz.warehouse_delivery import (
+	WAREHOUSE_DELIVERY_FIELDS,
+	get_doc_delivery,
+	warehouse_delivery,
+)
 
 PAGE = 30
 SOON_DAYS = 7
@@ -434,8 +438,10 @@ def get_docs(
 	)
 	decorate(rows, config)
 	base_pdf = pdf_url(doctype, "__NAME__")
+	html_print = print_html_of(doctype)
 	for row in rows:
 		row.pdf_url = base_pdf.replace("__NAME__", quote_plus(row.name))
+		row.print_html = html_print
 	if cint(export):
 		frappe.has_permission(doctype, "export", throw=True)
 		return {"rows": rows}
@@ -970,7 +976,7 @@ def get_doc(kind, name):
 	purchase = purchase_view_fields(doc) if is_purchase else None
 	return {
 		**({"purchase_view": purchase} if is_purchase else {}),
-		**({"delivery": get_warehouse_delivery(purchase["set_warehouse"])} if is_purchase and "set_warehouse" in purchase else {}),
+		**({"delivery": get_doc_delivery(doc)} if is_purchase and "set_warehouse" in purchase else {}),
 		**header_info(doc, kind),
 		"project_name": frappe.db.get_value("Project", project, "project_name") if project else None,
 		"steps": steps_of(doc, kind),
@@ -1283,6 +1289,8 @@ FORM = {
 			"taxes_and_charges",
 			DISCOUNT,
 			*DEDUCT,
+			# สถานที่จัดส่งที่แก้เองในใบ (ว่าง = ใช้ข้อมูลคลัง)
+			"custom_delivery_override",
 			# ผู้ลงนาม (consbiz/doc_approval.py)
 			"custom_approver",
 		),
@@ -1583,6 +1591,9 @@ def apply_form(doc, kind, data):
 			row = frappe.new_doc(doc.meta.get_field("items").options, parent_doc=doc, parentfield="items")
 			if project and row.meta.has_field("project"):
 				row.project = project
+		if is_new_row and item.get("links"):
+			row.item_code = item["item_code"]
+			apply_pull_links(row, kind, item["links"])
 		if warehouse and (is_new_row or warehouse != old_warehouse) and row.meta.has_field("warehouse"):
 			row.warehouse = warehouse
 		old_uom = row.get("uom")
@@ -1661,6 +1672,16 @@ def tax_templates(doc):
 	)
 
 
+def pulled_links(row, kind):
+	"""ช่องอ้างอิงเอกสารต้นทางของแถว (ฟอร์มใช้กันดึงแถวเดิมซ้ำ) None = ไม่ได้มาจากเอกสารอื่น"""
+	links = {}
+	for _doctype, _method, fields in (PULL_SOURCES.get(kind) or {}).values():
+		for field in fields:
+			if row.get(field):
+				links[field] = row.get(field)
+	return links or None
+
+
 def serialize_form(doc, kind):
 	form = FORM[kind]
 	party_field = form["party"]
@@ -1690,6 +1711,7 @@ def serialize_form(doc, kind):
 				"custom_wbs": row.get("custom_wbs"),
 				"custom_vat_nocal": cint(row.get("custom_vat_nocal")),
 				"uoms": item_uoms(row.item_code),
+				"links": pulled_links(row, kind),
 			}
 		)
 	header = {field: doc.get(field) for field in form["header"] if doc.meta.has_field(field)}
@@ -1739,11 +1761,30 @@ def item_uoms(item_code):
 def print_html_of(doctype):
 	"""แบบพิมพ์ที่ใช้ในแอปเป็น HTML ของ ConsERP ที่แบ่งหน้าเอง (print_settings.COPIES_FORMATS) = ปุ่มพิมพ์เปิดหน้าตัวอย่าง iframe
 	(คม เร็ว ติ๊กต้นฉบับ/สำเนา) ไม่ใช่ = None (ปุ่มพิมพ์เปิด PdfViewer ตามเดิม)"""
-	from consbiz.print_settings import COPIES_FORMATS
+	from consbiz.print_settings import COPIES_FORMATS, HTML_FORMATS
 	from consbiz.site_app import print_options
 
 	print_format, _generator = print_options(doctype)
-	return {"format": print_format, "copies": 1} if print_format in COPIES_FORMATS else None
+	if print_format in COPIES_FORMATS:
+		return {"format": print_format, "copies": 1}
+	return {"format": print_format, "copies": 0} if print_format in HTML_FORMATS else None
+
+
+@frappe.whitelist()
+def html_format_pdf(doctype, name):
+	"""PDF ของเอกสารที่ใช้แบบพิมพ์ HTML (print_settings.HTML_FORMATS เช่น Daily Report) ปุ่มแชร์/โหลดของหน้าตัวอย่าง
+	HTML ไม่มีไฟล์จากเว็บ จึงไม่รอ Chromium โหลดฟอนต์ (ทางของ download_pdf ใช้ ~60 วินาที ถ้า URL ไซต์เข้าไม่ถึง)"""
+	from consbiz.consbiz.doctype.construction_management.print_pdf import render_pdf
+	from consbiz.print_settings import HTML_FORMATS, standalone_html
+
+	print_format = (print_html_of(doctype) or {}).get("format")
+	if print_format not in HTML_FORMATS:
+		frappe.throw(_("เอกสารนี้ไม่ได้ใช้แบบพิมพ์ HTML"))
+	frappe.has_permission(doctype, "read", name, throw=True)
+	frappe.local.response.filename = f"{name}.pdf"
+	# ขอบ 0: แผ่น A4 ของ paginate.js มีขอบในตัวแล้ว ใส่ซ้ำ = Chromium ย่อทั้งแผ่น ไม่ตรงหน้าตัวอย่าง
+	frappe.local.response.filecontent = render_pdf(standalone_html(doctype, name, print_format), 210, 297, 0)
+	frappe.local.response.type = "pdf"
 
 
 def print_fields(doc):
@@ -1763,7 +1804,7 @@ def get_form(kind, name=None, source=None, project=None, company=None, plan_rows
 	apply_form(doc, kind, {"items": serialize_form(doc, kind)["items"]})
 	out = serialize_form(doc, kind)
 	if DOCS[kind]["section"] == "buy" and "set_warehouse" in out:
-		out["delivery"] = get_warehouse_delivery(doc.get("set_warehouse"))
+		out["delivery"] = get_doc_delivery(doc)
 		# เก็บค่าที่ระบุไว้แยกจากค่าเริ่มต้น เพื่อให้คลังเริ่มต้นตามโครงการที่เลือกในฟอร์ม
 		out["set_warehouse"] = saved_warehouse
 	if has_cost_center:
@@ -1820,7 +1861,7 @@ def preview_doc(kind, data):
 		"summary": out["summary"],
 		"items": out["items"],
 		"default_cost_center": doc.flags.form_default_cost_center,
-		**({"delivery": get_warehouse_delivery(doc.get("set_warehouse"))} if "set_warehouse" in out else {}),
+		**({"delivery": get_doc_delivery(doc)} if "set_warehouse" in out else {}),
 	}
 
 
@@ -2102,18 +2143,194 @@ def search_parties(kind, txt=None, company=None):
 		blocked = {r.parent for r in restricted} - allowed
 		if blocked:
 			filters["name"] = ("not in", list(blocked))
+	meta = frappe.get_meta(doctype)
+	extra = [f for f in ("tax_id", "branch_code") if meta.has_field(f)]
 	or_filters = None
 	if txt:
 		like = f"%{txt.strip()}%"
 		or_filters = {"name": ("like", like), label: ("like", like)}
-	return frappe.get_list(
+		if "tax_id" in extra:
+			or_filters["tax_id"] = ("like", like)
+	rows = frappe.get_list(
 		doctype,
 		filters=filters,
 		or_filters=or_filters,
-		fields=["name as value", f"{label} as label"],
+		fields=["name as value", f"{label} as label", *extra],
 		order_by="modified desc",
 		limit_page_length=30,
 	)
+	for r in rows:
+		r.description = party_note(r.pop("tax_id", None), r.pop("branch_code", None))
+	return rows
+
+
+def party_note(tax_id, branch):
+	"""บรรทัดรองของตัวเลือกคู่ค้า: เลขประจำตัวผู้เสียภาษี · สาขา (00000 = สำนักงานใหญ่)"""
+	parts = []
+	if tax_id:
+		parts.append(_("เลขภาษี {0}").format(tax_id))
+	if branch:
+		branch = str(branch).strip()
+		parts.append(_("สำนักงานใหญ่") if branch in ("00000", "0") else _("สาขา {0}").format(branch))
+	return " · ".join(parts) or None
+
+
+# ดึงรายการจากเอกสารอื่นเข้าฟอร์ม (ปุ่ม "ดึงจากเอกสาร" ใต้ตารางรายการ, ตกลง 2026-12-11)
+# kind ปลายทาง → แหล่ง → (DocType, mapper ของ ERPNext, ช่องอ้างอิงของแถวปลายทาง: (เอกสาร, แถว))
+PULL_SOURCES = {
+	"po": {
+		"mr": (
+			"Material Request",
+			"erpnext.stock.doctype.material_request.material_request.make_purchase_order",
+			("material_request", "material_request_item"),
+		),
+		"sq": (
+			"Supplier Quotation",
+			"erpnext.buying.doctype.supplier_quotation.supplier_quotation.make_purchase_order",
+			("supplier_quotation", "supplier_quotation_item"),
+		),
+	},
+}
+# ช่องของแถวที่คัดลอกจากแถวที่ดึงมา (นอกจากช่องอ้างอิง) ถ้าแถวปลายทางมีช่องนั้น
+PULL_ROW_FIELDS = ("custom_wbs",)
+
+
+def pull_config(kind, source):
+	sources = PULL_SOURCES.get(kind) or {}
+	if source not in sources:
+		frappe.throw(_("ดึงรายการจากเอกสารชนิดนี้ไม่ได้"))
+	return sources[source]
+
+
+@frappe.whitelist()
+def pull_sources(kind, source, company=None, supplier=None, project=None, txt=None, required_by=None):
+	"""เอกสารที่ดึงรายการเข้าฟอร์มได้ (ส่งแล้ว ยังดำเนินการไม่ครบ ตามสิทธิ์อ่าน)
+	ใบขอซื้อ: ประเภทซื้อ ของบริษัท/โครงการเดียวกัน, ใบเสนอราคา: ของผู้ขายที่เลือก (ยังไม่เลือก = ทุกผู้ขาย)"""
+	config_of(kind)
+	doctype = pull_config(kind, source)[0]
+	meta = frappe.get_meta(doctype)
+	filters = {"docstatus": 1}
+	if company:
+		filters["company"] = company
+	if source == "mr":
+		filters.update(material_request_type="Purchase", status=("in", ["Pending", "Partially Ordered"]))
+		if project and meta.has_field("custom_project"):
+			filters["custom_project"] = project
+		if required_by:
+			filters["schedule_date"] = ("<=", required_by)
+		fields = ["name", "transaction_date", "schedule_date", "status", "per_ordered", "owner"]
+		if meta.has_field("custom_project"):
+			fields.append("custom_project as project")
+	else:
+		filters["status"] = "Submitted"
+		if supplier:
+			filters["supplier"] = supplier
+		fields = ["name", "transaction_date", "valid_till", "status", "supplier", "supplier_name", "grand_total", "currency"]
+	or_filters = None
+	if txt:
+		like = f"%{txt.strip()}%"
+		or_filters = {"name": ("like", like)}
+		if source == "sq":
+			or_filters["supplier_name"] = ("like", like)
+	rows = frappe.get_list(
+		doctype,
+		filters=filters,
+		or_filters=or_filters,
+		fields=fields,
+		order_by="transaction_date desc, modified desc",
+		limit_page_length=50,
+	)
+	if rows:
+		child = frappe.get_meta(doctype).get_field("items").options
+		count_of = {}
+		for parent in frappe.get_all(
+			child, filters={"parent": ("in", [r.name for r in rows]), "parenttype": doctype}, pluck="parent"
+		):
+			count_of[parent] = count_of.get(parent, 0) + 1
+		for r in rows:
+			r.items = count_of.get(r.name, 0)
+			if source == "mr":
+				r.owner_name = frappe.utils.get_fullname(r.pop("owner"))
+	return rows
+
+
+@frappe.whitelist()
+def pull_items(kind, source, names, company=None, rows=None):
+	"""รายการที่ยังดำเนินการไม่ครบของเอกสารที่เลือก ผ่าน mapper ของ ERPNext (ยอดคงเหลือ หน่วย ราคา)
+	แถวที่ได้มี links = ช่องอ้างอิงเอกสาร/แถวต้นทาง apply_form ตรวจอีกครั้งก่อนบันทึก"""
+	config_of(kind)
+	doctype, method, (doc_field, row_field) = pull_config(kind, source)
+	names = frappe.parse_json(names) if isinstance(names, str) else names
+	# rows = เลือกทีละรายการ: เฉพาะแถวต้นทางเหล่านี้ (ว่าง = ทุกแถวที่ยังค้าง)
+	wanted = set(frappe.parse_json(rows) if isinstance(rows, str) else rows or [])
+	rows, parties, projects = [], set(), set()
+	for name in names or []:
+		src = frappe.get_doc(doctype, name)
+		src.check_permission("read")
+		if src.docstatus != 1:
+			frappe.throw(_("{0} ต้องส่งแล้วจึงดึงรายการได้").format(name))
+		if company and src.company != company:
+			frappe.throw(_("{0} เป็นของบริษัทอื่น").format(name))
+		if src.get("supplier"):
+			parties.add(src.supplier)
+		projects.add(src.get("custom_project") or src.get("project") or None)
+		mapped = frappe.get_attr(method)(name)
+		for row in mapped.get("items") or []:
+			if not row.get(row_field) or flt(row.qty) <= 0 or (wanted and row.get(row_field) not in wanted):
+				continue
+			links = {doc_field: row.get(doc_field) or name, row_field: row.get(row_field)}
+			for field in PULL_ROW_FIELDS:
+				if row.get(field):
+					links[field] = row.get(field)
+			rows.append(
+				{
+					"key": None,
+					"item_code": row.item_code,
+					"item_name": row.item_name,
+					"qty": flt(row.qty),
+					"uom": row.uom,
+					"stock_uom": row.get("stock_uom"),
+					"rate": flt(row.get("rate")),
+					"description": row.get("description"),
+					"schedule_date": row.get("schedule_date"),
+					"uoms": item_uoms(row.item_code),
+					"links": links,
+				}
+			)
+	if len(parties) > 1:
+		frappe.throw(_("ใบเสนอราคาที่เลือกมาจากผู้ขายต่างกัน เลือกของผู้ขายรายเดียว"))
+	supplier = next(iter(parties), None)
+	return {
+		"rows": rows,
+		# โครงการเดียวกันทุกใบ = ใช้เป็นโครงการของฟอร์มได้ (ฟอร์มยังไม่ระบุ)
+		"project": next(iter(projects)) if len(projects) == 1 else None,
+		"supplier": supplier,
+		"supplier_label": frappe.db.get_value("Supplier", supplier, "supplier_name") if supplier else None,
+	}
+
+
+def apply_pull_links(row, kind, links):
+	"""ใส่ช่องอ้างอิงของแถวที่ดึงมา (เฉพาะแถวใหม่) หลังตรวจว่าแถวต้นทางเป็นของเอกสารนั้น ส่งแล้ว อ่านได้ และสินค้าตรงกัน"""
+	if not links:
+		return
+	links = frappe.parse_json(links) if isinstance(links, str) else links
+	for doctype, _method, (doc_field, row_field) in (PULL_SOURCES.get(kind) or {}).values():
+		parent, child_name = links.get(doc_field), links.get(row_field)
+		if not (parent and child_name):
+			continue
+		child = frappe.get_meta(doctype).get_field("items").options
+		src = frappe.db.get_value(child, child_name, ["parent", "item_code"], as_dict=True)
+		if not src or src.parent != parent or src.item_code != row.item_code:
+			frappe.throw(_("รายการ {0} ไม่ตรงกับ {1}").format(row.item_code, parent))
+		if frappe.db.get_value(doctype, parent, "docstatus") != 1 or not frappe.has_permission(
+			doctype, "read", parent
+		):
+			frappe.throw(_("ดึงรายการจาก {0} ไม่ได้").format(parent))
+		row.set(doc_field, parent)
+		row.set(row_field, child_name)
+	for field in PULL_ROW_FIELDS:
+		if links.get(field) and row.meta.has_field(field):
+			row.set(field, links[field])
 
 
 @frappe.whitelist()

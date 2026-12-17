@@ -128,7 +128,7 @@
 					class="ss-icon-btn"
 					title="PDF / พิมพ์"
 					aria-label="PDF / พิมพ์"
-					@click="pdf = true"
+					@click="printer?.print()"
 				>
 					<Icon name="printer" :size="18" />
 				</button>
@@ -185,7 +185,16 @@
 			@close="deleting = false"
 			@deleted="after_delete"
 		/>
-		<PdfViewer :open="pdf" :url="doc?.pdf_url" :name="name" :title="config.label" @close="pdf = false" />
+		<DocPrint
+			v-if="doc"
+			ref="printer"
+			:doctype="config.doctype"
+			:name="name"
+			:title="config.label"
+			:format="doc.print_html?.format"
+			:with_copies="doc.print_html?.copies !== 0"
+			:pdf_url="doc.pdf_url"
+		/>
 	</aside>
 </template>
 
@@ -193,7 +202,7 @@
 import { computed, ref, watch } from "vue";
 import Icon from "../components/Icon.vue";
 import Skeleton from "../components/Skeleton.vue";
-import PdfViewer from "../components/PdfViewer.vue";
+import DocPrint from "./DocPrint.vue";
 import DeleteSheet from "../components/DeleteSheet.vue";
 import { DOC_KINDS, go_doc, in_app } from "./kinds.js";
 import { call, celebrate, desk_url, money, num, post, show_error, thai_date } from "../api.js";
@@ -205,7 +214,7 @@ const emit = defineEmits(["close", "changed"]);
 
 const config = computed(() => DOC_KINDS[props.kind]);
 const doc = ref(null);
-const pdf = ref(false);
+const printer = ref(null);
 const confirm = ref(false);
 const busy = ref(false);
 const deleting = ref(false);

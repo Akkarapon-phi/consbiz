@@ -43,7 +43,7 @@ function resize() {
 	ctx.scale(ratio, ratio);
 	ctx.lineCap = "round";
 	ctx.lineJoin = "round";
-	ctx.strokeStyle = getComputedStyle(el).color || "#111";
+	ctx.strokeStyle = getComputedStyle(el).color || getComputedStyle(el).getPropertyValue("--ss-text").trim();
 	signed.value = false;
 	emit("update:modelValue", null);
 }

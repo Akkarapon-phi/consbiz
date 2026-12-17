@@ -37,9 +37,9 @@ export const MODULE_META = {
 			icon: "hardhat",
 		},
 		pm: {
-			label: "แผนงาน",
-			title: "แผนงาน",
-			note: "ภาพรวม แผนงาน Look-ahead ทรัพยากร การเงิน เอกสาร",
+			label: "โครงการ",
+			title: "โครงการ",
+			note: "ภาพรวม ข้อมูลโครงการ แผนงาน Look-ahead ทรัพยากร การเงิน เอกสาร",
 			icon: "gantt",
 		},
 		// ขอซื้อ: หน้างานขอวัสดุ/สิ่งของไปยังออฟฟิศ (หน้าใบขอซื้อชุดเดียวกับจัดซื้อ)
@@ -158,6 +158,18 @@ export const DESKTOP = {
 	home: "desktop",
 
 	tabs: [{ view: "desktop", label: "หน้าแรก", icon: "grid" }],
+};
+
+// ตั้งค่าระบบ: หมวดพิเศษของ bundle หน้างาน+ออฟฟิศ เปิดได้เฉพาะผู้ดูแลระบบ (site_app.bundle.js) ปุ่มอยู่ท้ายแถบข้าง ไม่อยู่ในตารางหมวด
+export const SETTINGS = {
+	key: "settings",
+	label: "ตั้งค่าระบบ",
+	title: "ตั้งค่าระบบ",
+	note: "ตั้งค่าของแต่ละหมวด",
+	icon: "settings",
+	home: "settings",
+
+	tabs: [{ view: "settings", label: "ตั้งค่าระบบ", icon: "settings" }],
 };
 
 // หมวดที่ผู้ใช้เปิดได้ของทุกแอป (ไม่มี boot.modules = เฉพาะหมวดของแอปนี้)

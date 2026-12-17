@@ -7,13 +7,13 @@ Employee self service and the approval inbox: `public/js/self_app/AGENTS.md`.
 
 - Menu groups (2026-11-17): time (attendance `hr-attendance`, shifts `hr-shifts`) / pay (salary advances `hr-salary-advances`, payroll `hr-payroll`,
   adjustments, salaries, WHT certificates) / expenses (expense advances `hr-expense-advances`, claims `hr-claims`) / people (employees `hr-employees`, contracts, warnings `hr-warnings`).
-- Section settings (2026-11-18) = ⋯ of the list header → dialog "ตั้งค่าบุคคล" (`SettingsDialog` + `module_pages`, first topic = `groups[open group].settings`).
+- Section settings (System Manager only, 2026-12-16) = ⋯ of the list header → dialog "ตั้งค่าระบบบุคคล" (`SettingsDialog` + `module_topics`, also on `/conserp/settings/hr`, first topic = `groups[open group].settings`).
   Topics `hr-time` / `hr-pay` / `hr-expense` / `hr-people` (`settings/HrSettings.vue`: values from `hr_setup.PARAMS`, one row each like Frappe settings,
   + readiness checks `hr_setup.MODULES`). Old URL `hr-setup/<module>` opens this dialog.
 - HR setup checks (`hr_setup.py` `CHECKS`/`FIXES`, `HrSetup.vue`): company holidays, accounts, deductions, Payroll Settings, salary by working days,
   social security `SSO_FORMULA` = 5% of (base x payment_days/total_working_days + OT), base 1,650-17,500, progressive tax slabs, Payroll Period,
   leave policies/periods/quotas `STATUTORY_LEAVES` (sick 30, personal 3, annual 6; sick/personal not prorated by joining month `FULL_YEAR_LEAVES`), Roles.
-  Auto-fix = HR Manager/System Manager, re-runnable. Items needing an account choice link to desk. Run after every production deploy (these settings are data, not code).
+  Auto-fix = System Manager, re-runnable. Items needing an account choice link to desk. Run after every production deploy (these settings are data, not code).
 - Social security formula is built from the same table as labour (`hr_setup.sso_formula`); setup checks warn when the rate changes.
 
 ## Attendance summary (`hr_attendance.py`, `HrAttendance.vue`)

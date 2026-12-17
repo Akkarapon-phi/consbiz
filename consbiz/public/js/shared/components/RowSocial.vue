@@ -202,7 +202,7 @@ async function add_comment() {
 }
 .ss-row-comment {
 	padding-block: 8px;
-	border-bottom: 1px solid var(--ss-line);
+	border-bottom: 1px solid var(--ss-border);
 	overflow-wrap: anywhere;
 }
 .ss-row-comment header {

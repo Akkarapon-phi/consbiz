@@ -1,24 +1,27 @@
 <template>
 	<div>
 		<TopBar :title="title" :subtitle="subtitle" back_to="reports" :back_params="back_params">
-			<template #actions>
+			<template #status>
 				<span v-if="doc?.name" class="ss-tag tone-gray">ร่าง</span>
 			</template>
 		</TopBar>
 
 		<div class="ss-content">
 			<!-- หัวฟอร์ม: หัวข้อของฟอร์มทีละขั้นอยู่ที่แถบขั้นตอน (.ss-steps) หัวนี้มีแค่ปุ่ม (มือถือ = แถบล่าง) -->
+			<div v-if="setup" :class="{ 'ss-rv-stick': wide }">
 			<FormHead
-				v-if="setup"
 				:model-value="current"
-				:tabs="wide ? [{ value: current, label: `${step + 1}. ${steps[step].label}` }] : null"
+				:tabs="wide ? steps.map((s) => ({ value: s.key, label: s.label })) : null"
 				:actions="actions"
 				:busy="saving"
+				@update:model-value="(key) => jump(steps.findIndex((s) => s.key === key))"
 			/>
+			</div>
 			<Skeleton v-if="!setup" :rows="3" />
-			<div v-else class="ss-wizard">
+			<div v-else class="ss-wizard ss-wizard--tabs">
 				<!-- ขั้นตอน: แตะย้อนไปขั้นที่ผ่านมาได้ จอกว้าง (≥1180) เป็นแถบซ้ายพร้อมสรุปของแต่ละขั้น -->
 				<nav
+					v-if="!wide"
 					class="ss-steps"
 					:style="{ '--count': steps.length, '--step': step }"
 					aria-label="ขั้นตอน"
@@ -102,20 +105,51 @@
 											type="button"
 											class="ss-choice"
 											:class="{ 'is-active': doc.weather === w }"
-											@click="doc.weather = doc.weather === w ? null : w"
+											@click="pick_weather(w)"
 										>
 											<Icon :name="weather_icon(w)" :size="16" /> {{ w }}
 										</button>
 									</div>
 								</div>
-								<label class="ss-field">
-									<span class="ss-field-label">ผลกระทบต่องาน</span>
-									<input
-										v-model="doc.weather_impact"
-										class="ss-input"
-										placeholder="เช่น หยุดงานกลางแจ้ง 1 ชั่วโมง"
-									/>
-								</label>
+								<div v-if="is_rainy" class="ss-field">
+									<span class="ss-field-label">ช่วงเวลาที่{{ doc.weather }}</span>
+									<div v-for="(w, i) in doc.weather_periods" :key="i" class="ss-weather-row">
+										<TimeInput v-model="w.start_time" label="เวลาเริ่ม" placeholder="เริ่ม" />
+										<span>–</span>
+										<TimeInput v-model="w.end_time" label="เวลาจบ" placeholder="จบ" />
+										<button type="button" class="ss-icon-btn" aria-label="ลบช่วงนี้" @click="doc.weather_periods.splice(i, 1)">
+											<Icon name="x" :size="16" />
+										</button>
+									</div>
+									<button type="button" class="ss-photogroup-add" @click="add_weather_period">
+										<Icon name="plus" :size="14" :stroke="2.6" /> เพิ่มช่วงเวลา
+									</button>
+								</div>
+								<div class="ss-field">
+									<label class="ss-checkline">
+										<input v-model="doc.has_weather_impact" type="checkbox" :true-value="1" :false-value="0" />
+										<span>สภาพอากาศมีผลกระทบต่องาน</span>
+									</label>
+									<div v-if="doc.has_weather_impact" class="ss-weather-impact">
+										<label class="ss-field">
+											<span class="ss-field-label">จำนวนชั่วโมงที่หยุดงาน<em>*</em></span>
+											<input
+												v-model.number="doc.weather_lost_hours"
+												type="number"
+												inputmode="decimal"
+												min="0"
+												max="24"
+												step="0.25"
+												class="ss-input"
+												placeholder="เช่น 2.5"
+											/>
+										</label>
+										<label class="ss-field">
+											<span class="ss-field-label">รายละเอียด (ถ้ามี)</span>
+											<input v-model="doc.weather_impact" class="ss-input" placeholder="เช่น หยุดงานเทคอนกรีต" />
+										</label>
+									</div>
+								</div>
 								<div v-if="doc.daily_request" class="ss-facts">
 									<div class="ss-fact">
 										<span>ตามคำขออนุมัติ</span><b>{{ doc.daily_request }}</b>
@@ -124,14 +158,14 @@
 							</template>
 							<template v-else>
 								<div class="ss-form-row">
-									<label class="ss-field">
+									<div class="ss-field">
 										<span class="ss-field-label">เริ่มงาน</span>
-										<input v-model="doc.start_time" class="ss-input" type="time" />
-									</label>
-									<label class="ss-field">
+										<TimeInput v-model="doc.start_time" label="เริ่มงาน" clearable />
+									</div>
+									<div class="ss-field">
 										<span class="ss-field-label">เลิกงาน</span>
-										<input v-model="doc.end_time" class="ss-input" type="time" />
-									</label>
+										<TimeInput v-model="doc.end_time" label="เลิกงาน" clearable />
+									</div>
 								</div>
 								<Picker
 									v-model="doc.approver"
@@ -163,8 +197,8 @@
 						<Empty
 							v-if="!doc.items.length"
 							icon="list-checks"
-							:title="is_report ? 'วันนี้ทำงานอะไรบ้าง' : 'จะทำงานอะไรบ้าง'"
-							text="เพิ่มงานตามแผนของวันนี้ หรือเลือกงานจากแผนงาน"
+							:title="is_report ? 'วันนี้ทำงานอะไรบ้าง *' : 'จะทำงานอะไรบ้าง *'"
+							text="ต้องมีอย่างน้อย 1 งาน: เพิ่มงานตามแผนของวันนี้ หรือเลือกงานจากแผนงาน"
 						/>
 						<TransitionGroup
 							tag="div"
@@ -186,8 +220,9 @@
 										><i class="ss-wbs">{{ row.wbs }}</i>
 										{{ task_of(row).group_path || row.group_path }}</span
 									>
-									<div class="ss-task-progress">
-										<div class="ss-plan-bar ss-plan-bar--sm">
+								</div>
+								<div class="ss-task-progress">
+									<div class="ss-plan-bar ss-plan-bar--sm">
 											<span
 												class="ss-plan-bar-plan"
 												:style="{
@@ -208,7 +243,6 @@
 											<span v-else>คงเหลือ {{ pct(100 - prev_pct(row)) }}%</span>
 										</div>
 									</div>
-								</div>
 								<button
 									type="button"
 									class="ss-icon-btn ss-icon-btn--sm ss-task-del"
@@ -230,7 +264,8 @@
 									/>
 									<Stepper v-else v-model="row.percent" :step="5" :max="100" :invalid="show_errors && !!row_error(row)" />
 									<span class="ss-task-unit">
-										{{ is_qty(row) ? task_of(row).uom || "หน่วย" : "%" }}
+										{{ is_qty(row) ? task_of(row).uom || "หน่วย" : "%"
+										}}<em class="ss-req" title="จำเป็น (ยกเว้นมีงานย่อย)">*</em>
 									</span>
 									</div>
 									<!-- % ที่คำนวณ: ทศนิยม 3 ตำแหน่งเสมอ ตัวเลขกว้างเท่าเดิม ปุ่มครบไม่ขยับ -->
@@ -251,20 +286,13 @@
 								</div>
 								<div class="ss-task-notes">
 									<input
-										v-model="row.location"
-										class="ss-input ss-input--sm"
-										aria-label="ตำแหน่ง"
-										placeholder="ตำแหน่ง เช่น ชั้น 2 โซน B"
-									/>
-									<input
 										v-model="row.remarks"
 										class="ss-input ss-input--sm"
 										aria-label="หมายเหตุ"
-										:placeholder="
-											is_report ? 'หมายเหตุของงานนี้ (ถ้ามี)' : 'หมายเหตุ (ถ้ามี)'
-										"
+										placeholder="หมายเหตุ"
 									/>
 								</div>
+								<SubWorks class="ss-task-photos" :details="doc.details" :photos="is_report ? doc.photos : null" :wbs="row.wbs" :suggestions="detail_names" />
 							</div>
 						</TransitionGroup>
 						<button type="button" class="ss-add-row" @click="task_sheet = true">
@@ -298,19 +326,28 @@
 									</button>
 								</div>
 								<div class="ss-res-add">
-									<input
-										v-model="new_role"
-										class="ss-input ss-input--sm"
-										placeholder="ตำแหน่งอื่น เช่น ช่างไม้"
-										@keydown.enter.prevent="add_role"
+									<ComboBox
+										v-if="!labour_new"
+										:model-value="null"
+										class="ss-res-pick"
+										:options="labour_options"
+										placeholder="เลือกตำแหน่งเพิ่ม"
+										empty_text="ไม่มีในรายการ กดปุ่มสร้างใหม่"
+										@update:model-value="(v) => v && add_role(v)"
 									/>
-									<button
-										type="button"
-										class="ss-btn ss-btn--soft ss-btn--sm"
-										:disabled="!new_role.trim()"
-										@click="add_role"
-									>
-										เพิ่ม
+									<template v-else>
+										<input
+											v-model="new_role"
+											class="ss-input ss-input--sm"
+											placeholder="ชื่อตำแหน่งใหม่ เช่น ช่างไม้"
+											@keydown.enter.prevent="add_role()"
+										/>
+										<button type="button" class="ss-btn ss-btn--soft ss-btn--sm" :disabled="!new_role.trim()" @click="add_role()">
+											เพิ่ม
+										</button>
+									</template>
+									<button type="button" class="ss-btn ss-btn--soft ss-btn--sm" @click="labour_new = !labour_new">
+										{{ labour_new ? "เลือกจากรายการ" : "สร้างใหม่" }}
 									</button>
 								</div>
 								<!-- คนงานรายวันที่ธุรการลงเวลาไว้ในวันนั้น (หมวดธุรการ) แทนจำนวนของตำแหน่งเดียวกัน -->
@@ -357,28 +394,37 @@
 									</label>
 								</div>
 								<div class="ss-res-add">
-									<input
-										v-model="new_equipment"
-										class="ss-input ss-input--sm"
-										placeholder="เครื่องจักรอื่น"
-										@keydown.enter.prevent="add_equipment"
+									<ComboBox
+										v-if="!equipment_new"
+										:model-value="null"
+										class="ss-res-pick"
+										:options="equipment_options"
+										placeholder="เลือกเครื่องจักรเพิ่ม"
+										empty_text="ไม่มีในรายการ กดปุ่มสร้างใหม่"
+										@update:model-value="(v) => v && add_equipment(v)"
 									/>
-									<button
-										type="button"
-										class="ss-btn ss-btn--soft ss-btn--sm"
-										:disabled="!new_equipment.trim()"
-										@click="add_equipment"
-									>
-										เพิ่ม
+									<template v-else>
+										<input
+											v-model="new_equipment"
+											class="ss-input ss-input--sm"
+											placeholder="ชื่อเครื่องจักรใหม่"
+											@keydown.enter.prevent="add_equipment()"
+										/>
+										<button type="button" class="ss-btn ss-btn--soft ss-btn--sm" :disabled="!new_equipment.trim()" @click="add_equipment()">
+											เพิ่ม
+										</button>
+									</template>
+									<button type="button" class="ss-btn ss-btn--soft ss-btn--sm" @click="equipment_new = !equipment_new">
+										{{ equipment_new ? "เลือกจากรายการ" : "สร้างใหม่" }}
 									</button>
 								</div>
 							</div>
 						</div>
 					</div>
 
-					<!-- 4. ปัญหา / หมายเหตุ + สรุป -->
+					<!-- 4. ปัญหา / หมายเหตุ -->
 					<div v-else key="notes" class="ss-step-body">
-						<div class="ss-cols ss-cols--review">
+						<div class="ss-cols ss-cols--single">
 							<div class="ss-form">
 								<template v-if="is_report">
 									<label class="ss-field">
@@ -415,35 +461,6 @@
 									<span class="ss-field-label">หมายเหตุ</span>
 									<textarea v-model="doc.remarks" class="ss-input" rows="2"></textarea>
 								</label>
-							</div>
-
-							<div class="ss-form ss-review-card">
-								<h2 class="ss-section-title ss-section-title--first">
-									<span><Icon name="list-checks" :size="16" /> สรุปก่อน{{ is_report ? "ส่ง" : "ขออนุมัติ" }}</span>
-								</h2>
-								<div class="ss-facts ss-facts--grid ss-review">
-									<div class="ss-fact">
-										<span>วันที่</span><b>{{ thai_date(doc.date, { year: true }) }}</b>
-									</div>
-									<div v-if="is_report" class="ss-fact">
-										<span>สภาพอากาศ</span><b>{{ doc.weather || "–" }}</b>
-									</div>
-									<div v-else class="ss-fact">
-										<span>ผู้อนุมัติ</span><b>{{ approver_label || "–" }}</b>
-									</div>
-									<div class="ss-fact">
-										<span>งาน</span><b>{{ doc.items.length }} รายการ</b>
-									</div>
-									<div class="ss-fact">
-										<span>ความคืบหน้า</span><b>+{{ pct3(project_percent) }}%</b>
-									</div>
-									<div class="ss-fact">
-										<span>บุคลากร</span><b>{{ labour_total }} คน</b>
-									</div>
-									<div class="ss-fact">
-										<span>เครื่องจักร</span><b>{{ equipment_total }}</b>
-									</div>
-								</div>
 							</div>
 						</div>
 					</div>
@@ -524,7 +541,6 @@
 <script setup>
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, step_actions } from "../../../shared/form_actions.js";
-import { use_wide } from "../../../shared/table.js";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import Icon from "../../../shared/components/Icon.vue";
@@ -533,6 +549,10 @@ import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
+import { use_wide } from "../../../shared/table.js";
+import TimeInput from "../../../shared/components/TimeInput.vue";
+import ComboBox from "../../../shared/components/ComboBox.vue";
+import SubWorks from "../../../shared/components/SubWorks.vue";
 import Stepper from "../../../shared/components/Stepper.vue";
 import { REPORT_KINDS } from "../../sections.js";
 import {
@@ -577,8 +597,6 @@ const TOLERANCE = 1e-6;
 
 const setup = ref(null);
 const doc = ref(null);
-const step = ref(0);
-const direction = ref("next");
 const saving = ref(false);
 const task_sheet = ref(false);
 const task_txt = ref("");
@@ -587,14 +605,27 @@ const new_role = ref("");
 // แสดงข้อผิดพลาดของแถวหลังกดถัดไป/บันทึกครั้งแรก (ไม่แดงตั้งแต่ยังไม่ได้กรอก)
 const show_errors = ref(false);
 const new_equipment = ref("");
+
+// ?step=<key> = เปิดที่แท็บนั้น (ปุ่มดินสอของแต่ละการ์ดในหน้า view)
+const step = ref(Math.max(0, STEPS.findIndex((s) => s.key === params.step)));
+const direction = ref("next");
 // ขั้นที่ผ่านแล้ว (ย้อนไปแก้แล้วกระโดดกลับได้)
 const reached = ref(is_new ? 0 : STEPS.length - 1);
 
 const steps = STEPS;
 const current = computed(() => steps[step.value].key);
 const wide = use_wide();
-// ปุ่มของหัวฟอร์ม: ขั้นกลาง = ย้อนกลับ / ถัดไป, ขั้นสุดท้าย = บันทึก (รายงาน: ยืนยันที่หน้าดู) หรือ ส่งอนุมัติ (คำขอ)
+// ปุ่มหลัก = บันทึก (เป็นร่าง) เหมือนระบบเต็ม: รายงานยืนยันที่หน้าดู, คำขอกดส่งขออนุมัติที่หน้าดู (site_app.send_request)
+const final_save = () => save(0);
+// ปุ่มของหัวฟอร์ม: ขั้นกลาง = ย้อนกลับ / ถัดไป, ขั้นสุดท้าย = บันทึก (รายงาน: ยืนยันที่หน้าดู) หรือ ส่งขออนุมัติ (คำขอ)
 const actions = computed(() => {
+	// จอกว้างมีแถบขั้นตอนให้กดข้ามได้ ไม่ต้องมีปุ่มย้อนกลับ/ถัดไป: บันทึก (คำขอ: ส่งอนุมัติ) ได้ทุกขั้น
+	if (wide.value)
+		return step_actions({
+			stage: "draft",
+			is_new: true,
+			save: final_save,
+		});
 	const back_step = step.value > 0 && {
 		key: "prev",
 		label: "ย้อนกลับ",
@@ -604,7 +635,8 @@ const actions = computed(() => {
 	if (step.value < steps.length - 1)
 		return step_actions({
 			stage: "draft",
-			extra: [back_step],
+			// บันทึกได้ทุกขั้น ไม่ต้องไปถึงขั้นสุดท้าย (ขั้นที่ยังไม่ผ่านตรวจ จะพากลับไปที่ขั้นนั้น)
+			extra: [back_step, { key: "save-now", label: LABELS.save, icon: "check", run: () => save(0) }],
 		}).concat([
 			{
 				key: "next",
@@ -617,7 +649,7 @@ const actions = computed(() => {
 	return step_actions({
 		stage: "draft",
 		is_new: true,
-		save: is_report ? () => save(0) : { label: LABELS.send, icon: "send", run: () => save(0) },
+		save: final_save,
 		extra: [back_step],
 	});
 });
@@ -625,7 +657,7 @@ const title = computed(() =>
 	is_new ? (is_report ? "เขียนรายงาน" : "ขออนุมัติล่วงหน้า") : `แก้ไข${kind.short}`
 );
 const subtitle = computed(() =>
-	doc.value ? `${thai_date(doc.value.date, { year: true })} · ${doc.value.name || kind.label}` : ""
+	doc.value ? doc.value.name || kind.label : ""
 );
 const back_params = computed(() => (doc.value ? { day: doc.value.date } : {}));
 
@@ -659,6 +691,9 @@ async function load(date) {
 		}
 		setup.value = result;
 		doc.value = restore_draft() || result.doc;
+		if (is_report && !doc.value.photos) doc.value.photos = [];
+		if (!doc.value.details) doc.value.details = [];
+		if (is_report && !doc.value.weather_periods) doc.value.weather_periods = [];
 		if (!result.editable) {
 			toast("เอกสารนี้แก้ไขไม่ได้แล้ว", "warning");
 			go("report-view", { kind: params.kind, name: params.name }, { replace: true });
@@ -713,12 +748,15 @@ function date_changed() {
 
 // ---------------------------------------------------------------- ขั้นตอน
 
-function step_error(index) {
+// ตรวจตอนกดบันทึกเท่านั้น (สลับขั้นได้อิสระ) sending = คำขอที่ส่งขออนุมัติ (ร่างยังไม่ต้องมีผู้อนุมัติ)
+function step_error(index, sending = true) {
 	const key = steps[index].key;
 	const d = doc.value;
 	if (key === "general") {
 		if (!d.date) return "กรุณาเลือกวันที่";
-		if (!is_report && !d.approver) return "กรุณาเลือกผู้อนุมัติ";
+		if (!is_report && sending && !d.approver) return "กรุณาเลือกผู้อนุมัติ";
+		if (is_report && d.has_weather_impact && !(Number(d.weather_lost_hours) > 0))
+			return "กรุณาระบุจำนวนชั่วโมงที่หยุดงาน";
 	}
 	if (key === "items") {
 		if (!d.items.length)
@@ -730,32 +768,16 @@ function step_error(index) {
 }
 
 function move(delta) {
-	if (delta > 0) {
-		const error = step_error(step.value);
-		if (error) {
-			show_errors.value = true;
-			toast(error, "error");
-			vibrate([30, 40, 30]);
-			return;
-		}
-	}
 	direction.value = delta > 0 ? "next" : "prev";
 	step.value += delta;
 	reached.value = Math.max(reached.value, step.value);
 	window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-const can_jump = (i) => i <= reached.value;
+// ข้ามไปขั้นไหนก็ได้ ไม่ตรวจ (ตรวจทุกขั้นตอนกดบันทึก)
+const can_jump = () => true;
 function jump(i) {
-	if (i === step.value || !can_jump(i)) return;
-	// ข้ามไปข้างหน้าได้เมื่อขั้นระหว่างทางไม่มีข้อผิดพลาด
-	for (let k = step.value; k < i; k++) {
-		const error = step_error(k);
-		if (error) {
-			toast(error, "error");
-			return;
-		}
-	}
+	if (i === step.value) return;
 	direction.value = i > step.value ? "next" : "prev";
 	step.value = i;
 }
@@ -765,6 +787,18 @@ function jump(i) {
 const tasks_by_wbs = computed(() => Object.fromEntries((setup.value?.tasks || []).map((t) => [t.wbs, t])));
 const task_of = (row) => tasks_by_wbs.value[row.wbs] || {};
 const chosen = computed(() => new Set(doc.value?.items.map((r) => r.wbs)));
+// ช่วงเวลาที่ฝนตกในวันเดียว (หลายช่วงได้) ชั่วโมงที่หยุดงานรวมทั้งวันกรอกที่ช่อง "มีผลกระทบ" (ใช้ประกอบขอขยายระยะเวลา)
+// ฝนตก/ฝนตกหนัก/พายุ = ระบุช่วงเวลาที่ตก (หลายช่วงได้) ตรงกับ daily_report.RAINY_WEATHER
+const RAINY_WEATHER = ["ฝนตก", "ฝนตกหนัก", "พายุ"];
+const is_rainy = computed(() => RAINY_WEATHER.includes(doc.value?.weather));
+function pick_weather(w) {
+	doc.value.weather = doc.value.weather === w ? null : w;
+	// เลือกฝนตก ฯลฯ: เปิดช่องระบุช่วงเวลาช่วงแรกให้เลย
+	if (RAINY_WEATHER.includes(doc.value.weather) && !doc.value.weather_periods.length) add_weather_period();
+}
+const add_weather_period = () => doc.value.weather_periods.push({ start_time: "", end_time: "" });
+// ชื่องานย่อยที่เคยพิมพ์ในรายงานนี้ ใช้เป็นตัวเลือกแนะนำ
+const detail_names = computed(() => [...new Set((doc.value?.details || []).map((x) => x.detail).filter(Boolean))]);
 const is_qty = (row) => Number(task_of(row).quantity ?? row.boq_qty) > 0;
 const prev_pct = (row) => Number(task_of(row).previous_percent ?? row.previous_percent) || 0;
 const prev_qty = (row) => Number(task_of(row).previous_qty ?? row.previous_qty) || 0;
@@ -780,8 +814,16 @@ function qty_step(row) {
 	return [1, 2, 5, 10].map((m) => m * base).find((s) => s >= rough) || base * 10;
 }
 
+// งานที่มีงานย่อยกรอกไว้ลงปริมาณ 0 ได้ (ตรงกับ wbs_with_details ใน daily_work_detail.py)
+const has_details = (row) =>
+	(doc.value?.details || []).some(
+		(x) => x.wbs === row.wbs && (String(x.detail || "").trim() || String(x.remarks || "").trim() || Number(x.qty))
+	);
+
 function row_error(row) {
-	if (row_percent(row) <= 0) return is_report ? "กรอกปริมาณที่ทำได้" : "กรอกปริมาณที่จะทำ";
+	const value = row_percent(row);
+	if (value < 0 || (value === 0 && !has_details(row)))
+		return is_report ? "กรอกปริมาณที่ทำได้ (หรือเพิ่มงานย่อย)" : "กรอกปริมาณที่จะทำ (หรือเพิ่มงานย่อย)";
 	if (prev_pct(row) + row_percent(row) > 100 + TOLERANCE + 0.005) {
 		return is_qty(row)
 			? `เกินปริมาณคงเหลือ ${num(remaining(row))} ${task_of(row).uom || ""} (ส่วนเกินทำเป็นงานเพิ่ม VO)`
@@ -858,8 +900,19 @@ const equipment_total = computed(() =>
 	(doc.value?.equipment || []).reduce((s, r) => s + (Number(r.qty) || 0), 0)
 );
 
-function add_role() {
-	const role = new_role.value.trim();
+const labour_new = ref(false);
+const equipment_new = ref(false);
+// ตัวเลือกจากข้อมูลหลัก ที่ยังไม่มีในเอกสาร
+const pick_options = (names, used) =>
+	(names || []).filter((n) => !used.includes(n)).map((n) => ({ value: n, label: n }));
+const labour_options = computed(() =>
+	pick_options(setup.value?.resource_options?.labour, (doc.value?.labour || []).map((r) => r.role))
+);
+const equipment_options = computed(() =>
+	pick_options(setup.value?.resource_options?.equipment, (doc.value?.equipment || []).map((r) => r.equipment))
+);
+function add_role(name) {
+	const role = (name || new_role.value).trim();
 	if (!role) return;
 	if (!doc.value.labour.some((r) => r.role === role)) doc.value.labour.push({ role, qty: 1 });
 	new_role.value = "";
@@ -882,8 +935,8 @@ async function pull_labour() {
 		pulling.value = false;
 	}
 }
-function add_equipment() {
-	const equipment = new_equipment.value.trim();
+function add_equipment(name) {
+	const equipment = (name || new_equipment.value).trim();
 	if (!equipment) return;
 	if (!doc.value.equipment.some((r) => r.equipment === equipment))
 		doc.value.equipment.push({ equipment, qty: 1, hours: 0 });
@@ -908,6 +961,7 @@ const approver_label = computed(
 );
 
 // สรุปสั้นๆ ใต้ชื่อขั้น (แถบขั้นตอนด้านซ้ายบนจอกว้าง)
+// สรุปสั้นๆ ใต้ชื่อขั้น (แถบขั้นตอนด้านซ้ายบนจอกว้าง)
 function step_hint(key) {
 	const d = doc.value;
 	if (!d) return "";
@@ -923,12 +977,12 @@ function step_hint(key) {
 	return `ตรวจทานแล้ว${is_report ? "ส่ง" : "ขออนุมัติ"}`;
 }
 
-// Ctrl/⌘ + Enter = ถัดไป (ขั้นสุดท้าย = ส่ง/ขออนุมัติ) สำหรับคีย์บอร์ดบนจอใหญ่
+// Ctrl/⌘ + Enter = ถัดไป (ขั้นสุดท้าย = ส่ง/ขออนุมัติ) สำหรับคีย์บอร์ดบนจอใหญ่ สำหรับคีย์บอร์ดบนจอใหญ่
 function on_shortcut(event) {
 	if (!(event.ctrlKey || event.metaKey) || event.key !== "Enter" || !setup.value || saving.value) return;
 	if (task_sheet.value) return;
 	event.preventDefault();
-	if (step.value < steps.length - 1) move(1);
+	if (!wide.value && step.value < steps.length - 1) move(1);
 	else save(is_report && setup.value.can_submit ? 1 : 0);
 }
 window.addEventListener("keydown", on_shortcut);
@@ -944,10 +998,11 @@ function weather_icon(text) {
 
 async function save(submit) {
 	for (let i = 0; i < steps.length; i++) {
-		const error = step_error(i);
+		const error = step_error(i, is_report || !!submit);
 		if (error) {
 			show_errors.value = true;
 			toast(error, "error");
+			vibrate([30, 40, 30]);
 			direction.value = i < step.value ? "prev" : "next";
 			step.value = i;
 			return;
@@ -958,6 +1013,10 @@ async function save(submit) {
 		const d = doc.value;
 		const data = {
 			...d,
+			// รูปของงานที่ถูกลบออกจากรายงานไม่ส่งไป
+			photos: (d.photos || []).filter((p) => !p.wbs || d.items.some((row) => row.wbs === p.wbs)),
+			weather_periods: is_rainy.value ? (d.weather_periods || []).filter((w) => w.start_time || w.end_time) : [],
+			details: (d.details || []).filter((x) => d.items.some((row) => row.wbs === x.wbs)),
 			// งานมีปริมาณส่งปริมาณ งานเหมาส่ง % (ระบบคำนวณอีกค่าให้)
 			items: d.items.map((row) => ({
 				wbs: row.wbs,
@@ -976,7 +1035,7 @@ async function save(submit) {
 		clear_draft();
 		reload_summary();
 		await celebrate(
-			is_report ? (submit ? "ส่งรายงานแล้ว" : "บันทึกร่างแล้ว") : "ส่งขออนุมัติแล้ว",
+			submit ? (is_report ? "ส่งรายงานแล้ว" : "ส่งขออนุมัติแล้ว") : "บันทึกร่างแล้ว",
 			result.name
 		);
 		go("report-view", { kind: params.kind, name: result.name }, { replace: true });

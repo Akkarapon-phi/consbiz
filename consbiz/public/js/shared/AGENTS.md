@@ -21,6 +21,10 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Every section of every app is at `/conserp/<section>` (every bundle `base: "/conserp"`). The server picks the bundle by section name (`website_route_rules`):
   site + office = one bundle (`site_app.bundle.js` in `www/site.html`, merged 2026-11-17); Self Service = `www/self.html` (`_SELF_SECTIONS`).
   Section names and view names must be unique across a bundle (`go(view)` finds the section via `ROUTES`).
+- Login = our own page `/conserp/login` (`www/conserp_login.html/.py`, route first in `website_route_rules`, 2026-12-13): inside the PWA scope, so no browser bar over the app.
+  Plain HTML + JS (no bundle) posting to Frappe `/api/method/login`; Guest on `www/site.py` / `self.py`, session expiry (`api.js`) and logout all go there.
+  `redirect-to` passes `safe_target` (local paths only, tested in `consbiz/test_conserp_login.py`). Not yet: OTP/2FA, LDAP/social login, password reset
+  (page tells the user to contact the admin). `www/contractor.py` still uses Frappe `/login` (outsiders, not part of the PWA).
 - Old URLs `/site`, `/office`, `/conserp/office`, `/store`, `/conserp/admin` (→ `labour`) redirect (`website_redirects`, first match wins).
 - Entry from desk: Desktop Icon "ConsERP" (`consbiz/desktop_icon/conserp.json`, External → /conserp/desktop) and "ConsOffice" (`consoffice.json` → /conserp/purchase,
   patch `add_consoffice_to_desktop_layouts`). Users with their own Desktop Layout only see new icons that are in their layout (patch `add_conserp_to_desktop_layouts`).
@@ -66,7 +70,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Project/company picker and avatar are in `TopBar.vue`; mobile has a full-width scope row under the top bar. View/form pages never switch project mid-way.
 - Site sections require a project. Office sections (`filter_sections`) use the project as a filter (`app.project_filter` = getter by open section, `is_filter_section`).
   One selected project shared by all sections. `configure({ no_project: true })` = AppShell neither loads nor shows projects.
-- Global search = `GlobalSearch.vue` from TopBar or Ctrl/⌘+G, API `site_app.global_search` limited by permissions, results open via `open_document`.
+- Global search = `GlobalSearch.vue` from TopBar or Ctrl/⌘+K, API `site_app.global_search` limited by permissions, results open via `open_document`.
 - Keyboard shortcuts (`shortcuts.js`, `app.shortcuts`): lists `/` search, `n` new, `j`/`k` move row; view pages `e` edit, `p` PDF, `i` info panel;
   `?` = shortcut sheet (`ShortcutHelp.vue`, also in avatar menu). `SHORTCUT_GROUPS` must match each page's `use_shortcuts`.
 - Tooltips everywhere = `components/AppTooltip.vue` (mounted once in AppShell); pages just write `title`.
@@ -79,15 +83,19 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   No permission = not shown (not disabled). The API always re-checks. New menus/buttons must be tied to a permission.
 - Delete in app: `components/DeleteSheet.vue` + `store_app.can_delete` / `delete_document` (draft or cancelled + delete permission). New document kinds with a view page must send `can_delete`.
 
-## Settings dialog (2026-11-18)
+## Settings (2026-12-16)
 
-- `components/SettingsDialog.vue`, topics in `settings_pages.js`. Two sets:
-  - Personal = avatar menu (`PERSONAL`): profile (`settings/ProfileSettings.vue`, name via `site_app.update_my_profile` + Frappe `update_password`),
-    appearance (`AppearanceSettings.vue`, colour mode `theme.js` + script in `www/*.html`), permissions overview.
-  - Section settings = ⋯ menu of the list header `ListHead` (`MODULE`, `section.settings` or `groups[].settings` = key; AppShell provides `module_settings`;
-    pages without ListHead show a TopBar button instead). Never build a separate settings page per section; add a topic to `MODULE` + the section's `settings`.
-- Permissions (pick section, add Role) = `settings/PermissionSettings.vue` + `consbiz/app_settings.py` (wraps Frappe Custom DocPerm).
+- Topics live in `settings_pages.js`. Two separate sets:
+  - "บัญชีของฉัน" = avatar menu (`PERSONAL`, everyone): profile (`settings/ProfileSettings.vue`, name via `site_app.update_my_profile` + Frappe `update_password`),
+    appearance (`AppearanceSettings.vue`, colour mode `theme.js` + script in `www/*.html`). No system settings here.
+  - "ตั้งค่าระบบ" = per section (`MODULE`, read through `module_topics(section)`), System Manager only (`boot.can.settings`; `module_topics` returns [] for others). Two entries, same topics:
+    ⋯ menu of the section's `ListHead` ("ตั้งค่าระบบ<หมวด>", own section only, `SettingsDialog.vue`, AppShell provides `module_settings`), and
+    the system settings page `/conserp/settings[/<section>/<topic>]` (`settings/SystemSettings.vue`, special section `SETTINGS` in modules.js, site bundle only;
+    button at the end of the rail, on mobile at the end of `SectionLauncher`; Self Service links to it). One page per section, never all in one page.
+- Never put a settings button in the TopBar or on the home page. `section.settings` / `groups[].settings` = topic opened first from ⋯.
+- Every section gets a "สิทธิ์การใช้งาน" topic automatically = `settings/PermissionSettings.vue` (`module` = "app:section") + `consbiz/app_settings.py` (wraps Frappe Custom DocPerm).
   Section documents are listed in `MODULES` there; new sections/documents must be added.
+- Write endpoints of print formats, approvals and HR settings also require System Manager (`EDIT_ROLES`, `MANAGER_ROLES`). Labour accounts and contract templates use DocType permissions.
 - Dark mode in CSS = `:where([data-theme="dark"])`; never `@media (prefers-color-scheme: dark)`.
   In `<style scoped>` use `[data-theme="dark"] .x` (Vue puts `[data-v]` inside `:where` and nothing matches).
 
@@ -139,3 +147,5 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 
 - Each module approves on its own pages when the user has permission, using `approvals/ApprovalSheet.vue` + `approvals/kinds.js` (KINDS/MODULES/`find_pending`).
   The inbox that collects them is in `public/js/self_app/AGENTS.md`.
+- Photos open in `components/ImageViewer.vue` (full screen in the app, uses the `.ss-pdf` shell, prev/next, swipe, tap to zoom). Never open photos with `target="_blank"`.
+- Times use `components/TimeInput.vue` (hour grid, then 5-minute grid, same popover as `DateInput`); never `<input type="time">`. Step forms may show the steps as header tabs on wide screens (`ReportForm.vue`: `ss-wizard--tabs`, tabs through `FormHead` `:tabs`) instead of the left rail.

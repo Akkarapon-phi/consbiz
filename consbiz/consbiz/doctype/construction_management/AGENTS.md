@@ -11,6 +11,8 @@ ConsERP plan editor UI: `public/js/site_app/views/pm/AGENTS.md`.
 - Actual progress is stored in `Construction Progress Entry`, created by the system when a `Daily Report` is submitted or progress is entered on the Gantt page.
   Users never enter it directly.
 - `Daily Request` (request to approve work in advance) creates no Progress Entry. Submit = approved; then exactly one Daily Report can be created from it.
+  Status `Draft` (2026-12-17) = saved but not sent: no approver needed, no ToDo, cannot be approved/rejected. Saving with any other status = send (`Pending`, approver required, ToDo assigned);
+  desk saves still send. App: `save_report(submit=1)` sends, `submit=0` keeps `Draft`; `site_app.send_request` sends a draft from the view.
 - One day may have several DR / DRQ (split between people). The form shows which ones exist for that day (`consbiz.show_same_day` in `utils.js`).
 - % plan / S-curve in `public/js/construction_management/schedule.js` must always match Python.
 - Predecessors (FS/SS/FF/SF + lag) are ASAP: `apply_dependencies` exists in Python and `schedule.js` and must match.
@@ -92,3 +94,28 @@ ConsERP plan editor UI: `public/js/site_app/views/pm/AGENTS.md`.
 - A Baseline needs a submitted BOQ. Submitting a BOQ requires the plan to be in sync (`BOQ.before_submit`). After submit, changes go through VO.
   A BOQ with a plan cannot be cancelled (`BOQ.before_cancel`).
 - Totals/WBS numbers in `BoqForm.vue` must match `calculate_row` / `assign_wbs` in `boq.py`.
+
+## Daily Report photos and print (2026-12-13)
+
+- Photos = child table `photos` (`Daily Report Photo`: `image` Attach Image, `wbs` empty = day photo, `caption`). `wbs` must be an item of the same report (`validate_photos`).
+  App: `PhotoStrip.vue` in `ReportForm.vue` (per item + day photos; upload without attach, saved via `save_report`), shown in `ReportView.vue`.
+  Loose image Files attached to the document (from desk) show as day photos (`site_app.legacy_photos`).
+- Print: Print Format `Daily Report` is in `print_settings.HTML_FORMATS`, so the app shows it in the HTML preview (`DocPrint.vue`, `/printview` + iframe print, no PDF needed first);
+  `print_html_of` returns `copies: 0` (no original/copy ticks). Keep the format to one page when possible: a page holding only the signature block looks blank.
+- Daily Report PDF from the HTML preview (share/download) = `site_docs.html_format_pdf` (`print_settings.standalone_html` inlines CSS, fonts, photos; no scripts). Frappe's `download_pdf` waited ~60 s because the Print Format's font URLs use `get_url()` (e.g. `https://host:8000`) that headless Chromium cannot reach.
+- Daily Report print format paginates with `paginate.js` (`#ec-src`, `sheet_css()`, `paginate_script()`, `data-class="pf"`) so preview = print = PDF page for page. New HTML formats in ConsERP must do the same.
+  Print Formats `Daily Request` and `Daily Request Modern 3` (same look as Daily Report Modern 3, no money: current + this request = expected %, approver comment box, two signatures) are HTML formats too (in `HTML_FORMATS`, sub-tasks under their task row). App default for Daily Request is still the standard one (`DEFAULTS`). A format left out of `HTML_FORMATS` goes through Frappe `download_pdf` and takes ~60 s (font URLs).
+- Daily Report / Daily Request have sub-tasks (`details`, child `Daily Work Detail`: wbs, detail name, remarks (free note: STA range, location, etc.; replaced the old STA field), qty, uom, key) added in the form with `SubWorks.vue`. Photos link to a sub-task by `Daily Report Photo.detail_key` (= `Daily Work Detail.key`, client-generated; empty = general photo of the work item). Sub-task quantity is informational and not added to task progress (units differ). A row may have qty/% 0 only when it has a non-empty sub-task (`wbs_with_details`, matched by `has_details` in `ReportForm.vue`); on submit it still creates a 0% Progress Entry, and any Progress Entry = task started (`task_status(..., started)`, `forecast_dates` uses its first date). Sub-tasks never become CM tasks. `daily_work_detail.validate_details` runs in both documents. Neither form asks for `location` any more (2026-12-17): the task row has only `remarks` (placeholder suggests the location), sub-task `remarks` holds STA/location; `location` stays in the DocTypes for old documents and prints as `location · remarks`. Construction Management Task has `abbr` (short name, e.g. DR04-1; editable in the desk grid only so far) used in the LINE text.
+- "ส่งเข้าไลน์" (report/request view menu) builds the LINE message with `shared/line_text.js` (`build_line_text`, `share_to_line`: Web Share with photos, clipboard fallback). Keep the format in line with how the site team writes reports in LINE.
+- Daily Report formats are chosen in the app (Reports list, ⋯ > ตั้งค่า, `print_settings.SECTIONS["work"]`): standard and Modern 3 (default, `print_settings.DEFAULTS`; grayscale, few solid fills to save ink; task short name follows the same nearest-group rule as `abbr_of` in `shared/line_text.js`). A new one must be added to `LABELS` and `HTML_FORMATS`.
+  `render_pdf` for them uses margin 0 (the A4 sheet already has its margins; adding more makes Chromium shrink the page). `<img>` must use double quotes, the company logo needs `class="pf-logo"` before `src` (else it is cropped 3:2).
+  Sub-tasks (`details`) print under their task row, first one in the same `<tbody>`.
+- Daily Report weather: `weather` options แจ่มใส/มีเมฆบางส่วน/มีเมฆมาก/ฝนตก/ฝนตกหนัก/พายุ; rainy ones (`RAINY_WEATHER`) take `weather_periods` (child `Daily Report Weather`: start/end time, any number of periods); `has_weather_impact` + `weather_lost_hours` (hours work stopped that day, required when ticked) are the data for weather reports / extension-of-time claims. Shown in form, view, print and the LINE text.
+
+## Daily Report manpower / equipment masters (2026-12-14)
+
+- `Labour Role` / `Equipment Type` (name = the text, so old reports stay valid) are Link targets of `Daily Report Labour.role` / `Daily Report Equipment.equipment`
+  (the child tables are shared with Daily Request). Edited in ConsERP master data (`md-labour-roles`, `md-equipment-types`).
+- Checkbox `is_default` (+ `sort_order`) = shown in every new report with qty 0 (`get_default_resources`); `DEFAULT_LABOUR` / `DEFAULT_EQUIPMENT` are only the seed and the fallback when no master exists.
+- Names typed in a report are created as masters by `ensure_resource_masters` (in `remove_empty_resources`, `ignore_permissions`); the form picks from `get_report_form.resource_options` (ComboBox) with "+ สร้างใหม่".
+- Seed + merge of old text: patch `seed_resource_masters` (also called from `install.py`). Construction Resource Plan `resource` stays free text.

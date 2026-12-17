@@ -881,6 +881,7 @@ def get_schedule_data(name):
 		"baseline_weight",
 		"is_variation",
 		"counted_from",
+		"abbr",
 	)
 	# เลขเดิมใน BOQ ของแต่ละแถว (เลข WBS ของแผนรันใหม่ได้ระหว่างวางแผน)
 	boq_numbers = dict(
@@ -977,6 +978,19 @@ def schedule_version(name):
 		.where(entry.construction_management == name)
 	).run()[0]
 	return f"{frappe.db.get_value('Construction Management', name, 'modified')}|{count}|{last}|{plan_versions(name)}"
+
+
+@frappe.whitelist(methods=["POST"])
+def set_task_abbr(name, task, abbr=None):
+	"""ชื่อย่อของงาน/หัวข้อกลุ่ม (Construction Management Task.abbr เช่น DK02) ใช้ต่อท้ายบรรทัดงานในข้อความรายงานไลน์
+	บันทึกทันทีที่แถวนั้น ไม่ผ่าน save_tasks (ไม่ใช่ข้อมูลแผน ไม่ต้องรอ modified/Undo และแก้ได้แม้แผนยืนยันแล้ว)"""
+	doc = frappe.get_doc("Construction Management", name)
+	doc.check_permission("write")
+	if not any(row.name == task for row in doc.tasks):
+		frappe.throw(_("ไม่พบงานนี้ในแผนงาน"))
+	abbr = (abbr or "").strip()[:60] or None
+	frappe.db.set_value("Construction Management Task", task, "abbr", abbr, update_modified=False)
+	return abbr
 
 
 def get_doc_for_update(name, modified):

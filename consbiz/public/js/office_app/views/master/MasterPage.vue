@@ -274,6 +274,8 @@ const DOCTYPES = {
 	"md-customers": "Customer",
 	"md-suppliers": "Supplier",
 	"md-projects": "Project",
+	"md-labour-roles": "Labour Role",
+	"md-equipment-types": "Equipment Type",
 };
 
 const params = state.route.params;

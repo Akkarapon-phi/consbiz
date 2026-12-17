@@ -752,6 +752,129 @@ class IntegrationTestConstructionProgress(IntegrationTestCase):
 		self.assertEqual(self.doc.tasks[1].actual_qty, 0)
 		self.assertFalse(frappe.db.exists("Construction Progress Entry", {"reference_name": report.name}))
 
+	def test_daily_report_photos(self):
+		report = self.make_report([{"wbs": "1.1", "qty": 3}])
+		report.append("photos", {"image": "/files/a.jpg", "wbs": "1.1", "caption": "เทพื้น"})
+		report.append("photos", {"image": "/files/b.jpg", "caption": "ภาพรวม"})
+		report.append("photos", {"image": None, "wbs": "1.1"})  # แถวไม่มีรูปถูกตัดทิ้ง
+		report.save()
+		self.assertEqual([(p.image, p.wbs) for p in report.photos], [("/files/a.jpg", "1.1"), ("/files/b.jpg", None)])
+
+		# รูปของงานที่ไม่อยู่ในรายงานนี้ไม่ได้
+		report.append("photos", {"image": "/files/c.jpg", "wbs": "1.2"})
+		with self.assertRaises(frappe.ValidationError):
+			report.save()
+		report.reload()
+
+		# หน้าพิมพ์ HTML มีหัวข้อรูปถ่าย รูปของงานอยู่ใต้งาน และ ไม่มีรูป = ไม่มีหัวข้อ
+		html = frappe.get_print("Daily Report", report.name, "Daily Report", doc=report)
+		self.assertIn("รูปถ่ายหน้างาน", html)
+		self.assertIn('src="/files/a.jpg"', html)
+		self.assertIn("รูปรวมของวัน", html)
+		plain = self.make_report([{"wbs": "1.2", "percent": 10}], date="2026-11-06")
+		self.assertNotIn("รูปถ่ายหน้างาน", frappe.get_print("Daily Report", plain.name, "Daily Report", doc=plain))
+
+	def test_daily_report_weather_periods(self):
+		"""ฝนตก = ระบุช่วงเวลา (หลายช่วง) อากาศอื่นไม่มีช่วงเวลา, ผลกระทบต้องระบุชั่วโมงหยุดงาน, เวลาจบต้องหลังเริ่ม"""
+		report = self.make_report([{"wbs": "1.1", "qty": 3}])
+		report.weather = "ฝนตก"
+		report.append("weather_periods", {"start_time": "09:30", "end_time": "10:30"})
+		report.append("weather_periods", {"start_time": "14:00", "end_time": "15:30"})
+		report.append("weather_periods", {})  # ไม่มีเวลา = ตัดทิ้ง
+		report.save()
+		self.assertEqual(len(report.weather_periods), 2)
+		self.assertEqual({row.condition for row in report.weather_periods}, {"ฝนตก"})
+
+		# ไม่ติ๊กผลกระทบ = ชั่วโมงเป็น 0 ติ๊กแล้วต้องระบุชั่วโมง
+		report.weather_lost_hours = 3
+		report.save()
+		self.assertEqual(report.weather_lost_hours, 0)
+		report.has_weather_impact = 1
+		report.weather_lost_hours = 0
+		with self.assertRaises(frappe.ValidationError):
+			report.save()
+		report.weather_lost_hours = 2.5
+		report.save()
+
+		report.weather_periods[0].end_time = "09:00"
+		with self.assertRaises(frappe.ValidationError):
+			report.save()
+		report.reload()
+
+		# อากาศที่ไม่ใช่ฝน = ล้างช่วงเวลา
+		report.weather = "แจ่มใส"
+		report.save()
+		self.assertFalse(report.weather_periods)
+
+	def test_daily_report_work_details(self):
+		"""งานย่อย (details): ตัดช่องว่าง/แถวว่าง สร้าง key ให้ รูปที่อ้างงานย่อยผิดงานเป็นรูปทั่วไป หน้าพิมพ์แสดงหัวย่อยของงานย่อย"""
+		report = self.make_report([{"wbs": "1.1", "qty": 3}])
+		report.append("details", {"wbs": "1.1", "key": "k1", "detail": " งานเกร้าท์ ", "remarks": "STA 1+045 - 1+025", "qty": 12, "uom": "ม."})
+		report.append("details", {"wbs": "1.1", "key": "k1", "remarks": "STA 1+025 - 1+005"})  # key ซ้ำ = สร้างใหม่
+		report.append("details", {"wbs": "1.1", "detail": "  "})  # แถวว่างถูกตัดทิ้ง
+		report.append("photos", {"image": "/files/a.jpg", "wbs": "1.1", "detail_key": "k1"})
+		report.append("photos", {"image": "/files/b.jpg", "wbs": "1.1", "detail_key": "no-such"})
+		report.save()
+		self.assertEqual([d.detail for d in report.details], ["งานเกร้าท์", None])
+		self.assertEqual(len({d.key for d in report.details}), 2)
+		self.assertEqual([p.detail_key for p in report.photos], ["k1", None])
+		html = frappe.get_print("Daily Report", report.name, "Daily Report", doc=report)
+		self.assertIn('class="pf-seg">งานเกร้าท์ · STA 1+045 - 1+025<', html)
+
+		# งานย่อยของงานที่ไม่อยู่ในรายงานไม่ได้
+		report.append("details", {"wbs": "9.9", "detail": "x"})
+		with self.assertRaises(frappe.ValidationError):
+			report.save()
+
+	def test_daily_report_zero_with_details(self):
+		"""ทำแต่งานย่อยที่ยังไม่ถึงปริมาณที่คิดเป็นเงิน: ลง 0 ได้เมื่อมีงานย่อย ไม่เพิ่ม % แต่นับเป็นวันเริ่มงานจริง"""
+		from consbiz.consbiz.doctype.construction_management.delay import (
+			actual_by_task,
+			forecast_dates,
+			task_status,
+		)
+
+		# ไม่มีงานย่อย ลง 0 ไม่ได้ (งานย่อยของงานอื่นก็ไม่นับ)
+		with self.assertRaises(frappe.ValidationError):
+			self.make_report([{"wbs": "1.1", "qty": 0}])
+		report = frappe.new_doc("Daily Report")
+		report.construction_management = self.doc.name
+		report.date = "2026-11-05"
+		report.append("items", {"wbs": "1.1", "qty": 0})
+		report.append("items", {"wbs": "1.2", "percent": 10})
+		report.append("details", {"wbs": "1.2", "detail": "งานเตรียมพื้นที่"})
+		with self.assertRaises(frappe.ValidationError):
+			report.insert()
+
+		report.append("details", {"wbs": "1.1", "detail": "ผูกเหล็ก", "remarks": "0+000 - 0+020"})
+		report.insert()
+		self.assertEqual((report.items[0].qty, report.items[0].percent, report.items[0].amount), (0, 0, 0))
+		report.submit()
+		self.doc.reload()
+		self.assertEqual(self.doc.tasks[1].actual_qty, 0)
+		# 25% x 10% (งาน 1.1 ไม่เพิ่ม)
+		self.assertAlmostEqual(self.doc.actual_progress, 2.5)
+		entry = frappe.get_last_doc("Construction Progress Entry", {"reference_name": report.name, "wbs": "1.1"})
+		self.assertEqual((entry.qty, entry.percent), (0, 0))
+
+		# มี Progress Entry 0% = เริ่มแล้ว: ไม่ใช่ "ควรเริ่มแล้วแต่ยังไม่เริ่ม" และวันเริ่มที่คาดการณ์ = วันที่รายงาน
+		day = getdate("2026-11-05")
+		progress = actual_by_task(self.doc.name, day)
+		self.assertEqual(progress[self.qty_task.name]["percent"], 0)
+		start, end = getdate("2026-11-02"), getdate("2026-11-10")
+		self.assertEqual(task_status(start, end, day, 50, 0), "not_started")
+		self.assertEqual(task_status(start, end, day, 50, 0, True), "behind")
+		forecast = forecast_dates(self.doc, day, progress, set())
+		self.assertEqual(forecast[self.qty_task.name][0], day)
+
+		report.cancel()
+		self.assertFalse(frappe.db.exists("Construction Progress Entry", {"reference_name": report.name}))
+
+	def test_daily_report_html_print(self):
+		from consbiz.site_docs import print_html_of
+
+		self.assertEqual(print_html_of("Daily Report"), {"format": "Daily Report", "copies": 0})
+
 	def test_daily_report_progress(self):
 		# ทุกงานอยู่วันที่ 2 พ.ย. แผนสะสม ณ 5 พ.ย. = 100% ยังไม่ตั้ง Baseline จึงเทียบแผนปัจจุบัน
 		# 1.1 ทำ 3/10 = 30% x น้ำหนัก 75% = 22.5%

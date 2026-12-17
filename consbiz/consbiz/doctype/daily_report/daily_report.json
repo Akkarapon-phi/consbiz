@@ -10,7 +10,10 @@
   "project",
   "company",
   "weather",
+  "has_weather_impact",
+  "weather_lost_hours",
   "weather_impact",
+  "weather_periods",
   "column_break_main",
   "date",
   "hide_completed",
@@ -19,6 +22,7 @@
   "amended_from",
   "section_break_items",
   "items",
+  "details",
   "total_amount",
   "section_break_progress",
   "today_progress",
@@ -32,6 +36,8 @@
   "labour",
   "column_break_resources",
   "equipment",
+  "section_break_photos",
+  "photos",
   "section_break_problems",
   "problems",
   "section_break_remarks",
@@ -79,13 +85,33 @@
    "fieldname": "weather",
    "fieldtype": "Autocomplete",
    "label": "Weather",
-   "options": "\u0e41\u0e08\u0e48\u0e21\u0e43\u0e2a\n\u0e21\u0e35\u0e40\u0e21\u0e06\u0e1a\u0e32\u0e07\u0e2a\u0e48\u0e27\u0e19\n\u0e21\u0e35\u0e40\u0e21\u0e06\u0e21\u0e32\u0e01\n\u0e1d\u0e19\u0e15\u0e01\u0e0a\u0e48\u0e27\u0e07\u0e40\u0e0a\u0e49\u0e32\n\u0e1d\u0e19\u0e15\u0e01\u0e0a\u0e48\u0e27\u0e07\u0e1a\u0e48\u0e32\u0e22\n\u0e1d\u0e19\u0e15\u0e01\u0e17\u0e31\u0e49\u0e07\u0e27\u0e31\u0e19\n\u0e1d\u0e19\u0e15\u0e01\u0e2b\u0e19\u0e31\u0e01\n\u0e1e\u0e32\u0e22\u0e38"
+   "options": "\u0e41\u0e08\u0e48\u0e21\u0e43\u0e2a\n\u0e21\u0e35\u0e40\u0e21\u0e06\u0e1a\u0e32\u0e07\u0e2a\u0e48\u0e27\u0e19\n\u0e21\u0e35\u0e40\u0e21\u0e06\u0e21\u0e32\u0e01\n\u0e1d\u0e19\u0e15\u0e01\n\u0e1d\u0e19\u0e15\u0e01\u0e2b\u0e19\u0e31\u0e01\n\u0e1e\u0e32\u0e22\u0e38"
+  },
+  {
+   "default": "0",
+   "fieldname": "has_weather_impact",
+   "fieldtype": "Check",
+   "label": "Weather Affected Work"
+  },
+  {
+   "depends_on": "has_weather_impact",
+   "description": "\u0e0a\u0e31\u0e48\u0e27\u0e42\u0e21\u0e07\u0e17\u0e35\u0e48\u0e2b\u0e22\u0e38\u0e14\u0e07\u0e32\u0e19\u0e40\u0e1e\u0e23\u0e32\u0e30\u0e2a\u0e20\u0e32\u0e1e\u0e2d\u0e32\u0e01\u0e32\u0e28\u0e17\u0e31\u0e49\u0e07\u0e27\u0e31\u0e19 \u0e43\u0e0a\u0e49\u0e1b\u0e23\u0e30\u0e01\u0e2d\u0e1a\u0e01\u0e32\u0e23\u0e02\u0e2d\u0e02\u0e22\u0e32\u0e22\u0e23\u0e30\u0e22\u0e30\u0e40\u0e27\u0e25\u0e32",
+   "fieldname": "weather_lost_hours",
+   "fieldtype": "Float",
+   "label": "Work Stopped (hours)",
+   "precision": "2"
   },
   {
    "description": "\u0e40\u0e0a\u0e48\u0e19 \u0e2b\u0e22\u0e38\u0e14\u0e07\u0e32\u0e19\u0e01\u0e25\u0e32\u0e07\u0e41\u0e08\u0e49\u0e07 1 \u0e0a\u0e31\u0e48\u0e27\u0e42\u0e21\u0e07",
    "fieldname": "weather_impact",
    "fieldtype": "Data",
    "label": "Weather Impact"
+  },
+  {
+   "fieldname": "weather_periods",
+   "fieldtype": "Table",
+   "label": "Weather Periods",
+   "options": "Daily Report Weather"
   },
   {
    "fieldname": "column_break_main",
@@ -143,6 +169,12 @@
    "label": "Items",
    "options": "Daily Report Item",
    "reqd": 1
+  },
+  {
+   "fieldname": "details",
+   "fieldtype": "Table",
+   "label": "Sub-tasks",
+   "options": "Daily Work Detail"
   },
   {
    "description": "\u0e21\u0e39\u0e25\u0e04\u0e48\u0e32\u0e07\u0e32\u0e19\u0e17\u0e35\u0e48\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e43\u0e19\u0e23\u0e32\u0e22\u0e07\u0e32\u0e19\u0e19\u0e35\u0e49 (\u0e15\u0e32\u0e21\u0e23\u0e32\u0e04\u0e32\u0e43\u0e19 BOQ)",
@@ -227,6 +259,17 @@
    "options": "Daily Report Equipment"
   },
   {
+   "fieldname": "section_break_photos",
+   "fieldtype": "Section Break",
+   "label": "Photos"
+  },
+  {
+   "fieldname": "photos",
+   "fieldtype": "Table",
+   "label": "Photos",
+   "options": "Daily Report Photo"
+  },
+  {
    "fieldname": "section_break_problems",
    "fieldtype": "Section Break"
   },
@@ -248,7 +291,7 @@
  "grid_page_length": 50,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-27 16:42:57.000000",
+ "modified": "2026-12-13 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Daily Report",

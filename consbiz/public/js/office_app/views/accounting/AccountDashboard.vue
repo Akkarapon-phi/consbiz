@@ -6,27 +6,23 @@
 			<LoadError v-if="failed" title="โหลดภาพรวมไม่สำเร็จ" @retry="load" />
 			<Skeleton v-else-if="!data" />
 			<template v-for="s in data" :key="s.currency">
-				<!-- การ์ดตัวเลขพร้อมบริบท ชุดเดียวกับหน้าหลักหมวด (.ss-kpi, DESIGN.md กฎข้อ 6) -->
-				<div class="summary-grid">
-					<button
-						v-for="(c, i) in cards(s)"
+				<!-- การ์ดตัวเลขชุดเดียวกับ Dashboard โครงการ (KpiCard) -->
+				<div class="ss-kcards summary-grid">
+					<KpiCard
+						v-for="c in cards(s)"
 						:key="c.view + c.label"
-						type="button"
-						class="ss-stat ss-kpi"
-						:class="{ 'is-zero': c.zero, 'is-alert': c.alert }"
-						:style="{ '--i': i }"
+						:label="c.label"
+						:value="c.value"
+						:unit="c.unit"
+						:note="c.note"
+						:icon="c.icon"
+						:tone="c.tone"
+						:meter="c.meter"
+						:zero="c.zero"
+						:alert="c.alert"
+						clickable
 						@click="go(c.view, c.params)"
-					>
-						<span class="ss-stat-label">{{ c.label }}</span>
-						<span class="ss-stat-value">{{ c.value }}</span>
-						<span v-if="c.meter != null" class="ss-meter tone-rose" role="img" :aria-label="c.note">
-							<i :style="{ width: `${c.meter}%` }"></i>
-						</span>
-						<span class="ss-kpi-meta">
-							<span>{{ c.note }}</span>
-							<span>{{ c.unit }}</span>
-						</span>
-					</button>
+					/>
 				</div>
 				<Empty v-if="!cards(s).length" icon="file" title="ไม่มีข้อมูลบัญชีที่เปิดดูได้" />
 				<section v-if="s.si || s.pi" class="ss-card">
@@ -57,6 +53,7 @@
 
 <script setup>
 import { currency_unit, go, money, thai_date } from "../../../shared/api.js";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Empty from "../../../shared/components/Empty.vue";
@@ -74,11 +71,13 @@ function card(label, view, amount, extra = {}) {
 function cards(s) {
 	const unit = unit_of(s);
 	const rows = [];
-	for (const [key, label] of [["si", "ลูกหนี้คงค้าง"], ["pi", "เจ้าหนี้คงค้าง"]]) {
+	for (const [key, label, icon] of [["si", "ลูกหนี้คงค้าง", "receive"], ["pi", "เจ้าหนี้คงค้าง", "issue"]]) {
 		const n = s[key];
 		if (!n) continue;
 		rows.push(
 			card(label, "acc-" + key, n.amount, {
+				icon,
+				tone: n.overdue ? "rose" : "blue",
 				unit: n.count ? `${unit} · ${n.count} ใบ` : unit,
 				meter: n.count && n.overdue ? (100 * n.overdue) / n.count : null,
 				note: !n.count ? "ไม่มีค้าง" : n.overdue ? `เกินกำหนด ${n.overdue} ใบ` : "ยังไม่ถึงกำหนดทั้งหมด",
@@ -86,12 +85,14 @@ function cards(s) {
 			})
 		);
 	}
-	if ("bank" in s) rows.push(card("เงินในบัญชีธนาคาร", "acc-bank-accounts", s.bank, { unit, note: "ทุกบัญชีของบริษัท" }));
+	if ("bank" in s) rows.push(card("เงินในบัญชีธนาคาร", "acc-bank-accounts", s.bank, { icon: "building", tone: "teal", unit, note: "ทุกบัญชีของบริษัท" }));
 	for (const [key, label, side] of [["receipts_waiting", "เช็ครับรอผ่าน", "in"], ["payments_waiting", "เช็คจ่ายรอผ่าน", "out"]]) {
 		const n = s[key];
 		if (n)
 			rows.push(
 				card(label, "acc-cheques-" + side, n.amount, {
+					icon: "ticket",
+					tone: "amber",
 					unit: n.count ? `${unit} · ${n.count} ฉบับ` : unit,
 					note: n.count ? "ยังไม่ผ่านธนาคาร" : "ไม่มีรอผ่าน",
 					params: { tab: "waiting" },
@@ -101,11 +102,13 @@ function cards(s) {
 	for (const [side, label] of [["in", "เงินประกันค้างรับ"], ["out", "เงินประกันค้างจ่าย"]]) {
 		const amount = s["retention_" + side];
 		if ("retention_" + side in s)
-			rows.push(card(label, "acc-retention-" + side, amount, { unit, note: amount ? "ยังไม่คืน" : "ไม่มีค้าง", params: { tab: "all" } }));
+			rows.push(card(label, "acc-retention-" + side, amount, { icon: "wallet", tone: "blue", unit, note: amount ? "ยังไม่คืน" : "ไม่มีค้าง", params: { tab: "all" } }));
 	}
 	if ("vat" in s)
 		rows.push(
 			card("ภาษีขาย − ภาษีซื้อ เดือนนี้", "acc-sales-tax", s.vat, {
+				icon: "calculator",
+				tone: "teal",
 				unit,
 				note: s.vat < 0 ? "ภาษีซื้อมากกว่า (ขอคืน/ยกไป)" : "ประมาณการภาษีที่ต้องชำระ",
 				alert: false,
@@ -115,6 +118,8 @@ function cards(s) {
 	if ("to_issue" in s)
 		rows.push({
 			label: "หัก ณ ที่จ่ายรอออกหนังสือ",
+			icon: "file",
+			tone: s.to_issue ? "amber" : "green",
 			view: "acc-payments",
 			value: s.to_issue,
 			zero: !s.to_issue,
@@ -127,13 +132,12 @@ function cards(s) {
 const payment = (key,r) => go("acc-payment",{kind:"acc-"+key,name:r.name});
 </script>
 <style scoped>
-.summary-grid,.recent-grid{display:grid;gap:var(--ss-space-4);grid-template-columns:repeat(3,minmax(0,1fr))}
+.recent-grid{display:grid;gap:var(--ss-space-4);grid-template-columns:repeat(3,minmax(0,1fr))}
 .summary-grid{margin-bottom:var(--ss-space-4)}
 .recent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ss-section-title small{font-size:var(--ss-fs-sm);font-weight:500;color:var(--ss-muted)}
-.ss-kpi .ss-stat-value{font-variant-numeric:tabular-nums}
 .aging{width:100%}
 .aging .is-zero{color:var(--ss-muted)}
 .aging-empty{margin:0}
-@media(max-width:767px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.recent-grid{grid-template-columns:1fr}.ss-kpi{min-width:0;min-height:0}.ss-kpi .ss-stat-value{font-size:var(--ss-fs-lg)}}
+@media(max-width:767px){.recent-grid{grid-template-columns:1fr}}
 </style>

@@ -238,24 +238,24 @@
 					<input v-model="type_form.name" class="ss-input" placeholder="เช่น กะเช้า, กะบ่าย" />
 				</label>
 				<div class="ss-leave-dates">
-					<label class="ss-field">
+					<div class="ss-field">
 						<span class="ss-field-label">เวลาเข้า<em>*</em></span>
-						<input v-model="type_form.start" class="ss-input" type="time" />
-					</label>
-					<label class="ss-field">
+						<TimeInput v-model="type_form.start" label="เวลาเข้า" />
+					</div>
+					<div class="ss-field">
 						<span class="ss-field-label">เวลาออก<em>*</em></span>
-						<input v-model="type_form.end" class="ss-input" type="time" />
-					</label>
+						<TimeInput v-model="type_form.end" label="เวลาออก" />
+					</div>
 				</div>
 				<div class="ss-leave-dates">
-					<label class="ss-field">
+					<div class="ss-field">
 						<span class="ss-field-label">เริ่มพัก</span>
-						<input v-model="type_form.break_start" class="ss-input" type="time" />
-					</label>
-					<label class="ss-field">
+						<TimeInput v-model="type_form.break_start" label="เริ่มพัก" clearable />
+					</div>
+					<div class="ss-field">
 						<span class="ss-field-label">สิ้นสุดพัก</span>
-						<input v-model="type_form.break_end" class="ss-input" type="time" />
-					</label>
+						<TimeInput v-model="type_form.break_end" label="สิ้นสุดพัก" clearable />
+					</div>
 				</div>
 				<div class="ss-leave-dates">
 					<label class="ss-field">
@@ -288,6 +288,7 @@ import Empty from "../../../shared/components/Empty.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
+import TimeInput from "../../../shared/components/TimeInput.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import CheckinLocation from "../master/CheckinLocation.vue";
@@ -302,7 +303,7 @@ const TABS = [
 ];
 const DOW = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
 // สีของ Shift Type (ค่าของ Frappe) → สีที่แสดง
-const COLORS = { Blue: "#2563eb", Cyan: "#0891b2", Gray: "#64748b", Green: "#16a34a", Orange: "#ea580c", Pink: "#db2777", Purple: "#7c3aed", Red: "#dc2626", Yellow: "#ca8a04" };
+const COLORS = { Blue: "var(--ss-info)", Cyan: "var(--ss-info)", Gray: "var(--ss-neutral)", Green: "var(--ss-success)", Orange: "var(--ss-warning)", Pink: "var(--ss-danger)", Purple: "var(--ss-neutral)", Red: "var(--ss-danger)", Yellow: "var(--ss-warning)" };
 const COLOR_OPTIONS = Object.keys(COLORS).map((c) => ({ value: c, label: c }));
 const color_of = (c) => COLORS[c] || COLORS.Blue;
 
@@ -542,7 +543,7 @@ load();
 }
 .hr-shift-grid th small { margin-left: 2px; }
 .hr-shift-grid th.is-today { color: var(--ss-brand); font-weight: 700; }
-.hr-shift-grid th.is-weekend { color: #b4323b; }
+.hr-shift-grid th.is-weekend { color: var(--ss-danger); }
 .hr-shift-grid tr:last-child td { border-bottom: 0; }
 .hr-shift-grid tr.is-selected td { background: var(--ss-brand-soft); }
 .hr-shift-check { width: 36px; }
@@ -567,11 +568,11 @@ button.hr-shift-cell {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.is-shift { color: #1d4ed8; background: #dbeafe; }
-.is-default { color: var(--ss-text-2); background: color-mix(in srgb, var(--ss-text) 5%, transparent); }
+.is-shift { color: var(--ss-info); background: var(--ss-info-soft); }
+.is-default { color: var(--ss-neutral); background: var(--ss-neutral-soft); }
 .is-off { color: var(--ss-muted); background: transparent; border: 1px dashed var(--ss-border) !important; }
-.is-holiday { color: #b4323b; background: #fbe6e7; }
-.is-leave { color: #7c3aed; background: #ede9fe; }
+.is-holiday { color: var(--ss-danger); background: var(--ss-danger-soft); }
+.is-leave { color: var(--ss-warning); background: var(--ss-warning-soft); }
 .is-none { color: var(--ss-muted); background: transparent; cursor: default; }
 .hr-shift-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
 .hr-shift-card.is-selected { outline: 2px solid var(--ss-brand); }

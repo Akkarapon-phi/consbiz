@@ -1,6 +1,6 @@
 <!-- หัวรายการกลางของทุกหน้า (.ss-list-head) แก้ที่นี่ที่เดียวมีผลทุกหน้า (ตกลง 2026-11-17)
      แถว 1: แท็บสถานะ (tabs + v-model) หรือ slot lead (เช่น เลือกเดือน) → slot tools (ปุ่มของหน้า) → โหลดใหม่ → ⋯ → ปุ่มหลัก (create หรือ slot primary)
-       ⋯ (ตกลง 2026-11-18) = ตั้งค่าของหมวด (AppShell provide "module_settings", หัวข้อใน settings_pages.js) + menu (คำสั่งของหน้า รูปแบบ DockMenu items)
+       ⋯ = ตั้งค่าระบบของหมวด เฉพาะผู้ดูแลระบบ (AppShell provide "module_settings", หัวข้อใน settings_pages.js) + menu (คำสั่งของหน้า รูปแบบ DockMenu items)
        ไม่มีทั้งสองอย่าง = ไม่มีปุ่ม ตั้งค่าส่วนตัวอยู่เมนู avatar ไม่อยู่ที่นี่
      แถว 2 (แถวตัวกรอง): ค้นหา (v-model:search, มีปุ่ม X) → slot filters (ตัวกรองแบบเลือก) → ปุ่มตัวกรองรวม (ขวาสุด)
        มีปุ่มตัวกรองรวม (@filters) = ตัวกรองเรียงแถวเดียว ที่ไม่พอซ่อน (ไปตั้งในหน้าตัวกรองรวมของหน้านั้น)
@@ -100,7 +100,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onBeforeUnmount, onMounted, onUpdated, ref, useSlots } from "vue";
+import { computed, inject, onUpdated, ref, useSlots } from "vue";
 import Icon from "./Icon.vue";
 import DockMenu from "./DockMenu.vue";
 import StatusTabs from "./StatusTabs.vue";
@@ -131,17 +131,13 @@ defineEmits(["update:modelValue", "update:search"]);
 
 const slots = useSlots();
 const settings = inject("module_settings", null);
-if (settings) {
-	onMounted(() => settings.heads.value++);
-	onBeforeUnmount(() => settings.heads.value--);
-}
 const more_btn = ref(null);
 const more_open = ref(false);
 const more_groups = computed(() =>
 	[
 		props.menu.length ? { items: props.menu } : null,
 		settings?.key.value
-			? { items: [{ key: "module-settings", label: "ตั้งค่า", icon: "sliders", onclick: () => settings.open() }] }
+			? { items: [{ key: "module-settings", label: settings.title.value, icon: "settings", onclick: () => settings.open() }] }
 			: null,
 	].filter(Boolean)
 );

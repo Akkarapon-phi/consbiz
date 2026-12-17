@@ -38,6 +38,12 @@ Backend: `consbiz/store_app.py` (store section API), `consbiz/site_stock.py`, `c
 - `Concrete Usage`: one per pour location (WBS + position); one ticket row per truck; does not go through stock.
 - Tick `employer_supplied` per ticket = deducted from employer billing by actual quantity. Leftover poured elsewhere goes in remarks.
   Report `Concrete Usage Summary` (can show per ticket).
+- Supplier/plant not in the system: anyone who may create Concrete Usage can add one from the form (`Picker` `create_label` → sheet →
+  `store_app.quick_create_supplier`, decided 2026-12-17). Short data only (name, type, tax ID, branch), inserted with `ignore_permissions`,
+  plus a Comment "สร้างจากหน้างาน" for accounting to review. Same name (case/spacing ignored) returns the existing Supplier.
+- App screens (`site_app/views/work/Concrete.vue`, `ConcreteForm.vue`, 2026-12-17): list KPIs count drafts too (note shows confirmed qty),
+  because pours are often left as drafts. Below 1180px a saved document collapses its header into one summary row so tickets and "เพิ่มตั๋วรถ" stay near the top.
+  Ticket sheet has "เพิ่มแล้วคันต่อไป" (keeps the sheet open, next ticket number). `planned_qty` 0 = not entered (shown blank).
 
 ## Equipment borrowing
 

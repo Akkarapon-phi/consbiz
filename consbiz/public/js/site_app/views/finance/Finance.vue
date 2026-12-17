@@ -1,4 +1,4 @@
-<!-- เมนูการเงินของหมวดแผนงาน (เฉพาะผู้ที่เห็นงบต้นทุน): tab Cash Flow / ต้นทุน / Earned Value (จำใน URL)
+<!-- เมนูการเงินของหมวดโครงการ (เฉพาะผู้ที่เห็นงบต้นทุน): tab Cash Flow / ต้นทุน / Earned Value (จำใน URL)
      ข้อมูลจาก finance.get_finance ชุดเดียวกับ Tab การเงินของ Construction Management -->
 <template>
 	<div>

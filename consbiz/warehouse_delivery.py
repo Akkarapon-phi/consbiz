@@ -44,6 +44,31 @@ def warehouse_delivery(warehouse, *, legacy=False):
 	)
 
 
-def get_warehouse_delivery(name, *, legacy=False):
+def get_warehouse_delivery(name, *, legacy=False, override=None):
+	"""override = ข้อความสถานที่จัดส่งที่แก้เองในเอกสาร (บรรทัดแรก = ชื่อสถานที่ บรรทัดถัดไป = ที่อยู่/เบอร์โทร) ว่าง = ใช้ข้อมูลคลัง"""
 	warehouse = frappe.db.get_value("Warehouse", name, WAREHOUSE_DELIVERY_FIELDS, as_dict=True) if name else None
-	return warehouse_delivery(warehouse, legacy=legacy)
+	delivery = warehouse_delivery(warehouse, legacy=legacy)
+	delivery.base_text = delivery_text(delivery)
+	lines = override_lines(override)
+	delivery.override = bool(lines)
+	if lines:
+		delivery.warehouse_name = lines[0]
+		delivery.place = lines[1:]
+		delivery.phone = ""
+	return delivery
+
+
+def override_lines(text):
+	return [line.strip() for line in str(text or "").splitlines() if line.strip()]
+
+
+def delivery_text(delivery):
+	"""ข้อความตั้งต้นสำหรับแก้เอง: ชื่อสถานที่ ที่อยู่ และเบอร์โทร บรรทัดละรายการ"""
+	phone = f"โทร {delivery.phone}" if delivery.phone and not delivery.get("override") else ""
+	return "\n".join([line for line in [delivery.warehouse_name or delivery.warehouse, *delivery.place, phone] if line])
+
+
+def get_doc_delivery(doc, *, legacy=False):
+	return get_warehouse_delivery(
+		doc.get("set_warehouse"), legacy=legacy, override=doc.get("custom_delivery_override")
+	)

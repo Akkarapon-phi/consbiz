@@ -4,8 +4,9 @@
 # ขออนุมัติปฏิบัติงานประจำวัน: วางแผนล่วงหน้าว่าวันนั้นจะทำงานไหน ปริมาณเท่าไร ใช้คนและเครื่องจักรอะไร
 # ไม่คิดมูลค่าเงิน และไม่สร้าง Construction Progress Entry (ความคืบหน้าจริงมาจาก Daily Report เท่านั้น)
 # - % ความคืบหน้าโครงการที่จะเพิ่มขึ้น = % ที่วางแผนของงาน × น้ำหนักงาน (weight) ในแผนงาน
-# - สถานะ: Pending (Draft รออนุมัติ) -> Approved (Submit)
-#   หรือ Rejected (ปุ่มไม่อนุมัติ แก้แล้วบันทึกใหม่กลับเป็น Pending)
+# - สถานะ: Draft (บันทึกร่าง ยังไม่ส่ง) -> Pending (ส่งขออนุมัติ, docstatus 0) -> Approved (Submit)
+#   หรือ Rejected (ปุ่มไม่อนุมัติ แก้แล้วส่งใหม่กลับเป็น Pending) ผู้อนุมัติต้องระบุเมื่อส่งเท่านั้น
+#   status ว่าง/อื่นๆ ตอนบันทึก = ส่งขออนุมัติ (desk บันทึก = ส่ง เหมือนเดิม) แอปตั้ง Draft/Pending เอง (site_app.save_report)
 # - ผู้อนุมัติ (approver) ที่เลือกไว้เท่านั้นที่อนุมัติ/ไม่อนุมัติได้ (System Manager ทำแทนได้)
 #   บันทึกแล้วระบบมอบหมาย (ToDo) ให้ผู้อนุมัติ อนุมัติ/ไม่อนุมัติ/ยกเลิกแล้วปิดงานที่มอบหมาย
 # - อนุมัติแล้วสร้าง Daily Report จากเอกสารนี้ได้ 1 ฉบับ (ดึงงาน คน และเครื่องจักรไปให้กรอกผลจริง)
@@ -36,6 +37,13 @@ class DailyRequest(Document):
 	def validate(self):
 		self.validate_approver()
 		remove_empty_resources(self)
+		from consbiz.consbiz.doctype.daily_work_detail.daily_work_detail import (
+			validate_details,
+			wbs_with_details,
+		)
+
+		validate_details(self)
+		self.flags.wbs_with_details = wbs_with_details(self)
 		tasks = get_leaf_tasks(self.construction_management)
 		totals = get_task_totals(self.construction_management)
 		seen = set()
@@ -60,8 +68,10 @@ class DailyRequest(Document):
 		self.expected_progress = min(flt(self.current_progress) + flt(self.planned_progress), 100)
 		self.set_plan_comparison()
 
-		# แก้ไขฉบับที่ไม่อนุมัติแล้วบันทึกใหม่ = ส่งขออนุมัติอีกครั้ง
-		if self.docstatus == 0:
+		# ร่าง: ยังไม่ส่ง (เหตุผลที่ไม่อนุมัติครั้งก่อนยังเห็นอยู่) นอกนั้นบันทึก = ส่งขออนุมัติ (แก้ฉบับที่ไม่อนุมัติ = ส่งใหม่)
+		if self.docstatus == 0 and self.status != "Draft":
+			if not self.approver:
+				frappe.throw(_("กรุณาเลือกผู้อนุมัติก่อนส่งขออนุมัติ"))
 			self.status = "Pending"
 			self.approved_by = self.approved_on = self.rejection_reason = None
 
@@ -120,7 +130,10 @@ class DailyRequest(Document):
 			row.remaining_qty = 0
 		row.project_percent = flt(row.percent) * row.weight / 100
 
-		if flt(row.percent) <= 0:
+		# 0 ได้เฉพาะงานที่มีงานย่อย (ทำงานย่อยที่ยังไม่ถึงปริมาณที่คิดเป็นเงิน)
+		if flt(row.percent) < 0 or (
+			flt(row.percent) == 0 and row.wbs not in (self.flags.wbs_with_details or ())
+		):
 			frappe.throw(_("แถว {0} ({1}): กรอกปริมาณหรือ % ที่จะทำ").format(row.idx, row.wbs))
 		if flt(row.previous_percent) + flt(row.percent) > 100 + TOLERANCE:
 			if row.boq_qty > 0:
@@ -141,8 +154,13 @@ class DailyRequest(Document):
 			)
 
 	def on_update(self):
-		if self.docstatus == 0:
+		if self.docstatus != 0:
+			return
+		# มอบหมายเมื่อส่งแล้วเท่านั้น ร่างไม่มีงานค้างที่ผู้อนุมัติ
+		if self.status == "Pending":
 			self.assign_approver()
+		else:
+			self.close_assignments()
 
 	def assign_approver(self):
 		"""มอบหมายให้ผู้อนุมัติคนปัจจุบัน ถ้าเปลี่ยนผู้อนุมัติ ยกเลิกงานที่มอบหมายให้คนเดิม"""
@@ -174,6 +192,8 @@ class DailyRequest(Document):
 		assign_to.close_all_assignments(self.doctype, self.name, ignore_permissions=True)
 
 	def before_submit(self):
+		if self.status != "Pending":
+			frappe.throw(_("อนุมัติได้เฉพาะคำขอที่ส่งขออนุมัติแล้ว"))
 		self.check_approver()
 		self.status = "Approved"
 		self.approved_by = frappe.session.user
@@ -194,7 +214,7 @@ def reject(name, reason):
 	doc = frappe.get_doc("Daily Request", name)
 	doc.check_permission("submit")
 	doc.check_approver()
-	if doc.docstatus != 0:
+	if doc.docstatus != 0 or doc.status != "Pending":
 		frappe.throw(_("ไม่อนุมัติได้เฉพาะเอกสารที่รออนุมัติ"))
 	reason = (reason or "").strip()
 	if not reason:

@@ -23,7 +23,7 @@
 		</TopBar>
 
 		<div class="ss-content ss-docview" :class="{ 'ss-purchase-view ss-purchase-content': sheet_view }">
-			<div class="ss-doc-frame" :class="{ 'has-rail': sheet_view && doc && xl && side_open }">
+			<div class="ss-doc-frame" :class="{ 'has-dock': sheet_view && doc && xl, 'has-rail': sheet_view && doc && xl && side_open }">
 			<div v-if="doc" ref="doc_stick" class="ss-doc-stick" :class="{ 'is-stuck': purchase_stuck }">
 				<FormHead
 					:model-value="active_tab"
@@ -459,7 +459,8 @@
 				</section>
 			</div>
 			<PurchaseViewTab v-else :key="active_tab" :tab="tab_content[active_tab]" :currency="doc.currency" />
-			<aside v-if="sheet_view && doc && xl" v-show="side_open" class="ss-purchase-rail" aria-label="ข้อมูลเพิ่มเติม">
+			<!-- ไม่ใช้ v-show: คอลัมน์กริดกว้าง 0 ↔ 300px เลื่อนเปิด-ปิดได้ (ปิด = inert ไม่รับโฟกัส) -->
+			<aside v-if="sheet_view && doc && xl" class="ss-purchase-rail" :inert="!side_open" :aria-hidden="!side_open" aria-label="ข้อมูลเพิ่มเติม">
 				<div ref="docked_rail" class="ss-purchase-rail-scroll" />
 			</aside>
 			</div>
@@ -715,6 +716,7 @@
 			:name="params.name"
 			:title="config.label"
 			:format="doc.print_html?.format"
+			:with_copies="doc.print_html?.copies !== 0"
 			:pdf_url="doc.pdf_url"
 		/>
 	</div>
@@ -1281,19 +1283,37 @@ use_shortcuts({
 	grid-template-rows: auto 1fr;
 	width: 100%;
 }
-.ss-purchase-view .ss-doc-frame.has-rail {
+/* สองคอลัมน์เสมอเมื่อมีแผงติดข้าง: ปิด = 0px เปิด = 300px (กริดเปลี่ยนจำนวนแทร็กไม่ animate) */
+.ss-purchase-view .ss-doc-frame.has-dock {
+	grid-template-columns: minmax(0, 1fr) 0px;
+	column-gap: 0;
+	transition: grid-template-columns 0.3s var(--ss-ease), column-gap 0.3s var(--ss-ease);
+}
+.ss-purchase-view .ss-doc-frame.has-dock.has-rail {
 	grid-template-columns: minmax(0, 1fr) 300px;
+	column-gap: 12px;
 }
 .ss-purchase-rail {
 	min-width: 0;
+	/* clip ไม่ใช่ hidden: hidden ทำให้แผงเป็น scroll container แล้ว sticky ของเนื้อหาในแผงใช้ไม่ได้ */
+	overflow: clip;
 	border-inline-start: 1px solid var(--ss-work-line, var(--ss-border));
+	opacity: 0;
+	transition: opacity 0.2s var(--ss-ease);
+}
+.has-rail > .ss-purchase-rail {
+	opacity: 1;
+	transition-delay: 0.08s;
 }
 .ss-purchase-rail-scroll {
+	/* กว้างคงที่ ไม่ให้เนื้อหาในแผงจัดบรรทัดใหม่ระหว่างกาง */
+	width: 299px;
 	position: sticky;
 	top: calc(var(--ss-head-h) + 60px);
 	max-height: calc(100dvh - var(--ss-head-h) - 72px);
 	overflow-y: auto;
-	scrollbar-width: thin;
+	/* ซ่อน scrollbar: ไม่ให้มีแถบ 2 เส้นคู่กับ scrollbar ของหน้า (ยังเลื่อนด้วยล้อ/นิ้วได้) */
+	scrollbar-width: none;
 }
 .ss-purchase-activity { gap: 0; }
 .ss-purchase-activity :deep(.ss-act-block) {

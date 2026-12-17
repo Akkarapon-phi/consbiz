@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Siricons and contributors
 # For license information, please see license.txt
 
-"""ข้อมูลโครงการในหมวดแผนงาน ใช้เอกสารหลักที่ระบบมีอยู่แล้ว"""
+"""ข้อมูลโครงการในหมวดโครงการ ใช้เอกสารหลักที่ระบบมีอยู่แล้ว"""
 
 import frappe
 from frappe import _
@@ -58,6 +58,11 @@ FIELDS = {
 			("state", "จังหวัด"),
 			("pin", "รหัสไปรษณีย์"),
 			("custom_map", "พิกัด/แผนที่"),
+			# ผู้รับของและเบอร์โทรที่แสดงในสถานที่จัดส่งของใบสั่งซื้อ (consbiz/warehouse_delivery.py)
+			("custom_receiver_primary", "ผู้รับของ"),
+			("mobile_no", "เบอร์โทรผู้รับของ"),
+			("custom_receiver_secondary", "ผู้รับของ (สำรอง)"),
+			("phone_no", "เบอร์โทรผู้รับของ (สำรอง)"),
 		),
 	},
 	"settings": {

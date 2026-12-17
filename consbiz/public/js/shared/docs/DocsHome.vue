@@ -6,37 +6,25 @@
 
 		<div class="ss-content">
 			<!-- ตัวเลขพร้อมบริบท (DESIGN.md กฎข้อ 6): ป้าย → ตัวเลข → แถบจากข้อมูลจริง (ถ้ามีตัวหาร) → บริบท
-			     ค่า 0 = ตัวจาง ไม่มีไอคอนเหนือหัวการ์ด ไม่มีกล่องเอกสารซ้ำกับเมนู -->
+			     ค่า 0 = ตัวจาง ใช้ KpiCard ชุดเดียวกับ Dashboard โครงการ ไม่มีกล่องเอกสารซ้ำกับเมนู -->
 			<LoadError v-if="failed" title="โหลดตัวเลขสรุปไม่สำเร็จ" @retry="retry" />
-			<div v-else class="ss-stats">
-				<button
-					v-for="(s, i) in stats"
+			<div v-else class="ss-kcards">
+				<KpiCard
+					v-for="s in stats"
 					:key="s.key"
-					type="button"
-					class="ss-stat ss-kpi"
-					:class="{ 'is-zero': !loading && s.zero, 'is-alert': !loading && s.alert }"
-					:style="{ '--i': i }"
+					:label="s.label"
+					:value="loading ? '…' : s.value"
+					:unit="!loading && !s.zero ? s.unit : ''"
+					:note="loading ? '' : s.meta"
+					:icon="s.icon"
+					:tone="s.alert ? 'rose' : s.zero ? 'gray' : s.tone"
+					:meter="!loading && s.meter != null ? Math.min(100, Math.max(0, s.meter)) : undefined"
+					:meter_tone="s.meter_tone || 'brand'"
+					:zero="!loading && s.zero"
+					:alert="!loading && s.alert"
+					clickable
 					@click="go(s.view, { filter: s.filter || 'todo' })"
-				>
-					<span class="ss-stat-label">{{ s.label }}</span>
-					<span class="ss-stat-value" :class="{ 'ss-stat-value--money': s.money }">
-						<span v-if="loading" class="ss-sk ss-sk-number"></span>
-						<template v-else>{{ s.value }}</template>
-					</span>
-					<span
-						v-if="!loading && s.meter != null"
-						class="ss-meter"
-						:class="`tone-${s.meter_tone || 'brand'}`"
-						role="img"
-						:aria-label="s.meta"
-					>
-						<i :style="{ width: `${Math.min(100, Math.max(0, s.meter))}%` }"></i>
-					</span>
-					<span v-if="!loading" class="ss-kpi-meta">
-						<span>{{ s.meta }}</span>
-						<span v-if="!s.zero">{{ s.unit }}</span>
-					</span>
-				</button>
+				/>
 			</div>
 
 			<p v-if="drafts.count" class="ss-home-note">
@@ -71,6 +59,7 @@
 <script setup>
 import { computed, inject, onMounted, watch } from "vue";
 import Icon from "../components/Icon.vue";
+import KpiCard from "../components/KpiCard.vue";
 import Hero from "../components/Hero.vue";
 import LoadError from "../components/LoadError.vue";
 import DocCard from "./DocCard.vue";
@@ -122,6 +111,8 @@ function waiting(key, label, set, view) {
 		label,
 		value: count,
 		zero: !count,
+		icon: "list",
+		tone: "amber",
 		unit: "ใบ",
 		meta: count ? `เก่าสุด ${days_since(set.oldest)} วัน` : "ไม่มีค้าง",
 		view,
@@ -136,6 +127,8 @@ function in_progress(key, label, set, done_label, view) {
 		value: money(set?.amount, { short: true }),
 		money: true,
 		zero: !count,
+		icon: "package",
+		tone: "blue",
 		unit: `บาท · ${count} ใบ`,
 		meter: count ? set.progress || 0 : null,
 		meta: count ? `${done_label}แล้ว ${Math.round(set.progress || 0)}%` : "ไม่มีค้าง",
@@ -151,6 +144,8 @@ function unpaid(key, label, set, late, view) {
 		value: money(set?.amount, { short: true }),
 		money: true,
 		zero: !count,
+		icon: "wallet",
+		tone: "teal",
 		unit: `บาท · ${count} ใบ`,
 		meta: count
 			? `ยังไม่ถึงกำหนด ${money((set.amount || 0) - (late?.amount || 0), { short: true })}`
@@ -168,6 +163,7 @@ function overdue(key, label, set, total, view) {
 		money: true,
 		zero: !count,
 		alert: !!count,
+		icon: "alert",
 		unit: `บาท · ${count} ใบ`,
 		meter: count ? share : null,
 		meter_tone: "rose",
@@ -186,7 +182,7 @@ function all_stats() {
 		];
 	}
 	return [
-		{ ...waiting("qtn", "เสนอราคา รอตอบรับ", s.qtn_open, "qtn"), value: money(s.qtn_open?.amount, { short: true }), money: true, unit: `${s.qtn_open?.count ?? 0} ใบ` },
+		{ ...waiting("qtn", "เสนอราคา รอตอบรับ", s.qtn_open, "qtn"), icon: "file", tone: "blue", value: money(s.qtn_open?.amount, { short: true }), money: true, unit: `${s.qtn_open?.count ?? 0} ใบ` },
 		in_progress("so", "สั่งขาย รอส่งมอบ/วางบิล", s.so_todo, "ส่งมอบ", "so"),
 		unpaid("si", "ค้างรับ", s.si_unpaid, s.si_overdue, "si"),
 		overdue("overdue", "เกินกำหนดรับ", s.si_overdue, s.si_unpaid, "si"),

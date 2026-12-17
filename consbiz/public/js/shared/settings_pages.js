@@ -1,8 +1,9 @@
-// หัวข้อของหน้าตั้งค่า (SettingsDialog.vue) ที่เดียวทั้งแอป แยก 2 ชุด (ตกลง 2026-11-18)
-// - ตั้งค่าส่วนตัว (เมนู avatar → ตั้งค่า): ข้อมูลส่วนตัว การแสดงผล + ของผู้ดูแลระบบ (สิทธิ์การใช้งาน ไม่ใช่ของหมวดใด)
-// - ตั้งค่าของหมวด (เมนู ⋯ ในหัวรายการ ListHead): section.settings / groups[].settings = key ของหัวข้อแรกที่เปิด
-//   หน้าต่างของหมวดแสดงทุกหัวข้อที่ module ตรงกัน (เช่น บุคคล = 4 หัวข้อตามกลุ่มเมนู)
-// หัวข้อใหม่: เพิ่มที่ PERSONAL หรือ MODULE (group = หัวข้อหลักในเมนูซ้าย, props = ส่งให้ component, when = เห็นตามสิทธิ์)
+// หัวข้อของหน้าตั้งค่า ที่เดียวทั้งแอป แยก 2 ชุด (ตกลง 2026-12-16)
+// - บัญชีของฉัน (เมนู avatar): ข้อมูลส่วนตัว การแสดงผล ทุกคนเปิดได้
+// - ตั้งค่าระบบ (เฉพาะผู้ดูแลระบบ = boot.can.settings) แยกตามหมวด เปิดได้ 2 ทาง เนื้อหาชุดเดียวกัน (module_topics):
+//   เมนู ⋯ ในหัวรายการของหมวดนั้น (SettingsDialog) / หน้า "ตั้งค่าระบบ" ท้ายแถบข้าง (SystemSettings.vue, /conserp/settings/<หมวด>/<หัวข้อ>)
+// หัวข้อใหม่: เพิ่มที่ MODULE (module = ชื่อหมวด, props = ส่งให้ component, when = เห็นตามสิทธิ์) ทุกหมวดมีหัวข้อ "สิทธิ์การใช้งาน" ต่อท้ายให้เอง
+// section.settings / groups[].settings (sections.js) = key ของหัวข้อแรกที่เปิดจากเมนู ⋯
 import PermissionSettings from "./components/settings/PermissionSettings.vue";
 import LabourSettings from "./components/settings/LabourSettings.vue";
 import HrSettings from "./components/settings/HrSettings.vue";
@@ -12,20 +13,13 @@ import ContractTemplates from "./components/settings/ContractTemplates.vue";
 import PrintSettings from "./components/settings/PrintSettings.vue";
 import ApprovalSettings from "./components/settings/ApprovalSettings.vue";
 import { boot } from "./api.js";
+import { GROUPS, MODULE_META } from "./modules.js";
 
 const has_hr = () => (boot.sections || []).includes("hr");
 
 const PERSONAL = [
 	{ key: "profile", group: "บัญชีของฉัน", label: "ข้อมูลส่วนตัว", icon: "user", component: ProfileSettings, when: () => !boot.guest },
 	{ key: "appearance", group: "บัญชีของฉัน", label: "การแสดงผล", icon: "sun", component: AppearanceSettings },
-	{
-		key: "permissions",
-		group: "ผู้ดูแลระบบ",
-		label: "สิทธิ์การใช้งาน",
-		icon: "shield",
-		component: PermissionSettings,
-		when: () => boot.can?.settings,
-	},
 ];
 
 // หมวดบุคคล: 1 หัวข้อต่อกลุ่มเมนู (module ตรงกับ hr_setup.MODULES)
@@ -78,6 +72,17 @@ const MODULE = [
 		component: ApprovalSettings,
 		when: () => (boot.sections || []).includes("purchase"),
 	},
+	// หมวดงานหน้างาน: แบบฟอร์มพิมพ์ของรายงานประจำวัน/ขออนุมัติปฏิบัติงาน
+	{
+		key: "work-print",
+		module: "work",
+		group: "งานหน้างาน",
+		label: "แบบฟอร์มพิมพ์",
+		icon: "printer",
+		component: PrintSettings,
+		props: { section: "work" },
+		when: () => !!(boot.can?.view_daily_report || boot.can?.view_daily_request),
+	},
 	{
 		key: "labour",
 		module: "labour",
@@ -93,9 +98,43 @@ const allowed = (p) => !p.when || p.when();
 
 export const personal_pages = () => PERSONAL.filter(allowed);
 
-// หัวข้อของหมวดที่มี key นี้ (ทุกหัวข้อ module เดียวกัน) ไม่มีสิทธิ์ = []
-export function module_pages(key) {
-	const first = MODULE.find((p) => p.key === key);
-	if (!first || !allowed(first)) return [];
-	return MODULE.filter((p) => p.module === first.module && allowed(p));
+export const is_admin = () => !!boot.can?.settings;
+
+// หมวดที่ตั้งค่าได้ = หมวดของหน้างานและออฟฟิศ (ตรงกับ app_settings.MODULES) ชื่อหมวดไม่ซ้ำข้ามแอป
+const app_key = (section) => ["site", "office"].find((app) => MODULE_META[app][section]);
+
+// หัวข้อตั้งค่าของหมวด ไม่ใช่ผู้ดูแลระบบ = []
+export function module_topics(section) {
+	const app = app_key(section);
+	if (!app || !is_admin()) return [];
+	return [
+		...MODULE.filter((p) => p.module === section && allowed(p)),
+		{
+			key: `${section}-permissions`,
+			module: section,
+			group: MODULE_META[app][section].label,
+			label: "สิทธิ์การใช้งาน",
+			icon: "shield",
+			component: PermissionSettings,
+			props: { module: `${app}:${section}` },
+		},
+	];
+}
+
+// ชื่อหมวดภาษาอังกฤษเว้นวรรค (ตั้งค่าระบบ BOQ) ภาษาไทยเขียนติด (ตั้งค่าระบบจัดซื้อ)
+export function module_settings_title(section) {
+	const label = MODULE_META[app_key(section)]?.[section]?.label || "";
+	return `ตั้งค่าระบบ${/^[A-Za-z]/.test(label) ? " " : ""}${label}`;
+}
+
+// ทุกหมวดพร้อมหัวข้อ จัดกลุ่มและเรียงตาม GROUPS (หน้าตั้งค่าระบบ)
+export function settings_groups() {
+	return GROUPS.map((g) => ({
+		key: g.key,
+		label: g.label,
+		modules: (g.order || []).map((key) => {
+			const [app, section] = key.split(":");
+			return { ...MODULE_META[app][section], section, topics: module_topics(section) };
+		}),
+	})).filter((g) => g.modules.length);
 }

@@ -13,12 +13,13 @@
  "fields": [
   {
    "columns": 4,
-   "description": "เช่น วิศวกร, ผู้ควบคุมงาน, ช่างไม้, กรรมกร",
+   "description": "\u0e40\u0e0a\u0e48\u0e19 \u0e27\u0e34\u0e28\u0e27\u0e01\u0e23, \u0e1c\u0e39\u0e49\u0e04\u0e27\u0e1a\u0e04\u0e38\u0e21\u0e07\u0e32\u0e19, \u0e0a\u0e48\u0e32\u0e07\u0e44\u0e21\u0e49, \u0e01\u0e23\u0e23\u0e21\u0e01\u0e23",
    "fieldname": "role",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Role",
-   "reqd": 1
+   "reqd": 1,
+   "options": "Labour Role"
   },
   {
    "columns": 2,

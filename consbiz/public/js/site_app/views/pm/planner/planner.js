@@ -672,6 +672,21 @@ export function create_planner({ readonly = false, loader = null, get_viewed_bas
 		return call_structure("change_structure", { action, tasks: names, item_name });
 	}
 
+	// ชื่อย่อของงาน/หัวข้อกลุ่ม (ใช้ในข้อความรายงานไลน์) บันทึกทันที แยกจากข้อมูลแผน (ไม่ Undo ไม่ทำให้แผนเป็น "ยังไม่บันทึก")
+	async function set_abbr(task, value) {
+		const text = String(value ?? "").trim();
+		if (text === (task.abbr || "")) return;
+		try {
+			task.abbr = await post(
+				"consbiz.consbiz.doctype.construction_management.construction_management.set_task_abbr",
+				{ name: name.value, task: task.name, abbr: text }
+			);
+			toast(task.abbr ? `ตั้งชื่อย่อ ${task.abbr} แล้ว` : "ลบชื่อย่อแล้ว", "success");
+		} catch (error) {
+			show_error(error);
+		}
+	}
+
 	// ยกเลิกการยืนยันแผน: ลบ Baseline ทุกชุด แล้วกลับไปแก้โครงสร้างงานได้
 	function unconfirm_plan() {
 		return call_structure("unconfirm_plan");
@@ -772,6 +787,7 @@ export function create_planner({ readonly = false, loader = null, get_viewed_bas
 		undo,
 		redo,
 		update_task,
+		set_abbr,
 		update_links,
 		update_distribution,
 		add_resource,

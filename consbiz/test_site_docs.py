@@ -303,6 +303,47 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		self.assertEqual(view["steps"][0]["state"], "current")
 		self.assertEqual(view["summary"]["grand"], mr.custom_grand_total)
 
+	def test_pull_items_from_material_request(self):
+		data = {
+			"project": self.project,
+			"material_request_type": "Purchase",
+			"title": "_Test ดึงรายการ",
+			"items": [{"key": None, "item_code": ITEM, "qty": 3, "rate": 40}],
+		}
+		mr = site_docs.save_doc("mr", json.dumps(data, default=str), submit=1)["name"]
+		company = frappe.db.get_value("Material Request", mr, "company")
+		sources = site_docs.pull_sources("po", "mr", company=company, project=self.project)
+		self.assertIn(mr, [r.name for r in sources])
+
+		pulled = site_docs.pull_items("po", "mr", [mr], company=company)
+		self.assertEqual(pulled["project"], self.project)
+		self.assertEqual(len(pulled["rows"]), 1)
+		row = pulled["rows"][0]
+		self.assertEqual((row["item_code"], row["qty"]), (ITEM, 3))
+		self.assertEqual(row["links"]["material_request"], mr)
+		# เลือกทีละรายการ: rows = แถวต้นทางที่ต้องการ
+		only = site_docs.pull_items("po", "mr", [mr], company=company, rows=[row["links"]["material_request_item"]])
+		self.assertEqual(len(only["rows"]), 1)
+		self.assertEqual(site_docs.pull_items("po", "mr", [mr], company=company, rows=["missing"])["rows"], [])
+
+		po_data = {"project": self.project, "company": company, "supplier": SUPPLIER, "items": [row]}
+		po = frappe.get_doc("Purchase Order", site_docs.save_doc("po", json.dumps(po_data, default=str))["name"])
+		self.assertEqual((po.items[0].material_request, po.items[0].material_request_item), (mr, row["links"]["material_request_item"]))
+		# ฟอร์มได้ links ของแถวที่บันทึกแล้ว (กันดึงซ้ำ)
+		self.assertEqual(site_docs.get_form("po", name=po.name)["items"][0]["links"]["material_request"], mr)
+
+		# แถวต้นทางต้องเป็นสินค้าเดียวกัน
+		bad = dict(row, item_code=ITEM_2)
+		with self.assertRaises(frappe.ValidationError):
+			site_docs.save_doc("po", json.dumps(dict(po_data, items=[bad]), default=str))
+		with self.assertRaises(frappe.ValidationError):
+			site_docs.pull_sources("po", "qtn")
+
+	def test_party_note(self):
+		self.assertEqual(site_docs.party_note("0105500000001", "00000"), "เลขภาษี 0105500000001 · สำนักงานใหญ่")
+		self.assertEqual(site_docs.party_note(None, "00012"), "สาขา 00012")
+		self.assertIsNone(site_docs.party_note(None, None))
+
 	def test_withholding_and_retention_in_app_form(self):
 		data = {
 			"project": self.project,

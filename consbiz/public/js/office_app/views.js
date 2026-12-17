@@ -121,6 +121,8 @@ export default {
 	"md-customers": KindList,
 	"md-suppliers": KindList,
 	"md-projects": KindList,
+	"md-labour-roles": KindList,
+	"md-equipment-types": KindList,
 	"md-doc": MasterPage,
 	labour: needs_project(Labour, "ลงเวลาคนงาน"),
 	advances: needs_project(Advances, "เบิกล่วงหน้า"),

@@ -8,24 +8,26 @@
 		/>
 
 		<div class="ss-content">
+			<div v-if="setup" class="ss-rv-stick">
 			<FormHead
-				v-if="setup"
 				model-value="main"
 				:tabs="[{ value: 'main', label: kind.label }]"
 				:actions="actions"
 				:menu="menu"
 				:busy="busy"
-				:on-print="setup.pdf_url ? () => (pdf_sheet = true) : null"
+				:on-print="setup.pdf_url ? () => printer?.print() : null"
 			/>
+			</div>
 			<Skeleton v-if="!setup" :rows="3" />
-			<div v-else class="ss-split">
+			<div v-else class="ss-split ss-split--stack">
 				<div class="ss-split-main">
-					<div class="ss-doc-head">
-						<div class="ss-doc-head-top">
-							<span class="ss-tag" :class="`tone-${status.tone}`">{{ status.label }}</span>
-							<span class="ss-doc-date">{{ long_date(doc.date) }}</span>
-						</div>
+					<div class="ss-doc-head ss-rv-strip">
 						<div class="ss-facts ss-facts--grid">
+							<div class="ss-fact">
+								<span>สถานะรายงาน</span>
+								<b><span class="ss-tag" :class="`tone-${status.tone}`">{{ status.label }}</span></b>
+							</div>
+							<div class="ss-fact"><span>วันที่รายงาน</span><b>{{ long_date(doc.date) }}</b></div>
 							<div class="ss-fact">
 								<span>{{ is_report ? "ผู้ควบคุมงาน" : "ผู้ขออนุมัติ" }}</span>
 								<b>{{
@@ -38,8 +40,17 @@
 							<div v-else class="ss-fact">
 								<span>เวลาทำงาน</span><b>{{ doc.start_time }}–{{ doc.end_time }} น.</b>
 							</div>
-							<div v-if="is_report && doc.weather_impact" class="ss-fact">
-								<span>ผลกระทบ</span><b>{{ doc.weather_impact }}</b>
+							<div v-if="is_report && doc.weather_periods?.length" class="ss-fact">
+								<span>ช่วงเวลาที่{{ doc.weather }}</span>
+								<b v-for="(w, i) in doc.weather_periods" :key="i" class="ss-weather-line">{{ weather_line(w) }}</b>
+							</div>
+							<div v-if="is_report" class="ss-fact">
+								<span>ผลกระทบต่องาน</span>
+								<b>{{
+									doc.has_weather_impact
+										? `มี · หยุดงาน ${num(doc.weather_lost_hours)} ชม.${doc.weather_impact ? ` (${doc.weather_impact})` : ""}`
+										: doc.weather_impact || "ไม่มี"
+								}}</b>
 							</div>
 							<div v-if="!is_report" class="ss-fact">
 								<span>ผู้อนุมัติ</span><b>{{ doc.approver_name || doc.approver }}</b>
@@ -66,85 +77,137 @@
 						</div>
 					</div>
 
-					<div v-if="doc.docstatus === 1 || !is_report" class="ss-metric-row">
-						<div class="ss-metric tone-orange">
-							<span>{{ is_report ? "ความคืบหน้าวันนี้" : "จะเพิ่มขึ้น" }}</span>
-							<b>+{{ pct(is_report ? doc.today_progress : doc.planned_progress) }}%</b>
-							<small>ของทั้งโครงการ</small>
-						</div>
-						<div class="ss-metric" :class="variance < 0 ? 'tone-rose' : 'tone-green'">
-							<span>{{ is_report ? "สะสม" : "คาดว่าสะสม" }}</span>
-							<b>{{ pct(is_report ? doc.cumulative_progress : doc.expected_progress) }}%</b>
-							<small
-								>แผน {{ pct(doc.baseline_progress) }}% ·
-								{{ variance >= 0 ? "เร็วกว่า" : "ช้ากว่า" }}
-								{{ pct(Math.abs(variance)) }}%</small
-							>
-						</div>
+					<div class="ss-kcards ss-rv-kpis">
+						<template v-if="doc.docstatus === 1 || !is_report">
+							<KpiCard
+								:label="is_report ? 'ผลงานวันนี้' : 'จะเพิ่มขึ้น'"
+								:value="`+${pct(is_report ? doc.today_progress : doc.planned_progress)}`"
+								unit="%"
+								note="ของทั้งโครงการ"
+								icon="trending"
+								tone="orange"
+							/>
+							<KpiCard
+								:label="is_report ? 'ผลงานสะสม' : 'คาดว่าสะสม'"
+								:value="pct(is_report ? doc.cumulative_progress : doc.expected_progress)"
+								unit="%"
+								note="รวมผลงานถึงวันนี้"
+								icon="gantt"
+								tone="blue"
+							/>
+							<KpiCard
+								label="แผนสะสม"
+								:value="pct(doc.baseline_progress)"
+								unit="%"
+								:note="`${variance >= 0 ? 'เร็วกว่าแผน' : 'ช้ากว่าแผน'} ${pct(Math.abs(variance))}%`"
+								icon="clock"
+								:tone="variance < 0 ? 'rose' : 'green'"
+							/>
+						</template>
+						<KpiCard label="บุคลากร" :value="labour_total" unit="คน" :note="`${doc.labour.length} ตำแหน่ง`" icon="users" tone="blue" :zero="!labour_total" />
+						<KpiCard label="เครื่องจักร" :value="equipment_total" unit="คัน" :note="`${doc.equipment.length} ประเภท`" icon="truck" tone="teal" :zero="!equipment_total" />
 					</div>
 
-					<h2 class="ss-section-title">
-						{{ is_report ? "งานที่ทำ" : "งานที่จะทำ" }}
-						<span class="ss-count">{{ doc.items.length }}</span>
-					</h2>
-					<div class="ss-list">
-						<div
-							v-for="(row, i) in doc.items"
-							:key="row.wbs"
-							class="ss-card"
-							:style="{ '--i': i }"
-						>
-							<div class="ss-card-head">
-								<span class="ss-card-main">
-									<span class="ss-card-title">{{ row.item_name }}</span>
-									<span class="ss-card-meta"
-										><i class="ss-wbs">{{ row.wbs }}</i> {{ row.group_path }}</span
-									>
-								</span>
-								<span class="ss-qty">
+					<!-- การ์ดเรียงและตั้งชื่อตามแท็บของหน้าแก้ไข (STEP_LABELS ตรงกับ STEPS ใน ReportForm.vue) ดินสอ = เปิดหน้าแก้ไขที่แท็บนั้น -->
+					<section class="ss-rv-card">
+						<header class="ss-rv-card-head">
+							<div>
+								<h2>{{ STEP_LABELS.items }}</h2>
+								<p>ความก้าวหน้ารายรายการ</p>
+							</div>
+							<span class="ss-rv-card-tools">
+								<span class="ss-count">{{ doc.items.length }} รายการ</span>
+								<button v-if="setup.editable" type="button" class="ss-icon-btn" :title="`แก้ไข${STEP_LABELS.items}`" :aria-label="`แก้ไข${STEP_LABELS.items}`" @click="edit_step('items')">
+									<Icon name="pen" :size="16" />
+								</button>
+							</span>
+						</header>
+						<div class="ss-rv-legend">
+							<span><i class="is-prev"></i>ก่อนหน้า</span><span><i class="is-today"></i>วันนี้</span>
+						</div>
+						<ul class="ss-rv-rows">
+							<li v-for="row in doc.items" :key="row.wbs" class="ss-rv-row">
+								<div class="ss-rv-row-main">
+									<i class="ss-wbs">{{ row.wbs }}</i>
+									<span class="ss-rv-row-name">
+										<b :title="row.item_name">{{ row.item_name }}</b>
+										<small>{{ row.group_path }}</small>
+										<span v-if="row.location || row.remarks" class="ss-rv-row-remark">{{
+											[row.location, row.remarks].filter(Boolean).join(" · ")
+										}}</span>
+									</span>
+								</div>
+								<div class="ss-rv-row-bar">
+									<div class="ss-plan-bar ss-plan-bar--sm" role="img" :aria-label="`ก่อนหน้า ${pct(row.previous_percent)}% วันนี้ ${pct(row.percent)}%`">
+										<span class="ss-rv-bar-prev" :style="{ width: `${clamp(row.previous_percent)}%` }"></span>
+										<span class="ss-rv-bar-today" :style="{ left: `${clamp(row.previous_percent)}%`, width: `${Math.min(clamp(row.percent), 100 - clamp(row.previous_percent))}%` }"></span>
+									</div>
+									<span class="ss-rv-bar-text">
+										<span>สะสม {{ pct(Number(row.previous_percent) + Number(row.percent)) }}%</span>
+										<span>วันนี้ +{{ pct(row.percent) }}%</span>
+									</span>
+								</div>
+								<div class="ss-rv-row-qty">
 									<b>{{ row.boq_qty ? num(row.qty) : `${pct(row.percent)}%` }}</b>
 									<small>{{ row.boq_qty ? row.uom : "งานเหมา" }}</small>
-								</span>
-							</div>
-							<div class="ss-chips">
-								<span v-if="row.boq_qty" class="ss-chip">{{ pct(row.percent) }}% ของงาน</span>
-								<span class="ss-chip"
-									>สะสม {{ pct(Number(row.previous_percent) + Number(row.percent)) }}%</span
-								>
-								<span v-if="row.location" class="ss-chip"
-									><Icon name="pin" :size="12" /> {{ row.location }}</span
-								>
-							</div>
-							<div v-if="row.remarks" class="ss-note-line is-muted">{{ row.remarks }}</div>
-						</div>
-					</div>
-				</div>
+								</div>
+								<div v-for="g in sub_works(row.wbs)" :key="g.key" class="ss-rv-seg">
+									<small v-if="g.title" class="ss-rv-seg-name">{{ g.title }}</small>
+									<small v-if="g.note" class="ss-rv-seg-name">{{ g.note }}</small>
+									<div v-if="g.photos.length" class="ss-rv-row-photos">
+										<a v-for="p in g.photos" :key="p.image" :href="p.image" :title="p.caption" @click.prevent="open_photo(g.photos, p, `${row.wbs} ${row.item_name}${g.title ? ` · ${g.title}` : ''}`)">
+											<img :src="p.image" :alt="p.caption || 'รูปถ่ายงาน'" loading="lazy" />
+										</a>
+									</div>
+								</div>
+							</li>
+						</ul>
+					</section>
 
-				<aside class="ss-split-side">
-					<h2 class="ss-section-title ss-section-title--first">
-						บุคลากร <span class="ss-section-total">{{ labour_total }} คน</span>
-					</h2>
-					<div class="ss-res-chips">
-						<span v-for="r in doc.labour" :key="r.role" class="ss-chip"
-							>{{ r.role }} <b>{{ r.qty }}</b></span
-						>
-						<span v-if="!doc.labour.length" class="ss-muted">ไม่ได้ระบุ</span>
-					</div>
-					<h2 class="ss-section-title">เครื่องจักร</h2>
-					<div class="ss-res-chips">
-						<span v-for="r in doc.equipment" :key="r.equipment" class="ss-chip"
-							>{{ r.equipment }} <b>{{ r.qty }}</b
-							><template v-if="r.hours"> · {{ num(r.hours) }} ชม.</template></span
-						>
-						<span v-if="!doc.equipment.length" class="ss-muted">ไม่ได้ระบุ</span>
-					</div>
-					<template v-for="block in text_blocks" :key="block.label">
-						<h2 class="ss-section-title">{{ block.label }}</h2>
-						<div class="ss-text-block" :class="block.tone && `tone-${block.tone}`">
-							{{ block.text }}
+					<section class="ss-rv-card">
+						<header class="ss-rv-card-head">
+							<div>
+								<h2>{{ STEP_LABELS.resources }}</h2>
+								<p>{{ labour_total }} คน · {{ equipment_total }} คัน</p>
+							</div>
+							<button v-if="setup.editable" type="button" class="ss-icon-btn" :title="`แก้ไข${STEP_LABELS.resources}`" :aria-label="`แก้ไข${STEP_LABELS.resources}`" @click="edit_step('resources')">
+								<Icon name="pen" :size="16" />
+							</button>
+						</header>
+						<div class="ss-rv-pair">
+							<div>
+								<h3 class="ss-rv-subhead">บุคลากร <span class="ss-section-total">{{ labour_total }} คน</span></h3>
+								<ul v-if="doc.labour.length" class="ss-rv-list">
+									<li v-for="r in doc.labour" :key="r.role"><span>{{ r.role }}</span><b>{{ r.qty }} คน</b></li>
+								</ul>
+								<div v-else class="ss-muted">ไม่ได้ระบุ</div>
+							</div>
+							<div>
+								<h3 class="ss-rv-subhead">เครื่องจักร <span class="ss-section-total">{{ equipment_total }} คัน</span></h3>
+								<ul v-if="doc.equipment.length" class="ss-rv-list">
+									<li v-for="r in doc.equipment" :key="r.equipment">
+										<span>{{ r.equipment }}<small v-if="r.hours"> · {{ num(r.hours) }} ชม.</small></span>
+										<b>{{ r.qty }} คัน</b>
+									</li>
+								</ul>
+								<div v-else class="ss-muted">ไม่ได้ระบุ</div>
+							</div>
 						</div>
-					</template>
-				</aside>
+					</section>
+
+					<section v-if="text_blocks.length" class="ss-rv-card">
+						<header class="ss-rv-card-head">
+							<div><h2>{{ STEP_LABELS.notes }}</h2></div>
+							<button v-if="setup.editable" type="button" class="ss-icon-btn" :title="`แก้ไข${STEP_LABELS.notes}`" :aria-label="`แก้ไข${STEP_LABELS.notes}`" @click="edit_step('notes')">
+								<Icon name="pen" :size="16" />
+							</button>
+						</header>
+						<div v-for="block in text_blocks" :key="block.label">
+							<h3 class="ss-rv-subhead">{{ block.label }}</h3>
+							<div class="ss-text-block" :class="block.tone && `tone-${block.tone}`">{{ block.text }}</div>
+						</div>
+					</section>
+				</div>
 			</div>
 		</div>
 
@@ -159,12 +222,21 @@
 			@deleted="after_delete"
 		/>
 
-		<PdfViewer
-			:open="pdf_sheet"
-			:url="setup?.pdf_url"
+		<ImageViewer
+			:open="viewer.index >= 0"
+			:images="viewer.images"
+			v-model:index="viewer.index"
+			@close="viewer.index = -1"
+		/>
+		<DocPrint
+			v-if="setup?.pdf_url"
+			ref="printer"
+			:doctype="kind.doctype"
 			:name="params.name"
 			:title="kind.label"
-			@close="pdf_sheet = false"
+			:format="setup.print_html?.format"
+			:with_copies="false"
+			:pdf_url="setup.pdf_url"
 		/>
 
 		<Sheet
@@ -200,11 +272,14 @@
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, doc_menu, step_actions } from "../../../shared/form_actions.js";
 import { computed, inject, ref } from "vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
-import PdfViewer from "../../../shared/components/PdfViewer.vue";
+import { build_line_text, share_photos, share_text } from "../../../shared/line_text.js";
+import ImageViewer from "../../../shared/components/ImageViewer.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import { REPORT_KINDS } from "../../sections.js";
 import { call, celebrate, desk_url, go, num, post, show_error, state } from "../../../shared/api.js";
@@ -219,7 +294,7 @@ const doc = computed(() => setup.value?.doc);
 const busy = ref(false);
 const rejecting = ref(false);
 const reason = ref("");
-const pdf_sheet = ref(false);
+const printer = ref(null);
 
 const pct = (value) => (Number(value) || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 });
 const MONTHS = [
@@ -236,13 +311,13 @@ const MONTHS = [
 	"พ.ย.",
 	"ธ.ค.",
 ];
-const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const long_date = (value) => {
 	const [y, m, d] = String(value).split("-").map(Number);
-	return `วัน${DAYS[new Date(y, m - 1, d).getDay()]} ${d} ${MONTHS[m - 1]} ${y + 543}`;
+	return `${d} ${MONTHS[m - 1]} ${y + 543}`;
 };
 
 const STATUS = {
+	Draft: ["ร่าง", "gray"],
 	Pending: ["รออนุมัติ", "amber"],
 	Approved: ["อนุมัติแล้ว", "blue"],
 	Completed: ["ทำรายงานแล้ว", "green"],
@@ -257,6 +332,37 @@ const status = computed(() => {
 	return d.docstatus === 1 ? { label: "ส่งแล้ว", tone: "green" } : { label: "ร่าง", tone: "gray" };
 });
 const variance = computed(() => Number(doc.value?.progress_variance) || 0);
+const clamp = (v) => Math.min(Math.max(Number(v) || 0, 0), 100);
+// "14:00–15:30 น."
+const weather_line = (w) => `${[w.start_time, w.end_time].filter(Boolean).join("–")} น.`;
+const photos_of = (wbs) => (doc.value.photos || []).filter((p) => p.wbs === wbs);
+// ดูรูปเต็มจอในแอป (ImageViewer) ไล่ดูรูปในกลุ่มเดียวกัน
+const viewer = ref({ images: [], index: -1 });
+function open_photo(list, photo, label) {
+	viewer.value = { images: list.map((p) => ({ image: p.image, caption: p.caption, label })), index: list.indexOf(photo) };
+}
+// งานย่อยของงาน (ชื่อ · ปริมาณ, หมายเหตุเป็นบรรทัดรอง) พร้อมรูปของงานย่อยนั้น + รูปทั่วไปของงาน (ไม่ผูกงานย่อย) เป็นกลุ่มไม่มีหัว
+function sub_works(wbs) {
+	const photos = photos_of(wbs);
+	const groups = (doc.value.details || [])
+		.filter((d) => d.wbs === wbs)
+		.map((d) => ({
+			key: d.key,
+			title: [d.detail, Number(d.qty) ? `${num(d.qty)} ${d.uom || ""}`.trim() : ""]
+				.filter(Boolean)
+				.join(" · "),
+			note: d.remarks || "",
+			photos: photos.filter((p) => p.detail_key === d.key),
+		}));
+	const loose = photos.filter((p) => !p.detail_key || !groups.some((g) => g.key === p.detail_key));
+	return loose.length ? [{ key: "", title: "", photos: loose }, ...groups] : groups;
+}
+// ชื่อการ์ด = ชื่อแท็บของหน้าแก้ไข (ตรงกับ STEPS ใน ReportForm.vue) ดินสอเปิดหน้าแก้ไขที่แท็บนั้น (?step=)
+const STEP_LABELS = is_report
+	? { items: "งานที่ทำ", resources: "คน/เครื่องจักร", notes: "ปัญหา/หมายเหตุ" }
+	: { items: "งานที่จะทำ", resources: "คน/เครื่องจักร", notes: "วัสดุ/ความปลอดภัย" };
+const edit_step = (step) => go("report-form", { kind: params.kind, name: doc.value.name, step });
+const equipment_total = computed(() => doc.value.equipment.reduce((sum, r) => sum + (Number(r.qty) || 0), 0));
 const labour_total = computed(() => doc.value.labour.reduce((sum, r) => sum + (Number(r.qty) || 0), 0));
 
 const text_blocks = computed(() => {
@@ -278,7 +384,7 @@ const actions = computed(() => {
 	const edit = s.editable && {
 		label: d.status === "Rejected" ? "แก้ไขแล้วส่งใหม่" : "แก้ไข",
 		icon: "pen",
-		tone: s.can_submit ? "soft" : "primary",
+		tone: s.can_submit || s.can_send ? "soft" : "primary",
 		run: () => go("report-form", { kind: params.kind, name: d.name }),
 	};
 	return step_actions({
@@ -286,6 +392,8 @@ const actions = computed(() => {
 		submit: s.can_approve
 			? { label: LABELS.approve, run: approve }
 			: s.can_submit && { label: LABELS.confirm, run: submit },
+		// คำขอที่บันทึกร่างไว้: ส่งขออนุมัติจากหน้าดู (ต้องมีผู้อนุมัติ ไม่มี = ไปแก้ไขก่อน)
+		send: s.can_send && { label: "ส่งขออนุมัติ", icon: "send", run: send },
 		reject: s.can_approve && (() => (rejecting.value = true)),
 		next: [
 			!s.report &&
@@ -298,11 +406,23 @@ const actions = computed(() => {
 		extra: [!s.can_approve && edit],
 	});
 });
+const line_text = () => build_line_text(params.kind, doc.value, state.project.project_name || state.project.name);
+const line_photos = () => [...(doc.value.photos || []), ...(setup.value.extra_photos || [])].map((p) => p.image);
 const menu = computed(() => {
 	const s = setup.value;
 	if (!s) return [];
 	return doc_menu({
 		items: [
+			{
+				label: "ส่งข้อความเข้าไลน์",
+				icon: "share",
+				run: () => share_text(line_text()),
+			},
+			is_report && {
+				label: "ส่งรูปเข้าไลน์ (คัดลอกข้อความไว้ให้)",
+				icon: "camera",
+				run: () => share_photos(line_photos(), line_text()),
+			},
 			s.report && {
 				label: "เปิดรายงานของคำขอนี้",
 				icon: "file",
@@ -349,6 +469,7 @@ async function run(method, args, title) {
 
 const submit = () => run("consbiz.site_app.submit_report", { name: params.name }, "ส่งรายงานแล้ว");
 const approve = () => run("consbiz.site_app.approve_request", { name: params.name }, "อนุมัติแล้ว");
+const send = () => run("consbiz.site_app.send_request", { name: params.name }, "ส่งขออนุมัติแล้ว");
 async function reject() {
 	rejecting.value = false;
 	await run(

@@ -7,6 +7,8 @@ import { createApp } from "vue";
 import { configure } from "../shared/app.js";
 import { boot, scope_args } from "../shared/api.js";
 import AppShell from "../shared/AppShell.vue";
+import SystemSettings from "../shared/components/settings/SystemSettings.vue";
+import { SETTINGS } from "../shared/modules.js";
 import { PARENT_TAB, ROUTES, SECTIONS } from "./sections.js";
 import VIEWS from "./views.js";
 import {
@@ -23,19 +25,22 @@ const routes = { ...ROUTES, ...OFFICE_ROUTES };
 for (const [key, section] of Object.entries(SECTIONS))
 	for (const view of section.shares || []) routes[view] = { ...routes[view], sections: [routes[view].section, key] };
 
+// ตั้งค่าระบบ: หมวดพิเศษ เปิดได้เฉพาะผู้ดูแลระบบ (คนอื่นเปิด URL ตรง = ไปหมวดแรกที่มีสิทธิ์)
+if (boot.can?.settings) boot.sections = [...(boot.sections || []), SETTINGS.key];
+
 configure({
 	key: "site",
 	base: "/conserp",
 	// ค่าที่ผู้ใช้จำไว้ในเครื่อง (หมวดล่าสุด, sidebar) ใช้ชื่อเดิม ห้ามเปลี่ยน
 	storage: "consbiz.site",
 	title: "ConsERP",
-	sections: { ...SECTIONS, ...OFFICE_SECTIONS },
-	routes,
-	views: { ...VIEWS, ...OFFICE_VIEWS },
+	sections: { ...SECTIONS, ...OFFICE_SECTIONS, [SETTINGS.key]: SETTINGS },
+	routes: { ...routes, settings: { section: SETTINGS.key, params: ["module", "topic"] } },
+	views: { ...VIEWS, ...OFFICE_VIEWS, settings: SystemSettings },
 	parent_tab: { ...PARENT_TAB, ...OFFICE_PARENT_TAB },
 	kind_pages: OFFICE_KIND_PAGES,
-	section_apps: Object.fromEntries(Object.keys(OFFICE_SECTIONS).map((key) => [key, "office"])),
-	filter_sections: Object.keys(OFFICE_SECTIONS),
+	section_apps: Object.fromEntries([...Object.keys(OFFICE_SECTIONS), SETTINGS.key].map((key) => [key, "office"])),
+	filter_sections: [...Object.keys(OFFICE_SECTIONS), SETTINGS.key],
 	summary_api: {
 		store: () => ["get_summary", {}],
 		work: () => ["consbiz.site_app.get_work_summary", {}],

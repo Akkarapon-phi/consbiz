@@ -7,6 +7,8 @@
 		:search="search"
 		search_placeholder="ค้นหาเลขที่ ผู้จัดทำ หรือปัญหา"
 		:loading="loading"
+		:filter_count="filter_count"
+		@filters="filter_sheet = true"
 		:create="can_create ? (kind === 'dr' ? 'เขียนรายงาน' : 'ขออนุมัติปฏิบัติงาน') : ''"
 		@update:model-value="$emit('update:tab', $event)"
 		@update:search="$emit('update:search', $event)"
@@ -14,6 +16,14 @@
 		@create="go('report-form', { kind, name: 'new', date: today() })"
 	>
 		<template #filters>
+			<SelectBox
+				v-for="f in filter_fields"
+				:key="f.key"
+				v-model="picked[f.key]"
+				variant="tool"
+				:label="f.label"
+				:options="f.options"
+			/>
 			<span class="ss-report-range">
 				<DateInput v-model="from_date" variant="tool" label="ตั้งแต่วันที่" />
 				<span>ถึง</span>
@@ -21,6 +31,40 @@
 			</span>
 		</template>
 	</ListHead>
+
+	<Sheet :open="filter_sheet" title="ตัวกรอง" @close="filter_sheet = false">
+		<div class="ss-form">
+			<div v-for="f in filter_fields" :key="f.key" class="ss-field">
+				<span class="ss-field-label">{{ f.label }}</span>
+				<div class="ss-choices">
+					<button
+						v-for="o in f.options"
+						:key="o.value"
+						type="button"
+						class="ss-choice"
+						:class="{ 'is-active': picked[f.key] === o.value }"
+						:aria-pressed="picked[f.key] === o.value"
+						@click="picked[f.key] = o.value"
+					>
+						{{ o.label }}
+					</button>
+				</div>
+			</div>
+			<div class="ss-field">
+				<span class="ss-field-label">ช่วงวันที่</span>
+				<div class="ss-form-row">
+					<DateInput v-model="from_date" label="ตั้งแต่" placeholder="ตั้งแต่" clearable />
+					<DateInput v-model="to_date" label="ถึง" placeholder="ถึง" clearable />
+				</div>
+			</div>
+		</div>
+		<template #footer>
+			<button type="button" class="ss-btn ss-btn--ghost" @click="clear_filters">ล้าง</button>
+			<button type="button" class="ss-btn ss-btn--primary ss-grow" @click="filter_sheet = false">
+				ดู {{ shown.length }} รายการ
+			</button>
+		</template>
+	</Sheet>
 
 	<Skeleton v-if="data === null" />
 	<Empty
@@ -95,7 +139,9 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import Sheet from "../../../shared/components/Sheet.vue";
+import SelectBox from "../../../shared/components/SelectBox.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
@@ -146,9 +192,45 @@ const pdf_open = ref(false);
 
 const pct = (value) => (Number(value) || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 });
 
+// ตัวกรองแบบเลือก: ตัวเลือกมาจากค่าที่มีจริงในรายการ "" = ทั้งหมด
+const FILTERS =
+	props.kind === "dr"
+		? [
+				{ key: "status_label", label: "สถานะ", all: "ทุกสถานะ" },
+				{ key: "owner_name", label: "ผู้จัดทำ", all: "ผู้จัดทำทุกคน" },
+				{ key: "weather", label: "สภาพอากาศ", all: "ทุกสภาพอากาศ" },
+		  ]
+		: [
+				{ key: "status_label", label: "สถานะ", all: "ทุกสถานะ" },
+				{ key: "requested_by", label: "ผู้ขออนุมัติ", all: "ผู้ขออนุมัติทุกคน" },
+		  ];
+const picked = reactive(Object.fromEntries(FILTERS.map((f) => [f.key, ""])));
+const filter_sheet = ref(false);
+const filter_fields = computed(() =>
+	FILTERS.map((f) => ({
+		...f,
+		options: [
+			{ value: "", label: f.all },
+			...[...new Set((data.value?.rows || []).map((r) => r[f.key]).filter(Boolean))]
+				.sort((a, b) => a.localeCompare(b, "th"))
+				.map((v) => ({ value: v, label: v })),
+		],
+	}))
+);
+const filter_count = computed(
+	() =>
+		FILTERS.filter((f) => picked[f.key]).length + (from_date.value || to_date.value ? 1 : 0)
+);
+function clear_filters() {
+	for (const f of FILTERS) picked[f.key] = "";
+	from_date.value = "";
+	to_date.value = "";
+}
+
 const shown = computed(() =>
 	(data.value?.rows || []).filter(
 		(r) =>
+			FILTERS.every((f) => !picked[f.key] || r[f.key] === picked[f.key]) &&
 			(!from_date.value || String(r.date) >= from_date.value) &&
 			(!to_date.value || String(r.date) <= to_date.value) &&
 			matches(props.search, r.name, r.owner_name, r.requested_by, r.problems, r.weather)
@@ -170,7 +252,7 @@ const pdf_url = computed(
 );
 
 // เปลี่ยนตัวกรองแล้วล้างที่เลือก: ไม่ให้พิมพ์เอกสารที่มองไม่เห็นในตาราง
-watch([from_date, to_date, () => props.search], () => (selected.value = new Set()));
+watch([from_date, to_date, () => ({ ...picked }), () => props.search], () => (selected.value = new Set()));
 
 let request_id = 0;
 let alive = true;

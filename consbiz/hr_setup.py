@@ -4,7 +4,7 @@
 """ตั้งค่า HR (หน้าตั้งค่ารวมของแอป หัวข้อหมวดบุคคล, URL เดิม hr-setup) ตรวจความพร้อมของการตั้งค่า HR/เงินเดือนของบริษัท (ตกลง 2026-11-11)
 
 CHECKS = รายการตรวจ แต่ละข้อคืน status ok / warn / error + คำอธิบาย + วิธีแก้:
-- fix = แก้อัตโนมัติได้ (apply_fix, เฉพาะ HR Manager / System Manager) ข้อมูลตั้งค่ามาตรฐานของบริษัทไทย
+- fix = แก้อัตโนมัติได้ (apply_fix, เฉพาะ System Manager) ข้อมูลตั้งค่ามาตรฐานของบริษัทไทย
 - link = ต้องตัดสินเอง (เช่น เลือกบัญชี) เปิดฟอร์มในระบบเต็ม
 ใช้ทั้งไซต์ใหม่และเซิร์ฟเวอร์จริงหลังขึ้นระบบ ทุก fix รันซ้ำได้ (ไม่สร้างซ้ำ)
 แก้ข้อมูลที่ Submit แล้ว: สูตร/เงื่อนไขของโครงสร้างเงินเดือนแก้ได้ตามปกติ (Allow on Submit) ส่วน depends_on_payment_days
@@ -31,7 +31,7 @@ FULL_YEAR_LEAVES = ("ลาป่วย", "ลากิจ")
 LWP_LEAVE = "ลา (ไม่จ่าย)"
 # Salary Component ที่ติดมากับ ERPNext/HRMS (อินเดีย) ไม่ใช้ในไทย
 FOREIGN_COMPONENTS = ("Basic", "House Rent Allowance", "Provident Fund", "Professional Tax", "Income Tax", "Arrear", "Leave Encashment")
-MANAGER_ROLES = ("HR Manager", "System Manager")
+MANAGER_ROLES = ("System Manager",)
 
 
 def can_fix(user=None):
@@ -622,9 +622,9 @@ def get_checks(company=None, module=None):
 
 @frappe.whitelist(methods=["POST"])
 def save_param(company, module, fieldname, value=None):
-	"""แก้ค่าตั้งของกลุ่ม (HR Manager / System Manager)"""
+	"""แก้ค่าตั้งของกลุ่ม (System Manager)"""
 	if not can_fix():
-		frappe.throw(_("แก้ค่าตั้งได้เฉพาะ HR Manager / System Manager"), frappe.PermissionError)
+		frappe.throw(_("แก้ค่าตั้งได้เฉพาะ System Manager"), frappe.PermissionError)
 	param = next((p for p in PARAMS.get(module, ()) if p["fieldname"] == fieldname), None)
 	if not param:
 		frappe.throw(_("ไม่รู้จักค่าตั้งนี้"))
@@ -841,7 +841,7 @@ FIXES = {
 def apply_fix(key, company=None):
 	hr_attendance.require_hr()
 	if not can_fix():
-		frappe.throw(_("แก้การตั้งค่าได้เฉพาะ HR Manager / System Manager"), frappe.PermissionError)
+		frappe.throw(_("แก้การตั้งค่าได้เฉพาะ System Manager"), frappe.PermissionError)
 	if key not in FIXES:
 		frappe.throw(_("ข้อนี้แก้อัตโนมัติไม่ได้"))
 	company = hr_attendance.default_company(company)

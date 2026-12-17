@@ -438,6 +438,18 @@ export const SECTIONS = {
 				icon: "briefcase",
 				when: (b) => b.master?.["md-projects"],
 			},
+			{
+				view: "md-labour-roles",
+				label: "ตำแหน่งบุคลากร",
+				icon: "users",
+				when: (b) => b.master?.["md-labour-roles"],
+			},
+			{
+				view: "md-equipment-types",
+				label: "เครื่องจักร",
+				icon: "truck",
+				when: (b) => b.master?.["md-equipment-types"],
+			},
 		],
 	},
 };
@@ -535,6 +547,8 @@ export const ROUTES = {
 	"md-customers": { section: "master", params: ["tab"] },
 	"md-suppliers": { section: "master", params: ["tab"] },
 	"md-projects": { section: "master", params: ["tab"] },
+	"md-labour-roles": { section: "master", params: ["tab"] },
+	"md-equipment-types": { section: "master", params: ["tab"] },
 	"md-doc": { section: "master", params: ["kind", "name"] },
 	// คนงาน: day = วันใดก็ได้ในรอบ (ว่าง = รอบปัจจุบัน)
 	labour: { section: "labour", params: ["day"] },

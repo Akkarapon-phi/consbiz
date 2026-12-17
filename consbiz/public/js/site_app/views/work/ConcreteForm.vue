@@ -26,7 +26,29 @@
 			<template v-else>
 				<div class="ss-split">
 					<div class="ss-split-main">
-						<div class="ss-form">
+						<button
+							v-if="compact"
+							type="button"
+							class="ss-card ss-card--row ss-concrete-head"
+							:aria-label="readonly ? 'ดูข้อมูลใบ' : 'แก้ข้อมูลใบ'"
+							@click="head_open = true"
+						>
+							<span class="ss-card-main">
+								<span class="ss-card-title"
+									>{{ thai_date(doc.date, { year: true })
+									}}<template v-if="doc.location"> · {{ doc.location }}</template></span
+								>
+								<span class="ss-card-meta"
+									>{{ doc.concrete_item_name
+									}}<template v-if="doc.supplier_name"> · {{ doc.supplier_name }}</template
+									><template v-if="doc.planned_qty">
+										· แผน {{ num(doc.planned_qty) }} คิว</template
+									></span
+								>
+							</span>
+							<Icon :name="readonly ? 'chevron-down' : 'pen'" :size="18" />
+						</button>
+						<div v-else class="ss-form">
 							<Picker
 								v-if="!readonly"
 								v-model="doc.wbs"
@@ -83,8 +105,10 @@
 								remote="Supplier"
 								:display_value="doc.supplier_name"
 								clearable
+								:create_label="readonly ? '' : 'ผู้ขาย'"
 								:class="{ 'is-readonly': readonly }"
 								@select="(o) => (doc.supplier_name = o.label)"
+								@create="open_new_supplier"
 							/>
 							<label
 								class="ss-toggle"
@@ -213,24 +237,14 @@
 					</div>
 				</div>
 				<div class="ss-form-row">
-					<label class="ss-field">
+					<div class="ss-field">
 						<span class="ss-field-label">มาถึง</span>
-						<input
-							v-model="ticket.arrive_time"
-							class="ss-input"
-							type="time"
-							:disabled="readonly"
-						/>
-					</label>
-					<label class="ss-field">
+						<TimeInput v-model="ticket.arrive_time" label="มาถึง" clearable :disabled="readonly" />
+					</div>
+					<div class="ss-field">
 						<span class="ss-field-label">เทเสร็จ</span>
-						<input
-							v-model="ticket.finish_time"
-							class="ss-input"
-							type="time"
-							:disabled="readonly"
-						/>
-					</label>
+						<TimeInput v-model="ticket.finish_time" label="เทเสร็จ" clearable :disabled="readonly" />
+					</div>
 				</div>
 				<div class="ss-form-row">
 					<label class="ss-field">
@@ -286,14 +300,74 @@
 						<Icon name="trash" :size="18" />
 					</button>
 					<button
+						v-if="ticket?._new"
+						type="button"
+						class="ss-btn ss-btn--ghost ss-btn--block ss-btn--lg"
+						:disabled="!ticket?.ticket_no || !ticket?.qty"
+						@click="save_ticket(true)"
+					>
+						เพิ่มแล้วคันต่อไป
+					</button>
+					<button
 						type="button"
 						class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg"
 						:disabled="!ticket?.ticket_no || !ticket?.qty"
-						@click="save_ticket"
+						@click="save_ticket(false)"
 					>
 						{{ ticket?._new ? "เพิ่มตั๋ว" : "บันทึก" }}
 					</button>
 				</div>
+			</template>
+		</Sheet>
+
+		<Sheet :open="!!new_supplier" title="สร้างผู้ขาย / แพลนท์" @close="new_supplier = null">
+			<div v-if="new_supplier" class="ss-form">
+				<label class="ss-field">
+					<span class="ss-field-label">ชื่อผู้ขาย<em>*</em></span>
+					<input
+						ref="supplier_input"
+						v-model="new_supplier.supplier_name"
+						class="ss-input"
+						placeholder="เช่น ซีแพค แพลนท์บางนา"
+					/>
+				</label>
+				<div class="ss-field">
+					<span class="ss-field-label">ประเภท</span>
+					<Segmented v-model="new_supplier.supplier_type" :options="SUPPLIER_TYPES" />
+				</div>
+				<div class="ss-form-row">
+					<label class="ss-field">
+						<span class="ss-field-label">เลขประจำตัวผู้เสียภาษี</span>
+						<input
+							v-model="new_supplier.tax_id"
+							class="ss-input"
+							inputmode="numeric"
+							maxlength="13"
+							placeholder="ไม่บังคับ"
+						/>
+					</label>
+					<label class="ss-field">
+						<span class="ss-field-label">รหัสสาขา</span>
+						<input
+							v-model="new_supplier.branch_code"
+							class="ss-input"
+							inputmode="numeric"
+							maxlength="5"
+							placeholder="สำนักงานใหญ่ = 00000"
+						/>
+					</label>
+				</div>
+				<p class="ss-note-line is-muted">บัญชีจะตรวจข้อมูลและเติมที่อยู่ภายหลัง</p>
+			</div>
+			<template #footer>
+				<button
+					type="button"
+					class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg"
+					:disabled="!new_supplier?.supplier_name?.trim() || creating_supplier"
+					@click="create_supplier"
+				>
+					สร้างและเลือก
+				</button>
 			</template>
 		</Sheet>
 	</div>
@@ -311,6 +385,9 @@ import Sheet from "../../../shared/components/Sheet.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Stepper from "../../../shared/components/Stepper.vue";
 import Picker from "../../../shared/components/Picker.vue";
+import { use_wide } from "../../../shared/table.js";
+import TimeInput from "../../../shared/components/TimeInput.vue";
+import Segmented from "../../../shared/components/Segmented.vue";
 import {
 	back,
 	call,
@@ -322,6 +399,7 @@ import {
 	short_time,
 	show_error,
 	state,
+	thai_date,
 	toast,
 	today,
 	vibrate,
@@ -354,6 +432,10 @@ const doc = reactive({
 });
 
 const readonly = computed(() => doc.docstatus !== 0 || doc.can_write === false);
+// จอแคบ + ใบที่บันทึกแล้ว: ย่อหัวใบเป็นบรรทัดสรุป ให้ตั๋วรถและปุ่มเพิ่มตั๋วขึ้นมาใกล้มือ (กดสรุปเพื่อแก้)
+const split = use_wide(1180);
+const head_open = ref(false);
+const compact = computed(() => !!doc.name && !split.value && !head_open.value);
 const deleting = ref(false);
 const total = computed(() => doc.tickets.reduce((s, t) => s + (Number(t.qty) || 0), 0));
 // ค่าที่บันทึกล่าสุด: ต่างจากนี้ = ยังไม่บันทึก (หัวฟอร์มแสดงปุ่มบันทึกก่อนยืนยัน)
@@ -388,6 +470,35 @@ const menu = computed(() =>
 	})
 );
 
+// ผู้ขาย/แพลนท์ที่ยังไม่มีในระบบ: สร้างข้อมูลย่อจากหน้างาน (store_app.quick_create_supplier)
+const SUPPLIER_TYPES = [
+	{ value: "Company", label: "นิติบุคคล" },
+	{ value: "Individual", label: "บุคคลธรรมดา" },
+];
+const new_supplier = ref(null);
+const supplier_input = ref(null);
+const creating_supplier = ref(false);
+
+function open_new_supplier(txt) {
+	new_supplier.value = { supplier_name: txt || "", supplier_type: "Company", tax_id: "", branch_code: "" };
+	nextTick(() => setTimeout(() => supplier_input.value?.focus(), 320));
+}
+
+async function create_supplier() {
+	creating_supplier.value = true;
+	try {
+		const r = await post("quick_create_supplier", { project: state.project.name, ...new_supplier.value });
+		doc.supplier = r.value;
+		doc.supplier_name = r.label;
+		new_supplier.value = null;
+		toast(r.existing ? `มี “${r.label}” อยู่แล้ว เลือกให้แล้ว` : `สร้าง “${r.label}” แล้ว`);
+	} catch (e) {
+		show_error(e);
+	} finally {
+		creating_supplier.value = false;
+	}
+}
+
 function new_ticket() {
 	const last = doc.tickets[doc.tickets.length - 1];
 	const next_no =
@@ -414,7 +525,7 @@ function edit_ticket(t) {
 	ticket.value = { ...t, _new: false };
 }
 
-function save_ticket() {
+function save_ticket(next) {
 	const t = ticket.value;
 	if (doc.tickets.some((x) => x._key !== t._key && x.ticket_no === t.ticket_no)) {
 		show_error(new Error(`เลขตั๋ว ${t.ticket_no} ซ้ำกับตั๋วอื่นในใบนี้`));
@@ -426,6 +537,10 @@ function save_ticket() {
 	if (index >= 0) doc.tickets.splice(index, 1, clean);
 	else doc.tickets.push(clean);
 	ticket.value = null;
+	if (next) {
+		toast(`เพิ่มตั๋ว ${clean.ticket_no} แล้ว`);
+		new_ticket();
+	}
 }
 
 function remove_ticket() {
@@ -482,6 +597,8 @@ async function load() {
 		]);
 		if (existing) {
 			Object.assign(doc, existing, {
+				// ไม่ได้กรอกแผน (เก็บเป็น 0) = ช่องว่าง ไม่ใช่แผน 0 คิว
+				planned_qty: existing.planned_qty || null,
 				tickets: (existing.tickets || []).map((t) => ({ ...t, _key: ++key })),
 			});
 		} else {

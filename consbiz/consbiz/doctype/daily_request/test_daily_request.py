@@ -123,6 +123,56 @@ class IntegrationTestDailyRequest(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.make_request([{"wbs": "1.2"}])
 
+	def test_draft(self):
+		"""บันทึกร่าง (Draft): ยังไม่ต้องมีผู้อนุมัติ ไม่มอบหมาย อนุมัติ/ไม่อนุมัติไม่ได้ ส่งแล้วเป็น Pending + มอบหมาย"""
+		from consbiz.site_app import send_request
+
+		request = frappe.new_doc("Daily Request")
+		request.construction_management = self.plan
+		request.date = "2026-11-02"
+		request.status = "Draft"
+		request.append("items", {"wbs": "1.2", "percent": 10})
+		request.insert()
+		self.assertEqual(request.status, "Draft")
+		self.assertFalse(self.open_todos(request))
+		with self.assertRaises(frappe.ValidationError):
+			request.submit()
+		request.reload()
+		with self.assertRaises(frappe.ValidationError):
+			reject(request.name, "ยังไม่ส่ง")
+
+		# ส่งโดยไม่มีผู้อนุมัติไม่ได้
+		with self.assertRaises(frappe.ValidationError):
+			send_request(request.name)
+		request.reload()
+		request.approver = "Administrator"
+		request.save()
+		self.assertEqual(request.status, "Draft")
+		self.assertEqual(send_request(request.name)["status"], "Pending")
+		self.assertEqual(self.open_todos(request), ["Administrator"])
+		with self.assertRaises(frappe.ValidationError):
+			send_request(request.name)
+
+		# บันทึกกลับเป็นร่าง = ปิดงานที่มอบหมาย
+		request.reload()
+		request.status = "Draft"
+		request.save()
+		self.assertFalse(self.open_todos(request))
+
+	def test_zero_with_details(self):
+		# ลง 0 ได้เมื่องานนั้นมีงานย่อย (ทำงานย่อยที่ยังไม่ถึงปริมาณที่คิดเป็นเงิน)
+		request = frappe.new_doc("Daily Request")
+		request.construction_management = self.plan
+		request.date = "2026-11-02"
+		request.approver = "Administrator"
+		request.append("items", {"wbs": "1.1", "qty": 0})
+		request.append("details", {"wbs": "1.1", "detail": "  "})  # งานย่อยว่างไม่นับ
+		with self.assertRaises(frappe.ValidationError):
+			request.insert()
+		request.append("details", {"wbs": "1.1", "detail": "ผูกเหล็ก"})
+		request.insert()
+		self.assertEqual((request.items[0].percent, request.planned_progress), (0, 0))
+
 	def test_reject_and_approve(self):
 		request = self.make_request([{"wbs": "1.1", "qty": 3}])
 
@@ -246,3 +296,24 @@ class IntegrationTestDailyRequest(IntegrationTestCase):
 		self.assertIn("(แผน 100.00%)", html)
 		self.assertIn("การอนุมัติ", html)
 		self.assertNotIn("มาตรการความปลอดภัย", html)
+
+		# แบบ HTML แบ่งหน้าเอง (หน้าตัวอย่างในแอป ไม่ต้องสร้าง PDF ก่อน) งานย่อยอยู่ใต้แถวงาน เวลาทำงานเป็น HH:MM
+		from consbiz.site_docs import print_html_of
+
+		self.assertEqual(print_html_of("Daily Request"), {"format": "Daily Request", "copies": 0})
+		self.assertIn('id="ec-src"', html)
+		request.start_time, request.end_time = "8:00:00", "17:00:00"
+		request.append("details", {"wbs": "1.1", "detail": "ผูกเหล็ก", "remarks": "STA 1+000 - 1+020", "qty": 2, "uom": "ตัน"})
+		request.save()
+		html = frappe.get_print("Daily Request", request.name, "Daily Request", doc=request)
+		self.assertIn("└ ผูกเหล็ก", html)
+		self.assertIn("<td>STA 1+000 - 1+020</td>", html)
+		self.assertIn("08:00 - 17:00 น.", html)
+
+		# แบบ Modern 3 (เลือกได้ในแอป) แบ่งหน้าเองเหมือนกัน
+		html = frappe.get_print("Daily Request", request.name, "Daily Request Modern 3", doc=request)
+		self.assertIn('id="ec-src"', html)
+		self.assertIn("ผูกเหล็ก", html)
+		self.assertIn("STA 1+000 - 1+020", html)
+		self.assertIn("08:00–17:00 น.", html)
+		self.assertEqual(html.count("ผู้อนุมัติ · 2 พฤศจิกายน 2569"), 1)

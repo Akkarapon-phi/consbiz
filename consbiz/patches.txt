@@ -26,3 +26,6 @@ consbiz.patches.create_concrete_item_group
 consbiz.patches.set_payroll_based_on_attendance
 consbiz.patches.seed_social_security_rates
 consbiz.patches.seed_employment_contract_template
+consbiz.patches.rename_vat_purchase_templates
+consbiz.patches.convert_photo_segments_to_details
+consbiz.patches.seed_resource_masters

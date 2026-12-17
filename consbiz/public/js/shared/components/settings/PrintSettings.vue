@@ -1,4 +1,4 @@
-<!-- ตั้งค่าแบบฟอร์มพิมพ์ของหมวด (ตกลง 2026-11-18, หมวดจัดซื้อ เมนู ⋯ > ตั้งค่า) API consbiz/print_settings.py
+<!-- ตั้งค่าแบบฟอร์มพิมพ์ของหมวด (ตกลง 2026-11-18, หมวดจัดซื้อ เมนู ⋯ > ตั้งค่าระบบจัดซื้อ) API consbiz/print_settings.py
      แถวละ 1 เอกสาร: ชื่อเอกสาร + แบบที่ใช้อยู่ (ซ้าย) / ตัวเลือกแบบฟอร์ม (ขวา) แบบเดียวกับหน้าตั้งค่าบุคคล
      ใช้กับปุ่มพิมพ์ในแอปเท่านั้น ไม่เปลี่ยนแบบเริ่มต้นของระบบเต็ม แก้ได้เฉพาะ Purchase Manager / System Manager -->
 <template>
@@ -10,7 +10,7 @@
 			</header>
 			<Skeleton v-if="!data" :rows="3" />
 			<template v-else>
-				<p v-if="!data.can_edit" class="prs-note">แก้ได้เฉพาะ Purchase Manager / System Manager</p>
+				<p v-if="!data.can_edit" class="prs-note">แก้ได้เฉพาะ {{ (data.edit_roles || []).join(" / ") }}</p>
 				<div v-for="d in data.docs" :key="d.doctype" class="prs-row">
 					<div class="prs-label">
 						<b>{{ d.label }}</b>
@@ -31,7 +31,7 @@
 					</div>
 				</div>
 				<p class="prs-note prs-foot">
-					รูปแบบ HTML: ตัวอย่างก่อนพิมพ์คมชัดและแบ่งหน้าตรงกับ PDF, พิมพ์ต้นฉบับ/สำเนาได้ · Print Designer: แก้หน้าตาเองในระบบเต็ม
+					รูปแบบ HTML: ตัวอย่างก่อนพิมพ์คมชัดและแบ่งหน้าตรงกับ PDF<template v-if="section === 'buy'">, พิมพ์ต้นฉบับ/สำเนาได้</template> · Print Designer: แก้หน้าตาเองในระบบเต็ม
 				</p>
 			</template>
 		</div>

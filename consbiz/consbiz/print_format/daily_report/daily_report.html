@@ -15,35 +15,46 @@
 {%- set variance = (doc.progress_variance or 0) | round(3) -%}
 {%- set plan_label = "แผนสัญญา" if doc.plan_basis == "Baseline" else "แผนปัจจุบัน" -%}
 
+{%- macro sub_row(d) %}
+							<tr class="pf-sub">
+								<td></td>
+								<td class="pf-sub-name">└ {{ [d.detail, d.remarks] | select | join(" · ") }}</td>
+								<td class="text-right">{{ frappe.format(d.qty, {"fieldtype": "Float"}) if d.qty else "" }}</td>
+								<td class="text-center">{{ d.uom or "" }}</td>
+								<td></td>
+								<td></td>
+								<td>{{ d.remarks or "" }}</td>
+							</tr>
+{%- endmacro %}
+
 {% include "consbiz/templates/print/print_style.html" %}
+<style>
+	.pf-row-keep { break-inside: avoid; page-break-inside: avoid; }
+	.pf-grid tr.pf-sub td { font-size: 0.92em; color: #525252; padding-top: 2px; padding-bottom: 2px; }
+	.pf-grid tr.pf-sub td.pf-sub-name { padding-left: 16px; }
+	.pf-seg { font-size: 7.5pt; font-weight: 600; color: #525252; margin: 4px 0 2px; }
+	.pf-photos { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+	.pf-photos figure { margin: 0; width: calc(33.333% - 4px); break-inside: avoid; }
+	.pf-photos img { display: block; width: 100%; height: 150px; object-fit: cover; border: 1px solid #bfbfbf; }
+	.pf-photos figcaption { font-size: 10px; color: #555; margin-top: 2px; }
+</style>
 
+<style>{{ sheet_css() }}</style>
 <div class="pf">
-	<table class="pf-page">
-		<thead>
-			<tr>
-				<td>
-					<div class="pf-title">
-						<h1>รายงานประจำวัน (Daily Report)</h1>
-						<div>{{ project_name or "" }}</div>
-					</div>
-				</td>
-			</tr>
-		</thead>
-
-		<tfoot>
-			<tr>
-				<td>
-					<div class="pf-footer">
-						<div>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</div>
-						<div class="text-right">{{ doc.name }}</div>
-					</div>
-				</td>
-			</tr>
-		</tfoot>
-
-		<tbody>
-			<tr>
-				<td>
+	<div id="ec-src" data-page="210 297" data-margins="8 10 10 10" data-class="pf">
+		<div class="ec-src-head">
+			<div class="pf-title">
+				<h1>รายงานประจำวัน (Daily Report)</h1>
+				<div>{{ project_name or "" }}</div>
+			</div>
+		</div>
+		<div class="ec-src-foot">
+			<div class="pf-footer">
+				<div>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</div>
+				<div class="text-right">{{ doc.name }} · หน้า <span class="page"></span>/<span class="topage"></span></div>
+			</div>
+		</div>
+		<div class="ec-main">
 					{#- 1 ข้อมูลรายงาน -#}
 					<div class="pf-section">
 						<span><span class="no">1</span><span class="name">ข้อมูลรายงาน</span></span>
@@ -60,9 +71,20 @@
 							<tr>
 								<td class="pf-k">สภาพอากาศ</td>
 								<td class="pf-v">{{ doc.weather or "-" }}</td>
-								<td class="pf-k">ผลกระทบ</td>
-								<td class="pf-v">{{ doc.weather_impact or "-" }}</td>
+								<td class="pf-k">ผลกระทบต่องาน</td>
+								<td class="pf-v">
+									{%- if doc.has_weather_impact %}มี · หยุดงาน {{ doc.weather_lost_hours | round(2) }} ชม.{% if doc.weather_impact %} ({{ doc.weather_impact }}){% endif %}
+									{%- else %}{{ doc.weather_impact or "ไม่มี" }}{% endif -%}
+								</td>
 							</tr>
+							{%- if doc.weather_periods %}
+							<tr>
+								<td class="pf-k">ช่วงเวลาที่{{ doc.weather }}</td>
+								<td class="pf-v" colspan="3">
+									{%- for w in doc.weather_periods %}{% set a = (w.start_time | string).split(":") %}{% set b = (w.end_time | string).split(":") %}{{ "%02d:%s" | format(a[0] | int, a[1]) }}–{{ "%02d:%s" | format(b[0] | int, b[1]) }} น.{% if not loop.last %} · {% endif %}{% endfor %}
+								</td>
+							</tr>
+							{%- endif %}
 						</tbody>
 					</table>
 
@@ -80,17 +102,17 @@
 								<th class="text-center" style="width: 7%">หน่วย</th>
 								<th class="text-right" style="width: 11%">ราคาต่อหน่วย</th>
 								<th class="text-right" style="width: 12%">มูลค่าบันทึก</th>
-								<th style="width: 13%">ตำแหน่ง / พื้นที่</th>
-								<th style="width: 14%">หมายเหตุ</th>
+								<th style="width: 27%">หมายเหตุ</th>
 							</tr>
 						</thead>
-						<tbody>
-							{%- for row in doc.items %}
+						{%- for row in doc.items %}
+						{%- set subs = doc.details | selectattr("wbs", "equalto", row.wbs) | list %}
+						{#- งานกับงานย่อยแถวแรกอยู่ tbody เดียวกัน ไม่ให้ชื่องานค้างท้ายหน้า #}
+						<tbody class="pf-row-keep">
 							<tr>
 								<td class="text-center">{{ loop.index }}</td>
 								<td>
 									<strong>{{ row.wbs }}</strong> {{ row.item_name }}
-									{%- if row.group_path %}<span class="path">{{ row.group_path }}</span>{% endif %}
 								</td>
 								<td class="text-right">
 									{%- if row.boq_qty %}{{ frappe.format(row.qty, {"fieldtype": "Float"}) }}
@@ -99,13 +121,20 @@
 								<td class="text-center">{{ row.uom or "" }}</td>
 								<td class="text-right">{{ money.format(row.rate or 0) }}</td>
 								<td class="text-right">{{ money.format(row.amount or 0) }}</td>
-								<td>{{ row.location or "" }}</td>
-								<td>{{ row.remarks or "" }}</td>
+								<td>{{ [row.location, row.remarks] | select | join(" · ") }}</td>
 							</tr>
-							{%- else %}
-							<tr><td colspan="8" class="empty">ไม่มีรายการ</td></tr>
-							{%- endfor %}
+							{%- for d in subs[:1] %}{{ sub_row(d) }}{% endfor %}
 						</tbody>
+						{%- if subs | length > 1 %}
+						<tbody>
+							{%- for d in subs[1:] %}{{ sub_row(d) }}{% endfor %}
+						</tbody>
+						{%- endif %}
+						{%- else %}
+						<tbody>
+							<tr><td colspan="7" class="empty">ไม่มีรายการ</td></tr>
+						</tbody>
+						{%- endfor %}
 					</table>
 					<div class="pf-total">
 						<span>มูลค่าที่บันทึก</span>
@@ -223,6 +252,49 @@
 					</div>
 					{%- endif %}
 
+					{#- 5 รูปถ่ายหน้างาน: รูปของแต่ละงาน (ตาม WBS) แล้วตามด้วยรูปรวมของวัน 3 รูปต่อแถว -#}
+					{%- set day_photos = doc.photos | selectattr("wbs", "none") | list %}
+					{%- set item_photos = doc.photos | rejectattr("wbs", "none") | list %}
+					{%- if doc.photos %}
+					<div class="pf-section">
+						<span><span class="no">5</span><span class="name">รูปถ่ายหน้างาน</span></span>
+						<span class="rule"></span>
+					</div>
+					{%- for row in doc.items %}
+					{%- set mine = item_photos | selectattr("wbs", "equalto", row.wbs) | list %}
+					{%- if mine %}
+					<div class="pf-photo-group pf-keep">
+						<div class="pf-subtitle">{{ row.wbs }} {{ row.item_name }}</div>
+						{#- รูปทั่วไปของงาน (ไม่ผูกงานย่อย) แล้วตามด้วยรูปของแต่ละงานย่อย (หัวย่อย: ชื่อ · STA) -#}
+						{%- set keys = doc.details | selectattr("wbs", "equalto", row.wbs) | map(attribute="key") | list %}
+						{%- set loose = mine | rejectattr("detail_key", "in", keys) | list %}
+						{%- if loose %}
+						<div class="pf-photos">
+							{%- for p in loose %}<figure><img src="{{ p.image }}" />{% if p.caption %}<figcaption>{{ p.caption }}</figcaption>{% endif %}</figure>{% endfor %}
+						</div>
+						{%- endif %}
+						{%- for d in doc.details | selectattr("wbs", "equalto", row.wbs) %}
+						{%- set dphotos = mine | selectattr("detail_key", "equalto", d.key) | list %}
+						{%- if dphotos %}
+						<div class="pf-seg">{{ [d.detail, d.remarks] | select | join(" · ") }}</div>
+						<div class="pf-photos">
+							{%- for p in dphotos %}<figure><img src="{{ p.image }}" />{% if p.caption %}<figcaption>{{ p.caption }}</figcaption>{% endif %}</figure>{% endfor %}
+						</div>
+						{%- endif %}
+						{%- endfor %}
+					</div>
+					{%- endif %}
+					{%- endfor %}
+					{%- if day_photos %}
+					<div class="pf-photo-group pf-keep">
+						<div class="pf-subtitle">รูปรวมของวัน</div>
+						<div class="pf-photos">
+							{%- for p in day_photos %}<figure><img src="{{ p.image }}" />{% if p.caption %}<figcaption>{{ p.caption }}</figcaption>{% endif %}</figure>{% endfor %}
+						</div>
+					</div>
+					{%- endif %}
+					{%- endif %}
+
 					<table class="pf-sign pf-keep">
 						<tbody>
 							<tr>
@@ -236,8 +308,8 @@
 							</tr>
 						</tbody>
 					</table>
-				</td>
-			</tr>
-		</tbody>
-	</table>
+		</div>
+	</div>
+	<div id="ec-pages"></div>
 </div>
+{{ paginate_script() }}

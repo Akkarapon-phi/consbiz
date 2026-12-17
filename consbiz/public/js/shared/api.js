@@ -141,7 +141,7 @@ export async function call(method, args = {}, { post = false } = {}) {
 	}
 	if (!response.ok || data.exc) {
 		if (response.status === 401 || data.exc_type === "SessionExpired") {
-			window.location.href = `/login?redirect-to=${encodeURIComponent(location.pathname)}`;
+			window.location.href = `/conserp/login?redirect-to=${encodeURIComponent(location.pathname)}`;
 		}
 		const messages = server_messages(data);
 		throw new ApiError(
@@ -287,7 +287,7 @@ function set_section(section, force = false) {
 	if (state.section === section && !force) return;
 	state.section = section;
 	// เปิด <base> เปล่าครั้งหน้า = หมวดงานล่าสุด (ไม่ใช่หน้าแรก)
-	if (!is_desktop(section)) remember_section(section);
+	if (!is_desktop(section) && section !== "settings") remember_section(section);
 	document.documentElement.dataset.section = section;
 }
 

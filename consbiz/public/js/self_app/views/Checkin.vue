@@ -73,26 +73,43 @@
 
 				<!-- ตัวเลขของเดือน -->
 				<section class="ss-work-stats ss-self-stats" aria-label="สรุปการทำงาน">
-					<button type="button" class="tone-green" @click="scroll_to_calendar">
-						<span>มาทำงาน <i class="ss-kpi-chip"><Icon name="check" :size="15" /></i></span>
-						<strong>{{ days_text(totals.present + totals.half / 2) }}</strong>
-						<small>{{ month_label }} · ครึ่งวัน {{ totals.half }} · หยุด {{ totals.off }}</small>
-					</button>
-					<button type="button" class="tone-blue" @click="go('leave')">
-						<span>ลา <i class="ss-kpi-chip"><Icon name="calendar" :size="15" /></i></span>
-						<strong>{{ totals.leave }}</strong>
-						<small>ปีนี้ {{ data.year.leave_count }} ครั้ง · {{ days_text(data.year.leave_days) }} วัน</small>
-					</button>
-					<button type="button" :class="totals.absent ? 'tone-rose' : 'tone-gray'" @click="absent_action">
-						<span>ขาด <i class="ss-kpi-chip"><Icon name="ban" :size="15" /></i></span>
-						<strong class="ss-kpi-value" :class="{ 'is-danger': totals.absent }">{{ totals.absent }}</strong>
-						<small>ปีนี้ {{ data.year.absent }} วัน</small>
-					</button>
-					<button type="button" :class="totals.late_count ? 'tone-amber' : 'tone-gray'" @click="scroll_to_calendar">
-						<span>สาย <i class="ss-kpi-chip"><Icon name="clock" :size="15" /></i></span>
-						<strong>{{ totals.late_count }}</strong>
-						<small>{{ totals.late_min ? `${num(totals.late_min)} นาที · ` : "" }}ปีนี้ {{ data.year.late_count }} ครั้ง</small>
-					</button>
+					<KpiCard
+						label="มาทำงาน"
+						icon="check"
+						tone="green"
+						:value="days_text(totals.present + totals.half / 2)"
+						:note="`${month_label} · ครึ่งวัน ${totals.half} · หยุด ${totals.off}`"
+						clickable
+						@click="scroll_to_calendar"
+					/>
+					<KpiCard
+						label="ลา"
+						icon="calendar"
+						tone="blue"
+						:value="totals.leave"
+						:note="`ปีนี้ ${data.year.leave_count} ครั้ง · ${days_text(data.year.leave_days)} วัน`"
+						clickable
+						@click="go('leave')"
+					/>
+					<KpiCard
+						label="ขาด"
+						icon="ban"
+						:tone="totals.absent ? 'rose' : 'gray'"
+						:value="totals.absent"
+						:alert="!!totals.absent"
+						:note="`ปีนี้ ${data.year.absent} วัน`"
+						clickable
+						@click="absent_action"
+					/>
+					<KpiCard
+						label="สาย"
+						icon="clock"
+						:tone="totals.late_count ? 'amber' : 'gray'"
+						:value="totals.late_count"
+						:note="`${totals.late_min ? `${num(totals.late_min)} นาที · ` : ''}ปีนี้ ${data.year.late_count} ครั้ง`"
+						clickable
+						@click="scroll_to_calendar"
+					/>
 				</section>
 
 				<!-- สิ่งที่ควรทำ -->
@@ -422,10 +439,10 @@
 			@close="missing = null"
 		>
 			<template v-if="missing">
-				<label class="ss-field">
+				<div class="ss-field">
 					<span class="ss-field-label">เวลาออกงาน<em>*</em></span>
-					<input v-model="missing.time" class="ss-input" type="time" />
-				</label>
+					<TimeInput v-model="missing.time" label="เวลาออกงาน" />
+				</div>
 				<label class="ss-field">
 					<span class="ss-field-label">เหตุผลที่ลืมลงเวลาออก<em>*</em></span>
 					<textarea v-model="missing.reason" class="ss-input" rows="2" placeholder="เช่น แบตมือถือหมด"></textarea>
@@ -484,11 +501,13 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
+import KpiCard from "../../shared/components/KpiCard.vue";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Sheet from "../../shared/components/Sheet.vue";
 import Segmented from "../../shared/components/Segmented.vue";
 import DateInput from "../../shared/components/DateInput.vue";
+import TimeInput from "../../shared/components/TimeInput.vue";
 import LiveCamera from "../../shared/components/LiveCamera.vue";
 import {
 	call,

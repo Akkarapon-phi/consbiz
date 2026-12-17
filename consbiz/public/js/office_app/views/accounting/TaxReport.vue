@@ -36,21 +36,14 @@
 		</KindList>
 		<TopBar v-if="!is_list" title="รายงานภาษี" />
 		<div v-if="!is_list" class="ss-content">
-			<div v-if="data" :class="wide ? 'ss-stats ss-stats--3' : 'ss-card ss-facts'">
-				<div v-for="stat in stats" :key="stat.label" :class="wide ? 'ss-stat' : 'ss-fact'">
-					<template v-if="wide">
-						<span
-							class="ss-stat-value"
-							:class="{ 'ss-stat-value--money': stat.amount }"
-							>{{ stat.value }}</span
-						>
-						<span class="ss-stat-label">{{ stat.label }}</span>
-					</template>
-					<template v-else
-						><span>{{ stat.label }}</span
-						><b>{{ stat.value }}</b></template
-					>
-				</div>
+			<div v-if="data" :class="wide ? 'ss-kcards' : 'ss-card ss-facts'">
+				<template v-for="stat in stats" :key="stat.label">
+					<KpiCard v-if="wide" :label="stat.label" :value="stat.value" :icon="stat.icon" :tone="stat.tone" />
+					<div v-else class="ss-fact">
+						<span>{{ stat.label }}</span
+						><b>{{ stat.value }}</b>
+					</div>
+				</template>
 			</div>
 			<ListHead v-if="wide" v-model="report" :tabs="tabs">
 				<template #tools>
@@ -150,6 +143,7 @@
 </template>
 
 <script setup>
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import HtmlViewer from "../../../shared/components/HtmlViewer.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { render } from "../../../shared/microtemplate.js";
@@ -211,16 +205,20 @@ const print_html = ref("");
 
 const is_vat = computed(() => report.value === "sales" || report.value === "purchase");
 const stats = computed(() => [
-	{ label: "รายการ", value: data.value.totals.count },
+	{ label: "รายการ", value: data.value.totals.count, icon: "list", tone: "blue" },
 	{
 		label: is_vat.value ? "มูลค่าสินค้า/บริการ" : "จำนวนเงินที่จ่าย",
 		value: money(data.value.totals.tax_base),
 		amount: true,
+		icon: "calculator",
+		tone: "teal",
 	},
 	{
 		label: is_vat.value ? "ภาษีมูลค่าเพิ่ม" : "ภาษีที่หัก",
 		value: money(data.value.totals.tax_amount),
 		amount: true,
+		icon: "receive",
+		tone: "amber",
 	},
 ]);
 const current_label = computed(() => REPORTS.find((r) => r.value === report.value)?.label || "");

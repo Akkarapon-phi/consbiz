@@ -79,3 +79,9 @@ Purchase (Material Request type Purchase → PO → PI) and sales (Quotation →
 - MR has 2 rejections (2026-11-19): send back (Rejected, back to draft) / decline (`decline` → Declined = closed: no edit/send/submit,
   only System Manager may delete (`guard_trash`), can be duplicated as a new one, releases material plan rows, `get_supply` ignores it).
   PO/PI only have send back (`WORDS` has no decline).
+
+## Print viewer choice (2026-12-13)
+
+- Printing a single document always goes through `DocPrint.vue`: print format is HTML of the app (`site_docs.print_html_of`: `COPIES_FORMATS` / `HTML_FORMATS` in `print_settings.py`) = `HtmlViewer`
+  (sharp, prints the iframe, PDF for share/download is generated in the background on open); no HTML format = `PdfViewer`. Never use `PdfViewer` directly for one document.
+  Lists/preview rows carry `print_html` (`get_docs`). Printing several selected documents at once (`ReportList.vue`) stays `PdfViewer` (one merged PDF).

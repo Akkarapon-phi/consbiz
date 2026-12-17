@@ -86,17 +86,18 @@
 				</section>
 
 				<section class="ss-work-stats" aria-label="ตัวเลขสรุป">
-					<button
+					<KpiCard
 						v-for="stat in stats"
 						:key="stat.key"
-						type="button"
-						:class="`tone-${stat.tone}`"
+						:label="stat.label"
+						:value="stat.value"
+						:icon="stat.icon"
+						:tone="stat.tone"
+						:note="stat.alert || 'ดูรายละเอียด'"
+						:alert="stat.tone === 'rose'"
+						clickable
 						@click="go(stat.view, stat.params || {})"
-					>
-						<span>{{ stat.label }} <i class="ss-kpi-chip"><Icon :name="stat.icon" :size="15" /></i></span>
-						<strong class="ss-kpi-value" :class="{ 'is-danger': stat.tone === 'rose' }">{{ stat.value }}</strong>
-						<small>{{ stat.alert || "ดูรายละเอียด" }}</small>
-					</button>
+					/>
 				</section>
 
 				<section v-if="summary?.curve?.length > 1" class="ss-work-card ss-work-curve">
@@ -181,6 +182,7 @@ import { computed, inject, onMounted } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import ModifiedCell from "../../../shared/components/ModifiedCell.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import Hero from "../../../shared/components/Hero.vue";
 import SCurve from "../../../shared/components/SCurve.vue";
 import { boot, go, relative_date, state, thai_date, today } from "../../../shared/api.js";

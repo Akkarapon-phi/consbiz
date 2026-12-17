@@ -67,7 +67,7 @@ def get_lookahead(name, date=None, weeks=3, include_last_week=1):
 		if not overdue and (task_end < start or task_start > end):
 			continue
 		plan = task_plan_percent(row, day, holidays, baseline=False)
-		status = task_status(task_start, task_end, day, plan, actual)
+		status = task_status(task_start, task_end, day, plan, actual, row.name in progress)
 		if current is None:
 			current = {"wbs": "", "label": _("งานอื่นๆ"), "tasks": []}
 			groups.append(current)

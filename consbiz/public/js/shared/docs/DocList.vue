@@ -434,12 +434,16 @@
 			</template>
 		</Sheet>
 
-		<PdfViewer
-			:open="!!pdf_row"
-			:url="pdf_row?.pdf_url"
-			:name="pdf_row?.name"
+		<!-- พิมพ์: แบบ HTML = HtmlViewer, ไม่มี = PdfViewer (DocPrint เลือกให้) -->
+		<DocPrint
+			v-if="pdf_row"
+			ref="printer"
+			:doctype="config.doctype"
+			:name="pdf_row.name"
 			:title="config.label"
-			@close="pdf_row = null"
+			:format="pdf_row.print_html?.format"
+			:with_copies="pdf_row.print_html?.copies !== 0"
+			:pdf_url="pdf_row.pdf_url"
 		/>
 	</div>
 </template>
@@ -453,7 +457,7 @@ import LoadError from "../components/LoadError.vue";
 import Empty from "../components/Empty.vue";
 import Picker from "../components/Picker.vue";
 import Sheet from "../components/Sheet.vue";
-import PdfViewer from "../components/PdfViewer.vue";
+import DocPrint from "./DocPrint.vue";
 import SelectBox from "../components/SelectBox.vue";
 import DateInput from "../components/DateInput.vue";
 import DocCard from "./DocCard.vue";
@@ -554,6 +558,7 @@ const bulk_sheet = ref(false);
 const bulk_results = ref(null);
 const busy = ref(false);
 const pdf_row = ref(null);
+const printer = ref(null);
 
 // จอใหญ่มาก (≥1480): ตารางคู่กับตัวอย่างเอกสาร คลิกแถว = ดูตัวอย่าง
 const mq_xl = window.matchMedia("(min-width: 1480px)");
@@ -792,6 +797,7 @@ async function bulk_submit() {
 
 function open_pdf(row) {
 	pdf_row.value = row;
+	nextTick(() => printer.value?.print());
 }
 
 async function search_parties(txt) {

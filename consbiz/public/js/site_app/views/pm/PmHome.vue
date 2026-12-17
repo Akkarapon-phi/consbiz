@@ -1,6 +1,6 @@
 <template>
 	<div class="ss-pmh">
-		<TopBar title="แผนงาน" />
+		<TopBar title="โครงการ" />
 
 		<div v-if="!state.project" class="ss-content">
 			<Empty

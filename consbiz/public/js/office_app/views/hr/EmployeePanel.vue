@@ -154,7 +154,7 @@ function open_doc(g, r) {
 	flex-direction: column;
 	padding: 8px 10px;
 	border-radius: 10px;
-	background: color-mix(in srgb, var(--ss-text) 4%, transparent);
+	background: var(--ss-surface-2);
 	color: var(--ss-muted);
 	font-size: var(--ss-fs-sm);
 }

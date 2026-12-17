@@ -14,12 +14,13 @@
  "fields": [
   {
    "columns": 4,
-   "description": "เช่น รถขุด, รถบรรทุก, เครื่องผสมคอนกรีต",
+   "description": "\u0e40\u0e0a\u0e48\u0e19 \u0e23\u0e16\u0e02\u0e38\u0e14, \u0e23\u0e16\u0e1a\u0e23\u0e23\u0e17\u0e38\u0e01, \u0e40\u0e04\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e1c\u0e2a\u0e21\u0e04\u0e2d\u0e19\u0e01\u0e23\u0e35\u0e15",
    "fieldname": "equipment",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Equipment",
-   "reqd": 1
+   "reqd": 1,
+   "options": "Equipment Type"
   },
   {
    "columns": 1,
@@ -30,7 +31,7 @@
   },
   {
    "columns": 1,
-   "description": "ชั่วโมงทำงานรวมของวันนี้",
+   "description": "\u0e0a\u0e31\u0e48\u0e27\u0e42\u0e21\u0e07\u0e17\u0e33\u0e07\u0e32\u0e19\u0e23\u0e27\u0e21\u0e02\u0e2d\u0e07\u0e27\u0e31\u0e19\u0e19\u0e35\u0e49",
    "fieldname": "hours",
    "fieldtype": "Float",
    "in_list_view": 1,
