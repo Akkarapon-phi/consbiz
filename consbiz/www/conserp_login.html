@@ -49,16 +49,16 @@
 			}
 			:root[data-theme="dark"] {
 				--brand: #a3b8d6;
-				--brand-fill: #52698a;
-				--bg: #101622;
-				--surface: #192231;
-				--field: #263247;
-				--border: #303d52;
-				--border-strong: #7c8aa3;
-				--text: #edf1f8;
-				--muted: #aab8cd;
+				--brand-fill: #3a3a3a;
+				--bg: #121212;
+				--surface: #1c1c1c;
+				--field: #2a2a2a;
+				--border: #333333;
+				--border-strong: #858585;
+				--text: #ededed;
+				--muted: #a6a6a6;
 				--danger: #f2a0a8;
-				--danger-soft: #412a33;
+				--danger-soft: #3d2629;
 				--focus: #f5c451;
 				--shadow: 0 0 0 1px var(--border);
 			}
@@ -166,7 +166,7 @@
 					var dark = pick === "dark" || (pick !== "light" && mq.matches);
 					document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
 					document.documentElement.style.colorScheme = dark ? "dark" : "light";
-					document.getElementById("theme-color").content = dark ? "#101622" : "#f4f5fb";
+					document.getElementById("theme-color").content = dark ? "#121212" : "#f4f5fb";
 				}
 				apply();
 				if (mq.addEventListener) mq.addEventListener("change", apply);

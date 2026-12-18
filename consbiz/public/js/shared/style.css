@@ -61,7 +61,7 @@
 	--ss-paper-ink: #111111;
 	/* ตัวอย่างธีมในหน้าตั้งค่า: แสดงสองธีมพร้อมกัน จึงคงค่าตายตัว */
 	--ss-preview-light: #eef1f5;
-	--ss-preview-dark: #0e1526;
+	--ss-preview-dark: #121212;
 	--ss-preview-navy: #17233f;
 
 	--ss-work-canvas: var(--ss-bg);
@@ -117,38 +117,38 @@
 
 :root:where([data-theme="dark"]) {
 	--ss-brand: #9db4ff;
-	--ss-brand-2: #c4d2e6;
-	--ss-brand-fill: #263247;
+	--ss-brand-2: #d4d4d4;
+	--ss-brand-fill: #3a3a3a;
 	--ss-on-brand: #ffffff;
-	--ss-brand-soft: #1f2c52;
+	--ss-brand-soft: #262b38;
 	--ss-accent: #f5c451;
 	--ss-accent-strong: #f8d57c;
 	--ss-accent-soft: #3a2f1b;
 	--ss-accent-ink: #f5d88d;
-	--ss-bg: #0e1526;
-	--ss-field: #263247;
+	--ss-bg: #121212;
+	--ss-field: #2a2a2a;
 	--ss-overlay-surface: var(--ss-surface-2);
-	--ss-surface: #192231;
-	--ss-surface-2: #222d3e;
-	--ss-border: #303d52;
-	--ss-border-strong: #7c8aa3;
-	--ss-text: #edf1f8;
-	--ss-text-2: #c4cfdf;
-	--ss-muted: #aab8cd;
+	--ss-surface: #1c1c1c;
+	--ss-surface-2: #252525;
+	--ss-border: #333333;
+	--ss-border-strong: #858585;
+	--ss-text: #ededed;
+	--ss-text-2: #c8c8c8;
+	--ss-muted: #a6a6a6;
 	--ss-focus: #f5c451;
 	--ss-success: #5fd3a0;
-	--ss-on-success: #101622;
+	--ss-on-success: #121212;
 	--ss-success-soft: #16372d;
 	--ss-warning: #f2b866;
 	--ss-warning-soft: #3d2e17;
 	--ss-danger: #ff8a98;
-	--ss-on-danger: #101622;
+	--ss-on-danger: #121212;
 	--ss-danger-soft: #47222b;
 	--ss-info: #7fb6f5;
 	--ss-info-soft: #1c3a5e;
-	--ss-neutral: #b7c3d5;
-	--ss-neutral-soft: #2a3445;
-	--ss-on-warning: #101622;
+	--ss-neutral: #b8b8b8;
+	--ss-neutral-soft: #2c2c2c;
+	--ss-on-warning: #121212;
 	--ss-shadow-sm: 0 1px 2px #0006;
 	--ss-shadow-md: 0 0 0 1px var(--ss-border), 0 1px 3px #0006;
 	--ss-shadow-lg: var(--ss-shadow-sm), 0 5px 12px -3px #0009;
