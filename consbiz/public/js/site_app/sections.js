@@ -133,7 +133,7 @@ export const ROUTES = {
 	inspections: { section: "work", params: ["tab"] },
 	"site-doc": { section: "work", params: ["kind", "name"] },
 	"site-form": { section: "work", params: ["kind", "name", "source"] },
-	concrete: { section: "work", params: [] },
+	concrete: { section: "work", params: ["month"], query_params: ["month"] },
 	"concrete-form": { section: "work", params: ["name"] },
 	// แผนตัดเหล็ก: name = new (แผนใหม่) หรือเลขที่ tab = รายการ / ผลการตัด / ตั้งค่า
 	rebar: { section: "rebar", params: [] },

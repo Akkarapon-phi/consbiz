@@ -5,8 +5,8 @@
 			:subtitle="doc.name || 'บันทึกใหม่'"
 			back_to="concrete"
 		>
-			<template #actions>
-				<span v-if="readonly" class="ss-tag tone-green">ส่งแล้ว</span>
+			<template #status>
+				<span v-if="readonly" class="ss-tag tone-green">ยืนยันแล้ว</span>
 				<span v-else-if="doc.name" class="ss-tag tone-amber">ร่าง</span>
 			</template>
 		</TopBar>
@@ -48,31 +48,37 @@
 							</span>
 							<Icon :name="readonly ? 'chevron-down' : 'pen'" :size="18" />
 						</button>
-						<div v-else class="ss-form">
+						<!-- จอกว้าง: กริดตามความยาวข้อมูล (วันที่/คิวช่องแคบ งาน/คอนกรีต/ผู้ขายช่องกว้าง) -->
+						<div v-else class="ss-concrete-fields"><div class="ss-form">
 							<Picker
 								v-if="!readonly"
 								v-model="doc.wbs"
+								class="cf-wbs"
 								label="งาน (WBS)"
 								:options="setup.wbs"
 								required
 								@select="(o) => (doc.task_name = o.label)"
 							/>
-							<div v-else class="ss-facts">
-								<div class="ss-fact">
-									<span>งาน</span><b>{{ doc.wbs }} {{ doc.task_name }}</b>
-								</div>
-							</div>
+							<!-- ใบที่แก้ไม่ได้: แสดงเป็นช่องแบบเดียวกับช่องอื่น (ป้ายบน ค่าในช่อง) ไม่ใช้ ss-facts -->
+							<label v-else class="ss-field cf-wbs">
+								<span class="ss-field-label">งาน (WBS)</span>
+								<input
+									class="ss-input"
+									:value="[doc.wbs, doc.task_name].filter(Boolean).join(' ')"
+									disabled
+								/>
+							</label>
 							<div class="ss-form-row">
-								<label class="ss-field">
+								<label class="ss-field cf-loc">
 									<span class="ss-field-label">ตำแหน่ง</span>
 									<input
 										v-model="doc.location"
 										class="ss-input"
-										placeholder="เช่น ฐานราก F3"
+										:placeholder="readonly ? '—' : 'เช่น ฐานราก F3'"
 										:disabled="readonly"
 									/>
 								</label>
-								<label class="ss-field">
+								<label class="ss-field cf-date">
 									<span class="ss-field-label">วันที่เท<em>*</em></span>
 									<DateInput v-model="doc.date" label="วันที่เท" :disabled="readonly" />
 								</label>
@@ -85,16 +91,17 @@
 								empty_text="ไม่พบคอนกรีตในกลุ่ม Item “คอนกรีตผสมเสร็จ”"
 								:display_value="doc.concrete_item_name"
 								required
-								:class="{ 'is-readonly': readonly }"
+								:class="['cf-item', { 'is-readonly': readonly }]"
 								@select="(o) => (doc.concrete_item_name = o.label)"
 							/>
-							<label class="ss-field">
+							<label class="ss-field cf-plan">
 								<span class="ss-field-label">ตามแผน (คิว)</span>
 								<input
 									v-model.number="doc.planned_qty"
-									class="ss-input"
+									class="ss-input ss-input--num"
 									type="number"
 									inputmode="decimal"
+									:placeholder="readonly ? '—' : ''"
 									:disabled="readonly"
 								/>
 							</label>
@@ -106,12 +113,12 @@
 								:display_value="doc.supplier_name"
 								clearable
 								:create_label="readonly ? '' : 'ผู้ขาย'"
-								:class="{ 'is-readonly': readonly }"
+								:class="['cf-sup', { 'is-readonly': readonly }]"
 								@select="(o) => (doc.supplier_name = o.label)"
 								@create="open_new_supplier"
 							/>
 							<label
-								class="ss-toggle"
+								class="ss-toggle cf-emp"
 								:class="{ 'is-on': doc.employer_supplied, 'is-readonly': readonly }"
 							>
 								<input
@@ -129,22 +136,25 @@
 									>
 								</span>
 							</label>
-						</div>
+						</div></div>
 					</div>
 					<aside class="ss-split-side">
 						<h2 class="ss-section-title">
 							ตั๋วรถ ({{ doc.tickets.length }})
 							<span class="ss-section-total">{{ num(total) }} คิว</span>
 						</h2>
-						<div
-							v-if="doc.planned_qty"
-							class="ss-progress ss-progress--lg"
-							:class="{ 'is-over': total > doc.planned_qty }"
-						>
+						<!-- เทียบแผน: แถบบาง (ss-meter) + ตัวเลขเล็กข้างแถบ -->
+						<div v-if="doc.planned_qty" class="ss-concrete-plan">
 							<span
-								:style="{ width: `${Math.min((total / doc.planned_qty) * 100, 100)}%` }"
+								class="ss-meter"
+								:class="{ 'tone-rose': total > doc.planned_qty }"
+								role="img"
+								:aria-label="`${plan_pct}% ของแผน`"
+								><i :style="{ width: `${Math.min(plan_pct, 100)}%` }"></i
 							></span>
-							<em>{{ Math.round((total / doc.planned_qty) * 100) }}% ของแผน</em>
+							<small :class="{ 'ss-text-danger': total > doc.planned_qty }"
+								>{{ plan_pct }}% ของแผน {{ num(doc.planned_qty) }} คิว</small
+							>
 						</div>
 						<TransitionGroup tag="div" class="ss-list" name="ss-list">
 							<button
@@ -159,9 +169,11 @@
 								<span class="ss-card-main">
 									<span class="ss-card-title">ตั๋ว {{ t.ticket_no }}</span>
 									<span class="ss-card-meta">
-										<template v-if="t.vehicle_no">{{ t.vehicle_no }} · </template>
-										{{ short_time(t.arrive_time)
-										}}<template v-if="t.slump"> · slump {{ t.slump }}</template>
+										{{
+											[t.vehicle_no, short_time(t.arrive_time), t.slump && `slump ${t.slump}`]
+												.filter(Boolean)
+												.join(" · ")
+										}}
 										<span v-if="t.employer_supplied" class="ss-tag tone-violet"
 											>ผู้ว่าจ้าง</span
 										>
@@ -370,6 +382,55 @@
 				</button>
 			</template>
 		</Sheet>
+
+		<!-- ยืนยันการเท: ยืนยันแล้วแก้ในแอปไม่ได้ ให้ตรวจสรุปอีกครั้งกันกดพลาด -->
+		<Sheet :open="confirming" title="ยืนยันการเทคอนกรีต" @close="confirming = false">
+			<div class="ss-facts">
+				<div class="ss-fact">
+					<span>งาน</span><b>{{ [doc.wbs, doc.task_name].filter(Boolean).join(" ") }}</b>
+				</div>
+				<div v-if="doc.location" class="ss-fact"><span>ตำแหน่ง</span><b>{{ doc.location }}</b></div>
+				<div class="ss-fact"><span>วันที่เท</span><b>{{ thai_date(doc.date, { year: true }) }}</b></div>
+				<div class="ss-fact">
+					<span>คอนกรีต</span
+					><b
+						>{{ doc.concrete_item_name
+						}}<template v-if="doc.supplier_name"> · {{ doc.supplier_name }}</template></b
+					>
+				</div>
+				<div class="ss-fact">
+					<span>ปริมาณรวม</span><b>{{ num(total) }} คิว · {{ doc.tickets.length }} คัน</b>
+				</div>
+				<div v-if="employer_total" class="ss-fact">
+					<span>ผู้ว่าจ้างจัดหา</span><b>{{ num(employer_total) }} คิว</b>
+				</div>
+				<div v-if="Number(doc.planned_qty)" class="ss-fact">
+					<span>ตามแบบ</span><b>{{ num(doc.planned_qty) }} คิว</b>
+				</div>
+			</div>
+			<p class="ss-note-line">ยืนยันแล้วแก้ไขหรือเพิ่มตั๋วรถในแอปไม่ได้ ตรวจจำนวนให้ถูกต้องก่อนกดยืนยัน</p>
+			<template #footer>
+				<div class="ss-sheet-actions">
+					<button
+						type="button"
+						class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg"
+						:disabled="saving"
+						@click="confirm_submit"
+					>
+						<span v-if="saving" class="ss-spinner"></span>
+						ยืนยัน
+					</button>
+					<button
+						type="button"
+						class="ss-btn ss-btn--ghost ss-btn--block"
+						:disabled="saving"
+						@click="confirming = false"
+					>
+						กลับไปตรวจ
+					</button>
+				</div>
+			</template>
+		</Sheet>
 	</div>
 </template>
 
@@ -443,7 +504,11 @@ const saved = ref("");
 const snapshot = () => JSON.stringify({ ...doc, tickets: doc.tickets.map(({ _key, ...t }) => t) });
 const dirty = computed(() => snapshot() !== saved.value);
 
-// หัวฟอร์ม: ร่าง → บันทึก → ยืนยัน (ตามจำนวนคิว)
+const plan_pct = computed(() =>
+	doc.planned_qty ? Math.round((total.value / doc.planned_qty) * 100) : 0
+);
+
+// หัวฟอร์ม: ร่าง → บันทึก → ยืนยัน (จำนวนคิวอยู่ที่ summary ของหัวฟอร์มแล้ว)
 const actions = computed(() =>
 	step_actions({
 		stage: readonly.value ? "done" : "draft",
@@ -452,9 +517,9 @@ const actions = computed(() =>
 		save: !readonly.value && (() => save(0)),
 		submit: !readonly.value &&
 			boot.can.concrete_submit && {
-				label: `${LABELS.confirm} ${num(total.value)} คิว`,
+				label: LABELS.confirm,
 				disabled: !doc.tickets.length,
-				run: () => save(1),
+				run: ask_confirm,
 			},
 	})
 );
@@ -548,8 +613,27 @@ function remove_ticket() {
 	ticket.value = null;
 }
 
+const confirming = ref(false);
+const employer_total = computed(() =>
+	doc.tickets.reduce((s, t) => s + (t.employer_supplied ? Number(t.qty) || 0 : 0), 0)
+);
+const missing = () => !doc.wbs || !doc.concrete_item || !doc.date;
+
+// ปุ่มยืนยันที่หัวฟอร์ม: ตรวจช่องที่ต้องกรอกก่อน แล้วเปิด sheet สรุปให้ยืนยันอีกครั้ง
+function ask_confirm() {
+	if (missing()) {
+		show_error(new Error("กรอกงาน (WBS) วันที่ และชนิดคอนกรีตก่อน"));
+		return;
+	}
+	confirming.value = true;
+}
+async function confirm_submit() {
+	await save(1);
+	confirming.value = false;
+}
+
 async function save(submit) {
-	if (!doc.wbs || !doc.concrete_item || !doc.date) {
+	if (missing()) {
 		show_error(new Error("กรอกงาน (WBS) วันที่ และชนิดคอนกรีตก่อน"));
 		return;
 	}

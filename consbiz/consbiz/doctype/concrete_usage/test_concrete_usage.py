@@ -120,3 +120,35 @@ class IntegrationTestConcreteUsage(IntegrationTestCase):
 		self.assertNotIn(blade.name, codes)
 		self.assertTrue(rows[0]["used"])
 		self.assertEqual([r["value"] for r in setup_items], [other.name])
+
+	def test_month_filter_and_excel(self):
+		from io import BytesIO
+
+		from openpyxl import load_workbook
+
+		self.make_usage([{"ticket_no": "M1", "qty": 6}, {"ticket_no": "M2", "qty": 4, "employer_supplied": 1}])
+		self.make_usage([{"ticket_no": "M3", "qty": 3}], date="2026-12-02")
+		project = "_Test Concrete Project"
+		with (
+			patch.object(store_app, "check_project", return_value=frappe._dict(name=project, project_name="P")),
+			patch.object(store_app, "construction_management_of", return_value=self.plan),
+		):
+			data = store_app.get_concrete(project, "2026-11")
+			self.assertEqual([d.total_qty for d in data["docs"]], [10])
+			self.assertEqual(data["project_total"]["qty"], 13)
+			self.assertEqual(data["project_total"]["confirmed"], 0)
+
+			self.assertEqual(len(store_app.get_concrete(project)["docs"]), 2)
+			store_app.export_concrete(project)
+			self.assertIn("ทั้งโครงการ", frappe.response["filename"])
+			store_app.export_concrete(project, "2026-11")
+		book = load_workbook(BytesIO(frappe.response["filecontent"]))
+		self.assertEqual(book.sheetnames, ["สรุปตามชนิด", "รายจุดที่เท", "รายตั๋วรถ"])
+		summary = list(book["สรุปตามชนิด"].iter_rows(min_row=4, values_only=True))
+		self.assertEqual(summary[0][2:], (2, 6, 4, 10))
+		tickets = book["รายตั๋วรถ"]
+		self.assertEqual(tickets.max_row, 3 + 2 + 1)
+		self.assertEqual(tickets.cell(4, 3).value, "ร่าง")
+
+		with self.assertRaises(frappe.ValidationError):
+			store_app.concrete_month("2026-13")

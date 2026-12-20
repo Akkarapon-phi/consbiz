@@ -20,7 +20,9 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, get_system_timezone, getdate, nowdate, nowtime
+from frappe.query_builder import Case
+from frappe.query_builder.functions import Count, Sum
+from frappe.utils import add_days, cint, flt, get_last_day, get_system_timezone, getdate, nowdate, nowtime
 
 from consbiz import row_social
 from consbiz.consbiz.doctype.concrete_usage.concrete_usage import CONCRETE_GROUP, concrete_item_filters
@@ -122,6 +124,9 @@ def boot_data():
 
 @frappe.whitelist()
 def get_projects():
+	# ไม่มีสิทธิ์อ่าน Project = ไม่มีโครงการให้เลือก (หมวดที่ต้องมีโครงการถูกซ่อนแล้ว ออฟฟิศใช้ตัวกรอง "ทุกโครงการ") ไม่ใช่ error
+	if not frappe.has_permission("Project", "read"):
+		return []
 	return frappe.get_list(
 		"Project",
 		filters={"status": "Open"},
@@ -701,15 +706,44 @@ def get_issue_history(project, days=HISTORY_DAYS):
 # ---------------------------------------------------------------- คอนกรีต
 
 
+def concrete_month(month):
+	"""เดือน "YYYY-MM" → (วันแรก, วันสุดท้าย) ไม่ระบุ = None"""
+	if not month:
+		return None
+	try:
+		start = getdate(f"{month}-01")
+	except Exception:
+		frappe.throw(_("รูปแบบเดือนไม่ถูกต้อง"))
+	return start, get_last_day(start)
+
+
+def concrete_project_total(cm):
+	# ยอดทั้งโครงการ (นับใบร่างด้วย เหมือนตัวเลขในหน้ารายการ) ไม่ผูกกับเดือนที่เลือก
+	cu = frappe.qb.DocType("Concrete Usage")
+	confirmed = Case().when(cu.docstatus == 1, cu.total_qty).else_(0)
+	row = (
+		frappe.qb.from_(cu)
+		.select(Sum(cu.total_qty), Sum(confirmed), Count(cu.name))
+		.where((cu.construction_management == cm) & (cu.docstatus < 2))
+		.run()
+	)[0]
+	return {"qty": flt(row[0]), "confirmed": flt(row[1]), "count": cint(row[2])}
+
+
 @frappe.whitelist()
-def get_concrete(project):
+def get_concrete(project, month=None):
+	"""ใบเทคอนกรีตของโครงการ month = "YYYY-MM" กรองตามวันที่เท (ไม่ระบุ = ทุกใบ)"""
 	check_project(project)
 	cm = construction_management_of(project)
 	if not cm or not frappe.has_permission("Concrete Usage", "read"):
 		return {"construction_management": cm, "docs": []}
+	filters = {"construction_management": cm, "docstatus": ("<", 2)}
+	period = concrete_month(month)
+	if period:
+		filters["date"] = ("between", period)
 	docs = row_social.get_list(
 		"Concrete Usage",
-		filters={"construction_management": cm, "docstatus": ("<", 2)},
+		filters=filters,
 		fields=[
 			"name",
 			"date",
@@ -726,9 +760,125 @@ def get_concrete(project):
 			"modified",
 		],
 		order_by="date desc, creation desc",
-		limit_page_length=100,
+		limit_page_length=0,
 	)
-	return {"construction_management": cm, "docs": docs}
+	return {"construction_management": cm, "docs": docs, "project_total": concrete_project_total(cm)}
+
+
+@frappe.whitelist()
+def export_concrete(project, month=None):
+	"""Excel รายงานการใช้คอนกรีตของเดือน (ไม่ระบุ = ทั้งโครงการ): สรุปตามชนิด / รายจุดที่เท / รายตั๋วรถ (รวมใบร่าง มีคอลัมน์สถานะ)"""
+	from openpyxl import Workbook
+
+	from consbiz.consbiz.report.concrete_usage_summary import concrete_usage_summary as summary
+	from consbiz.utils import THAI_MONTHS
+
+	info = check_project(project)
+	frappe.has_permission("Concrete Usage", "read", throw=True)
+	cm = construction_management_of(project)
+	if not cm:
+		frappe.throw(_("โครงการนี้ยังไม่มีแผนงาน"))
+	period = concrete_month(month)
+	filters = frappe._dict(construction_management=cm, include_drafts=1)
+	if period:
+		filters.update(from_date=period[0], to_date=period[1])
+	usages = summary.usage_rows(filters)
+	tickets = summary.ticket_rows(filters)
+	status = lambda r: _("ยืนยันแล้ว") if r.docstatus == 1 else _("ร่าง")  # noqa: E731
+	project_label = info.project_name or info.name
+	title = (
+		_("รายงานการใช้คอนกรีต {0} เดือน{1}").format(
+			project_label, f"{THAI_MONTHS[period[0].month - 1]} {period[0].year + 543}"
+		)
+		if period
+		else _("รายงานการใช้คอนกรีต {0} ทั้งโครงการ").format(project_label)
+	)
+
+	types = {}
+	for r in usages:
+		key = (r.concrete_item_name or r.concrete_item or "", r.supplier_name or r.supplier or "")
+		t = types.setdefault(key, frappe._dict(trucks=0, company_qty=0.0, employer_qty=0.0, qty=0.0))
+		t.trucks += r.trucks
+		t.company_qty += r.company_qty
+		t.employer_qty += r.employer_qty
+		t.qty += r.qty
+
+	sheets = [
+		(
+			_("สรุปตามชนิด"),
+			[_("คอนกรีต"), _("ผู้ขาย"), _("จำนวนรถ"), _("ซื้อเอง (คิว)"), _("ผู้ว่าจ้างจัดหา (คิว)"), _("รวม (คิว)")],
+			[[k[0], k[1], t.trucks, t.company_qty, t.employer_qty, t.qty] for k, t in sorted(types.items())],
+			{2, 3, 4, 5},
+		),
+		(
+			_("รายจุดที่เท"),
+			[_("วันที่"), _("เลขที่"), _("สถานะ"), _("WBS"), _("งาน"), _("ตำแหน่ง"), _("คอนกรีต"), _("ผู้ขาย"),
+			 _("จำนวนรถ"), _("ใช้จริง (คิว)"), _("ซื้อเอง (คิว)"), _("ผู้ว่าจ้างจัดหา (คิว)"), _("ตามแบบ (คิว)"), _("ส่วนต่าง (คิว)")],
+			[
+				[r.date, r.concrete_usage, status(r), r.wbs, r.task_name, r.location, r.concrete_item_name or r.concrete_item,
+				 r.supplier_name or r.supplier, r.trucks, r.qty, r.company_qty, r.employer_qty, flt(r.planned_qty) or None, r.variance]
+				for r in usages
+			],
+			{8, 9, 10, 11},
+		),
+		(
+			_("รายตั๋วรถ"),
+			[_("วันที่"), _("เลขที่"), _("สถานะ"), _("WBS"), _("งาน"), _("ตำแหน่ง"), _("ผู้ขาย"), _("เลขตั๋ว"), _("ทะเบียนรถ"),
+			 _("เวลาถึง"), _("ปริมาณ (คิว)"), _("แหล่ง"), _("Slump (ซม.)"), _("ก้อนตัวอย่าง"), _("หมายเหตุ")],
+			[
+				[r.date, r.concrete_usage, status(r), r.wbs, r.task_name, r.location, r.supplier_name or r.supplier, r.ticket_no,
+				 r.vehicle_no, str(r.arrive_time).zfill(8)[:5] if r.arrive_time else None, flt(r.qty), r.supply,
+				 flt(r.slump) or None, cint(r.samples) or None, r.remarks]
+				for r in tickets
+			],
+			{10},
+		),
+	]
+
+	book = Workbook()
+	book.remove(book.active)
+	for name, header, rows, sums in sheets:
+		write_report_sheet(book.create_sheet(name), title, header, rows, sums)
+	from io import BytesIO
+
+	out = BytesIO()
+	book.save(out)
+	frappe.response["filename"] = f"{title}.xlsx"
+	frappe.response["filecontent"] = out.getvalue()
+	frappe.response["type"] = "binary"
+
+
+def write_report_sheet(ws, title, header, rows, sums):
+	"""หัวรายงาน + หัวตาราง + แถว + แถวรวม (คอลัมน์ใน sums = ผลรวม)"""
+	from openpyxl.styles import Font, PatternFill
+	from openpyxl.utils import get_column_letter
+
+	ws.append([title])
+	ws["A1"].font = Font(bold=True, size=13)
+	ws.append([])
+	ws.append(header)
+	for cell in ws[3]:
+		cell.font = Font(bold=True)
+		cell.fill = PatternFill("solid", fgColor="E8F0FE")
+	for row in rows:
+		ws.append(row)
+	total = [None] * len(header)
+	total[0] = _("รวม {0} รายการ").format(len(rows))
+	for i in sums:
+		total[i] = sum(flt(r[i]) for r in rows)
+	ws.append(total)
+	for cell in ws[ws.max_row]:
+		cell.font = Font(bold=True)
+	for i, label in enumerate(header):
+		values = [label] + [r[i] for r in rows]
+		width = max(len(str(v)) for v in values if v is not None) if values else 8
+		ws.column_dimensions[get_column_letter(i + 1)].width = min(max(width + 2, 8), 50)
+		for cell in ws[get_column_letter(i + 1)][3:]:
+			if isinstance(cell.value, float):
+				cell.number_format = "#,##0.00"
+			elif hasattr(cell.value, "year"):
+				cell.number_format = "dd/mm/yyyy"
+	ws.freeze_panes = "A4"
 
 
 @frappe.whitelist()

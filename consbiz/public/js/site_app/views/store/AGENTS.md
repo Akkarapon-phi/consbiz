@@ -44,6 +44,14 @@ Backend: `consbiz/store_app.py` (store section API), `consbiz/site_stock.py`, `c
 - App screens (`site_app/views/work/Concrete.vue`, `ConcreteForm.vue`, 2026-12-17): list KPIs count drafts too (note shows confirmed qty),
   because pours are often left as drafts. Below 1180px a saved document collapses its header into one summary row so tickets and "เพิ่มตั๋วรถ" stay near the top.
   Ticket sheet has "เพิ่มแล้วคันต่อไป" (keeps the sheet open, next ticket number). `planned_qty` 0 = not entered (shown blank).
+- Concrete list is filtered by month (`MonthNav.vue`, `?month=YYYY-MM`, default this month; `get_concrete(project, month)`); KPIs = selected month + whole project
+  (`project_total`). The month is cleared from the filter icon on the right (ListHead `filter_count` + "ตัวกรอง" sheet, like `ReportList.vue`; no × button),
+  URL `?month=all` = every pour; Excel then covers the whole project. Excel button = `store_app.export_concrete` (sheets: by concrete type/supplier, per pour, per ticket; drafts included and marked "ร่าง"),
+  built from the `Concrete Usage Summary` report rows (`include_drafts`), so change both together.
+- Concrete list on mobile (2026-12-17): 2 KPIs (month with pours/trucks in the note, whole project), search + filter icon row like `DocList`, Excel = download icon
+  in the TopBar, cards like `DocCard` (task name + status / date · WBS · location + qty / trucks, plan, employer, concrete name truncated),
+  no day groups, no icon box. Ticket numbers are not shown in the list (a pour has several; decided 2026-12-18).
+- "ยืนยัน" on the concrete form opens a confirmation sheet (`confirming`) summarising task, date, concrete, trucks and quantities before submitting.
 
 ## Equipment borrowing
 

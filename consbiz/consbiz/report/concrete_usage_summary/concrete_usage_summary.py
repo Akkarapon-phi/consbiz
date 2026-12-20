@@ -6,6 +6,7 @@
 - ค่าเริ่มต้น 1 แถวต่อการเท (เอกสาร): ปริมาณรวม แยกซื้อเอง / ผู้ว่าจ้างจัดหา เทียบปริมาณตามแบบ
 - ติ๊ก "แสดงรายตั๋ว": 1 แถวต่อตั๋วรถ ใช้ตรวจกับใบแจ้งหนี้ผู้ขาย (ซื้อเอง) หรือยอดหักงวดงาน (ผู้ว่าจ้างจัดหา)
 - กรองแหล่ง: นับเฉพาะตั๋วของแหล่งนั้น
+- include_drafts (ใช้จาก Excel ของแอป store_app.export_concrete): รวมใบร่างด้วย แถวมี docstatus บอกสถานะ
 """
 
 import frappe
@@ -66,14 +67,18 @@ def fetch_tickets(filters):
 	parent = frappe.qb.DocType("Concrete Usage")
 	child = frappe.qb.DocType("Concrete Usage Ticket")
 	item = frappe.qb.DocType("Item")
+	supplier = frappe.qb.DocType("Supplier")
 	query = (
 		frappe.qb.from_(child)
 		.join(parent)
 		.on(child.parent == parent.name)
 		.left_join(item)
 		.on(item.name == parent.concrete_item)
+		.left_join(supplier)
+		.on(supplier.name == parent.supplier)
 		.select(
 			parent.name.as_("concrete_usage"),
+			parent.docstatus,
 			parent.date,
 			parent.project,
 			parent.wbs,
@@ -82,6 +87,7 @@ def fetch_tickets(filters):
 			parent.concrete_item,
 			item.item_name.as_("concrete_item_name"),
 			parent.supplier,
+			supplier.supplier_name,
 			parent.planned_qty,
 			child.ticket_no,
 			child.vehicle_no,
@@ -92,7 +98,7 @@ def fetch_tickets(filters):
 			child.samples,
 			child.remarks,
 		)
-		.where(parent.docstatus == 1)
+		.where(parent.docstatus < 2 if filters.include_drafts else parent.docstatus == 1)
 		.orderby(parent.date)
 		.orderby(parent.name)
 		.orderby(child.idx)
@@ -126,7 +132,7 @@ def usage_rows(filters):
 		row = result.get(ticket.concrete_usage)
 		if not row:
 			row = result[ticket.concrete_usage] = frappe._dict(
-				{key: ticket[key] for key in ("concrete_usage", "date", "project", "wbs", "task_name", "location", "concrete_item", "concrete_item_name", "supplier", "planned_qty")},
+				{key: ticket[key] for key in ("concrete_usage", "docstatus", "date", "project", "wbs", "task_name", "location", "concrete_item", "concrete_item_name", "supplier", "supplier_name", "planned_qty")},
 				trucks=0,
 				qty=0.0,
 				company_qty=0.0,
