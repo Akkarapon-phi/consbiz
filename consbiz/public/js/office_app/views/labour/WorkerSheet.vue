@@ -6,10 +6,16 @@
 	<Sheet :open="open" :title="name ? 'แก้ข้อมูลคนงาน' : 'คนงานใหม่'" :subtitle="name || ''" @close="$emit('close')">
 		<Skeleton v-if="loading" :rows="5" />
 		<div v-else class="wk-form">
-			<label class="ss-field">
-				<span class="ss-field-label">ชื่อ-นามสกุล<em>*</em></span>
-				<input v-model="form.worker_name" class="ss-input" :disabled="readonly" />
-			</label>
+			<div class="wk-row">
+				<label class="ss-field">
+					<span class="ss-field-label">ชื่อ-นามสกุล<em>*</em></span>
+					<input v-model="form.worker_name" class="ss-input" :disabled="readonly" />
+				</label>
+				<label class="ss-field">
+					<span class="ss-field-label">ชื่อเล่น</span>
+					<input v-model="form.nickname" class="ss-input" :disabled="readonly" />
+				</label>
+			</div>
 			<div class="wk-row">
 				<label class="ss-field">
 					<span class="ss-field-label">ตำแหน่ง</span>
@@ -206,6 +212,7 @@ function reset() {
 	for (const key of Object.keys(form)) delete form[key];
 	Object.assign(form, {
 		worker_name: "",
+		nickname: "",
 		position: "",
 		team: null,
 		payee_type: "Company",

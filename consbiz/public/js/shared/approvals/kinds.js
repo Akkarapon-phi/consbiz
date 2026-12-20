@@ -11,6 +11,8 @@ export const KINDS = {
 	attendance: { label: "แจ้งมาทำงาน", tone: "blue", module: "hr", method: "consbiz.self_home.review_attendance_request", reason: "reason" },
 	advance: { label: "ใบเบิก", tone: "green", module: "hr", method: "consbiz.self_advance.review_advance", reason: "reason" },
 	claim: { label: "เคลียร์/สำรองจ่าย", tone: "violet", module: "hr", method: "consbiz.self_advance.review_claim", reason: "reason" },
+	// เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py) อนุมัติ = ส่งให้บัญชีจ่าย ไม่มีปุ่มจ่ายในกล่องอนุมัติ
+	labour_advance: { label: "เบิกคนงาน", tone: "amber", module: "labour", method: "consbiz.labour.review_advance", reason: "reason" },
 	// เอกสารจัดซื้อ (consbiz/doc_approval.py): แตะ = เปิดหน้าเอกสารในหมวดจัดซื้อ (page) อนุมัติ/ลงนามที่นั่น
 	mr: { label: "ใบขอซื้อ", tone: "teal", module: "purchase", page: "mr" },
 	po: { label: "ใบสั่งซื้อ", tone: "blue", module: "purchase", page: "po" },
@@ -21,6 +23,7 @@ export const doc_page_url = (item) => `/conserp/purchase/buy-doc/${item.kind}/${
 // โมดูลเจ้าของเอกสาร = เมนูย่อยของโมดูลอนุมัติ (view = approve-<key>)
 export const MODULES = {
 	hr: { label: "บุคคล", icon: "users" },
+	labour: { label: "คนงานรายวัน", icon: "hardhat" },
 	purchase: { label: "จัดซื้อ", icon: "cart" },
 };
 export const kinds_of = (module) => Object.keys(KINDS).filter((k) => !module || KINDS[k].module === module);
@@ -69,6 +72,14 @@ export function to_item(kind, row, history = false) {
 	} else if (kind === "advance") {
 		Object.assign(item, { title: TYPE[row.advance_type], sub: row.purpose, amount: row.advance_amount, date: row.posting_date });
 		item.status = history ? advance_status(row) : row.over_limit ? { label: "เกินวงเงิน", tone: "violet" } : null;
+	} else if (kind === "labour_advance") {
+		Object.assign(item, {
+			title: `เบิกล่วงหน้า ${row.worker_name}`,
+			sub: [row.project_name, row.reason].filter(Boolean).join(" · "),
+			amount: row.amount,
+			date: history ? row.reviewed_on : row.requested_on,
+		});
+		if (history) item.status = { label: row.status_label, tone: row.status_tone };
 	} else if (KINDS[kind].page) {
 		Object.assign(item, {
 			title: `${row.action} ${KINDS[kind].label}`,

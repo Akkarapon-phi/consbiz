@@ -41,7 +41,11 @@ HTML_FORMATS = {
 	"Daily Report Modern 3",
 	"Daily Request",
 	"Daily Request Modern 3",
+	"Labour Timesheet",
+	"Labour Advance",
 }
+# แบบ HTML ที่เป็น A4 แนวนอน (หน้าตัวอย่าง/PDF กว้าง 297 สูง 210 มม.)
+LANDSCAPE_FORMATS = {"Labour Timesheet"}
 
 
 def key_of(doctype):

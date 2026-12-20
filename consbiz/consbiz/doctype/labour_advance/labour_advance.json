@@ -13,7 +13,25 @@
   "date",
   "amount",
   "paid_from_account",
+  "needed_date",
+  "reason",
+  "attachment",
   "remark",
+  "section_approval",
+  "approval_status",
+  "requested_by",
+  "requested_on",
+  "approver",
+  "request_limit",
+  "column_break_approval",
+  "reviewed_by",
+  "reviewed_on",
+  "review_entered_by",
+  "review_mode",
+  "review_note",
+  "review_limit",
+  "paid_by",
+  "paid_on",
   "section_status",
   "deducted_amount",
   "outstanding_amount",
@@ -77,9 +95,8 @@
    "fieldname": "date",
    "fieldtype": "Date",
    "label": "วันที่จ่าย",
-   "reqd": 1,
-   "default": "Today",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "amount",
@@ -93,13 +110,13 @@
    "fieldtype": "Link",
    "label": "จ่ายจากบัญชี",
    "options": "Account",
-   "reqd": 1,
-   "description": "เงินสด/ธนาคาร"
+   "description": "เงินสด/ธนาคาร",
+   "no_copy": 1
   },
   {
    "fieldname": "remark",
    "fieldtype": "Small Text",
-   "label": "หมายเหตุ"
+   "label": "หมายเหตุการจ่าย"
   },
   {
    "fieldname": "section_status",
@@ -152,11 +169,138 @@
    "read_only": 1,
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "needed_date",
+   "fieldtype": "Date",
+   "label": "ต้องการรับเงินวันที่"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "เหตุผลที่ขอเบิก"
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "หลักฐาน",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_approval",
+   "fieldtype": "Section Break",
+   "label": "การขอและอนุมัติ"
+  },
+  {
+   "fieldname": "approval_status",
+   "fieldtype": "Select",
+   "label": "สถานะอนุมัติ",
+   "options": "\nPending\nApproved\nRejected\nWithdrawn",
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "requested_by",
+   "fieldtype": "Link",
+   "label": "ผู้ขอ",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "requested_on",
+   "fieldtype": "Datetime",
+   "label": "เวลาส่งคำขอ",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "description": "ผู้ที่ได้รับแจ้งให้อนุมัติ (ผู้มีสิทธิ์คนอื่นอนุมัติแทนได้)",
+   "fieldname": "approver",
+   "fieldtype": "Link",
+   "label": "ผู้อนุมัติที่ระบุ",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_limit",
+   "fieldtype": "Currency",
+   "label": "วงเงินตอนส่ง",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "ผู้พิจารณา",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reviewed_on",
+   "fieldtype": "Datetime",
+   "label": "เวลาพิจารณา",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "description": "ผู้กดอนุมัติในระบบแทนผู้พิจารณา (ว่าง = ผู้พิจารณากดเอง)",
+   "fieldname": "review_entered_by",
+   "fieldtype": "Link",
+   "label": "ผู้บันทึกแทน",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "description": "Paper = ผู้พิจารณาลงนามในฉบับจริงแล้ว / Proxy = ผู้บันทึกลงนามแทนด้วยลายเซ็นตัวเอง",
+   "fieldname": "review_mode",
+   "fieldtype": "Select",
+   "label": "วิธีลงชื่อแทน",
+   "no_copy": 1,
+   "options": "\nPaper\nProxy",
+   "read_only": 1
+  },
+  {
+   "fieldname": "review_note",
+   "fieldtype": "Small Text",
+   "label": "ความเห็นผู้พิจารณา",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "review_limit",
+   "fieldtype": "Currency",
+   "label": "วงเงินตอนพิจารณา",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "paid_by",
+   "fieldtype": "Link",
+   "label": "ผู้บันทึกจ่าย",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "paid_on",
+   "fieldtype": "Datetime",
+   "label": "เวลาบันทึกจ่าย",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-11-13 12:00:00.000000",
+ "modified": "2026-12-19 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Labour Advance",

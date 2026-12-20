@@ -42,6 +42,14 @@ export const SECTIONS = {
 				badge: (s) => s?.hr,
 				when: (b) => ["leave", "checkin", "attendance", "advance", "claim"].some((k) => b.can?.[`approve_${k}`]),
 			},
+			// เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py)
+			{
+				view: "approve-labour",
+				label: "คนงานรายวัน",
+				icon: "hardhat",
+				badge: (s) => s?.labour,
+				when: (b) => b.can?.approve_labour_advance,
+			},
 			// ใบขอซื้อ / ใบสั่งซื้อ / ใบแจ้งหนี้ซื้อ ที่รอผู้ใช้อนุมัติ/ลงนาม (consbiz/doc_approval.py)
 			{
 				view: "approve-purchase",
@@ -67,5 +75,6 @@ export const ROUTES = {
 	// name = เปิดเอกสารนั้นทันที (จากการแจ้งเตือน)
 	approve: { section: "approve", params: ["name"] },
 	"approve-hr": { section: "approve", params: ["name"] },
+	"approve-labour": { section: "approve", params: ["name"] },
 	"approve-purchase": { section: "approve", params: ["name"] },
 };

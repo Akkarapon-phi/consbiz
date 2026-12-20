@@ -96,6 +96,23 @@
 			</p>
 		</template>
 
+		<!-- เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py) อนุมัติ = ส่งให้บัญชีจ่าย -->
+		<template v-else-if="item.kind === 'labour_advance'">
+			<div class="ss-facts">
+				<div class="ss-fact"><span>ยอดขอเบิก</span><b>{{ money(item.row.amount) }} บาท</b></div>
+				<div class="ss-fact"><span>โครงการ</span><b>{{ item.row.project_name }}</b></div>
+				<div class="ss-fact"><span>ต้องการรับเงิน</span><b>{{ thai_date(item.row.needed_date, { year: true }) }}</b></div>
+				<div class="ss-fact"><span>เหตุผล</span><b>{{ item.row.reason }}</b></div>
+				<div class="ss-fact"><span>ผู้ส่งคำขอ</span><b>{{ item.row.requested_by_name || item.row.requested_by }}</b></div>
+				<div v-if="item.row.attachment" class="ss-fact">
+					<span>หลักฐาน</span><b><a :href="item.row.attachment" target="_blank" rel="noopener">เปิดไฟล์</a></b>
+				</div>
+				<div v-if="item.row.review_note" class="ss-fact"><span>ความเห็น</span><b>{{ item.row.review_note }}</b></div>
+			</div>
+			<LimitBreakdown v-if="item.row.limit" :limit="item.row.limit" :amount="item.row.amount" mode="review" />
+			<p v-if="!history" class="ss-note">อนุมัติแล้วจะส่งให้ฝ่ายบัญชีจ่าย ยังไม่ได้จ่ายเงินให้คนงาน</p>
+		</template>
+
 		<!-- ใบเคลียร์ / เบิกคืน -->
 		<template v-else>
 			<Skeleton v-if="!detail" :rows="2" />
@@ -133,7 +150,7 @@
 		/>
 
 		<label v-if="!history && can_review" class="ss-field">
-			<span class="ss-field-label">เหตุผล (ต้องระบุถ้าไม่อนุมัติ)</span>
+			<span class="ss-field-label">{{ over_limit ? "เหตุผล (ต้องระบุ: ไม่อนุมัติ หรืออนุมัติเกินวงเงิน)" : "เหตุผล (ต้องระบุถ้าไม่อนุมัติ)" }}</span>
 			<textarea v-model="reason" class="ss-input" rows="2"></textarea>
 		</label>
 	</template>
@@ -147,7 +164,7 @@
 			>
 				ไม่อนุมัติ
 			</button>
-			<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy" @click="review(true)">
+			<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy || (over_limit && !reason.trim())" @click="review(true)">
 				<span v-if="busy" class="ss-spinner"></span>
 				<span>{{ item.row.needs_executive ? "อนุมัติ ส่งผู้บริหาร" : "อนุมัติ" }}</span>
 			</button>
@@ -163,6 +180,7 @@ import Skeleton from "../components/Skeleton.vue";
 import Sheet from "../components/Sheet.vue";
 import SelectBox from "../components/SelectBox.vue";
 import EmployeeContext from "../components/EmployeeContext.vue";
+import LimitBreakdown from "./LimitBreakdown.vue";
 import { call, money, num, post, show_error, thai_date, toast } from "../api.js";
 import { context_dates, days, KINDS, leave_range, REQUEST_REASON, time_of } from "./kinds.js";
 
@@ -183,6 +201,11 @@ const INSTALLMENT_OPTIONS = Array.from({ length: MAX_INSTALLMENTS }, (_, i) => (
 
 const busy = ref(false);
 const reason = ref("");
+// เบิกคนงานเกินวงเงิน: อนุมัติได้แต่ต้องมีเหตุผล (labour.review_advance ตรวจซ้ำ)
+const over_limit = computed(() => {
+	const row = props.item?.row;
+	return props.item?.kind === "labour_advance" && row?.limit && Number(row.amount) > Number(row.limit.limit);
+});
 const installments = ref(1);
 const detail = ref(null);
 const can_review = computed(() => props.review_allowed);

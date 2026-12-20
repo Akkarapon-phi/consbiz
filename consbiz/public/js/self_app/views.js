@@ -16,5 +16,6 @@ export default {
 	advances: Advances,
 	approve: ApproveInbox,
 	"approve-hr": ApproveInbox,
+	"approve-labour": ApproveInbox,
 	"approve-purchase": ApproveInbox,
 };

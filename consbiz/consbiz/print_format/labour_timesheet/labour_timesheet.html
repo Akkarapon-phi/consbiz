@@ -1,8 +1,11 @@
 {#-
 	ใบลงเวลาและค่าแรงคนงานรายวัน (Labour Timesheet) A4 แนวนอน 1 แผ่นต่อรอบ = ใบลงเวลา + ใบเซ็นรับเงิน
+	- ชื่อ / บรรทัดสอง (ชื่อเล่น) · ตำแหน่ง, ช่องบัญชีรับเงิน = เลขที่บัญชีแบ่งชุด (bank_account_text) ธนาคาร (รับผ่านบัญชีผู้อื่น = ชื่อเจ้าของบัญชี)
 	- ตาราง: คนงาน x วันของรอบ (ชั่วโมงทำงาน, วันหยุดพื้นเทา) + รวมวัน/OT + ค่าแรง หักเบิก ประกันสังคม หักอื่นๆ สุทธิ + ช่องเซ็นรับเงิน
 	- แบ่งกลุ่มตามผู้รับเงิน: บริษัทจ่ายเอง / ผ่าน ผรม. แต่ละราย (ยอดรวมกลุ่ม) แถวคนงานจาก doc.pay ชั่วโมงจาก doc.days
 	- ท้าย: ยอดรวม + ผู้จัดทำ / ผู้ตรวจสอบ / ผู้อนุมัติ
+	- แบ่งหน้าด้วย paginate.js (2026-12-19, เหมือน Daily Report) = หน้าตัวอย่างในแอป พิมพ์ และ PDF (site_docs.html_format_pdf) ตรงกัน
+	  ไม่ต้องรอ Chromium สร้าง PDF ก่อนเปิดดู หัวตารางซ้ำทุกหน้า ช่องเซ็นอยู่ท้ายหน้าสุดท้าย (.ec-src-foot-last)
 -#}
 {%- set money = "{:,.2f}" -%}
 {%- set company = frappe.db.get_value("Company", doc.company, ["company_name"], as_dict=True) or {} -%}
@@ -22,8 +25,10 @@
 {#- ตำแหน่ง + ค่าแรง/วัน ณ วันสุดท้ายของรอบ (ค่าแรงเป็นประวัติ ปรับกลางรอบแล้วแต่ละวันคิดตามอัตราของวันนั้น) -#}
 {%- set positions = {} -%}
 {%- set rates = {} -%}
+{%- set workers = {} -%}
 {%- for p in doc.pay -%}
 	{%- set w = frappe.get_doc("Daily Worker", p.worker) -%}
+	{%- set _ = workers.update({p.worker: w}) -%}
 	{%- set _ = positions.update({p.worker: w.position or ""}) -%}
 	{%- set _ = rates.update({p.worker: w.rate_on(doc.to_date)}) -%}
 {%- endfor -%}
@@ -33,20 +38,52 @@
 {%- for supplier in doc.pay | selectattr("payee_type", "equalto", "Subcontractor") | map(attribute="supplier") | unique | list -%}
 	{%- set _ = groups.append({"label": "ผ่าน " ~ (frappe.db.get_value("Supplier", supplier, "supplier_name") or supplier), "rows": doc.pay | selectattr("supplier", "equalto", supplier) | list}) -%}
 {%- endfor -%}
-{%- set cols = ns.days | length + 11 -%}
+{%- set cols = ns.days | length + 12 -%}
 {%- macro num(v) -%}{{ "" if not v else ("{:,.2f}".format(v)).rstrip("0").rstrip(".") }}{%- endmacro -%}
 
 {% include "consbiz/templates/print/print_style.html" %}
-
+<style>{{ sheet_css() }}</style>
 <style>
 	.print-format {
 		orientation: Landscape;
 	}
+	/* แผ่น A4 แนวนอน (SHEET_CSS ตั้งแนวตั้งไว้) */
 	@page {
 		size: A4 landscape;
+		margin: 0;
+	}
+	.ec-sheet {
+		width: 297mm;
+		height: 210mm;
 	}
 	.pf-lt {
 		font-size: 7.5pt;
+	}
+	.pf-lt * {
+		box-sizing: border-box;
+	}
+	.pf-lt .ec-doc {
+		color: inherit;
+		font: inherit;
+	}
+	.pf .pf-lt-grid thead {
+		display: table-header-group;
+	}
+	.pf .pf-lt-grid tr {
+		break-inside: avoid;
+	}
+	.pf .pf-lt-grid .pf-lt-group {
+		break-after: avoid;
+	}
+	.pf-lt-folio {
+		display: flex;
+		justify-content: space-between;
+		gap: 16px;
+		margin-top: 6px;
+		padding-top: 3px;
+		border-top: 1px solid var(--pf-line);
+		color: var(--pf-muted);
+		font-size: 6.5pt;
 	}
 	.pf-lt-head {
 		display: flex;
@@ -86,6 +123,9 @@
 		font-weight: 600;
 		font-size: 7pt;
 	}
+	.pf .pf-lt-grid .text-right {
+		text-align: right;
+	}
 	.pf .pf-lt-grid .pf-lt-name {
 		text-align: left;
 		width: 120px;
@@ -111,6 +151,17 @@
 	.pf .pf-lt-grid .pf-lt-sign {
 		width: 70px;
 	}
+	.pf .pf-lt-grid .pf-lt-bank {
+		width: 92px;
+		text-align: left;
+		white-space: normal;
+		line-height: 1.25;
+	}
+	.pf .pf-lt-grid .pf-lt-bank small {
+		display: block;
+		color: var(--pf-muted);
+		font-size: 6.5pt;
+	}
 	.pf .pf-lt-grid .pf-lt-group td {
 		background: var(--pf-soft);
 		text-align: left;
@@ -128,7 +179,7 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 24px;
-		margin-top: 18px;
+		margin-top: 14px;
 	}
 	.pf-lt-foot > div {
 		flex: 1;
@@ -145,7 +196,8 @@
 	}
 </style>
 
-<div class="pf pf-lt">
+<div class="pf pf-lt"><div id="ec-src" data-page="297 210" data-margins="8 8 7 8" data-class="pf pf-lt">
+<div class="ec-src-head">
 	<div class="pf-lt-head">
 		<div>
 			<div class="muted">{{ company.company_name or doc.company }}</div>
@@ -158,6 +210,23 @@
 		</div>
 	</div>
 
+</div>
+<div class="ec-src-foot"><div class="pf-lt-folio"><span>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</span><span>{{ doc.name }} · หน้า <span class="page"></span>/<span class="topage"></span></span></div></div>
+<div class="ec-src-foot-last">
+	<div class="pf-lt-note">
+		ช่องวันที่ = ชั่วโมงทำงาน (8 = 1 วัน เกิน 8 = OT) พื้นเทา = วันหยุด (ค่าแรง x 2, OT x 3) · OT = ค่าแรง ÷ 8 x 1.5 ต่อชั่วโมง
+		{%- set remarks = doc.pay | selectattr("deduction_remark") | list %}
+		{%- if remarks %} · หักอื่นๆ: {% for p in remarks %}{{ p.worker_name }} {{ p.deduction_remark }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
+	</div>
+
+	<div class="pf-lt-foot">
+		<div><div class="line">...................................................</div>ผู้จัดทำ (ธุรการ)</div>
+		<div><div class="line">...................................................</div>ผู้ตรวจสอบ</div>
+		<div><div class="line">...................................................</div>ผู้อนุมัติ</div>
+	</div>
+<div class="pf-lt-folio"><span>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</span><span>{{ doc.name }} · หน้า <span class="page"></span>/<span class="topage"></span></span></div>
+</div>
+<div class="ec-main">
 	<table class="pf-lt-grid">
 		<thead>
 			<tr>
@@ -174,6 +243,7 @@
 				<th class="pf-lt-n" rowspan="2">ประกันสังคม</th>
 				<th class="pf-lt-n" rowspan="2">หักอื่นๆ</th>
 				<th class="pf-lt-n" rowspan="2">สุทธิ</th>
+				<th class="pf-lt-bank" rowspan="2">บัญชีรับเงิน</th>
 				<th class="pf-lt-sign" rowspan="2">ลายมือชื่อ<br />ผู้รับเงิน</th>
 			</tr>
 			<tr>
@@ -190,7 +260,8 @@
 			{%- set counter.i = counter.i + 1 %}
 			<tr>
 				<td class="pf-lt-s">{{ counter.i }}</td>
-				<td class="pf-lt-name">{{ p.worker_name }}<small>{{ positions[p.worker] }}</small></td>
+				{%- set w = workers[p.worker] %}
+				<td class="pf-lt-name">{{ p.worker_name }}<small>{{ [("(" ~ w.nickname ~ ")") if w.nickname else "", positions[p.worker]] | select | join(" · ") }}</small></td>
 				{%- for d in ns.days %}
 				<td class="pf-lt-day {{ 'pf-lt-off' if (d | string) in holidays }}">{{ num(hours.get(p.worker ~ "|" ~ (d | string))) }}</td>
 				{%- endfor %}
@@ -202,6 +273,9 @@
 				<td class="pf-lt-n">{{ money.format(p.sso) if p.sso else "" }}</td>
 				<td class="pf-lt-n" title="{{ p.deduction_remark or '' }}">{{ money.format(p.other_deduction) if p.other_deduction else "" }}</td>
 				<td class="pf-lt-n"><b>{{ money.format(p.net) }}</b></td>
+				<td class="pf-lt-bank">
+					{%- if w.bank_account %}{{ bank_account_text(w.bank_account) }}<small>{{ w.bank_name or "" }}{% if w.account_holder_other and w.account_holder %} · ชื่อบัญชี {{ w.account_holder }}{% endif %}</small>{% endif -%}
+				</td>
 				<td class="pf-lt-sign"></td>
 			</tr>
 			{%- endfor %}
@@ -213,7 +287,7 @@
 				<td class="pf-lt-n">{{ money.format(g.rows | sum(attribute="sso")) }}</td>
 				<td class="pf-lt-n">{{ money.format(g.rows | sum(attribute="other_deduction")) }}</td>
 				<td class="pf-lt-n">{{ money.format(g.rows | sum(attribute="net")) }}</td>
-				<td></td>
+				<td colspan="2"></td>
 			</tr>
 			{%- endif %}
 			{%- endfor %}
@@ -224,19 +298,10 @@
 				<td class="pf-lt-n">{{ money.format(doc.total_sso) }}</td>
 				<td class="pf-lt-n">{{ money.format(doc.total_other_deduction) }}</td>
 				<td class="pf-lt-n">{{ money.format(doc.total_net) }}</td>
-				<td></td>
+				<td colspan="2"></td>
 			</tr>
 		</tbody>
 	</table>
-	<div class="pf-lt-note">
-		ช่องวันที่ = ชั่วโมงทำงาน (8 = 1 วัน เกิน 8 = OT) พื้นเทา = วันหยุด (ค่าแรง x 2, OT x 3) · OT = ค่าแรง ÷ 8 x 1.5 ต่อชั่วโมง
-		{%- set remarks = doc.pay | selectattr("deduction_remark") | list %}
-		{%- if remarks %} · หักอื่นๆ: {% for p in remarks %}{{ p.worker_name }} {{ p.deduction_remark }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
-	</div>
-
-	<div class="pf-lt-foot">
-		<div><div class="line">...................................................</div>ผู้จัดทำ (ธุรการ)</div>
-		<div><div class="line">...................................................</div>ผู้ตรวจสอบ</div>
-		<div><div class="line">...................................................</div>ผู้อนุมัติ</div>
-	</div>
 </div>
+</div><div id="ec-pages"></div></div>
+{{ paginate_script() }}

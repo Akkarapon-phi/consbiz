@@ -9,8 +9,9 @@ import { DOC_PAGES as RETENTION_PAGES } from "./views/retention/kinds.js";
 import { DOC_PAGES as ACCOUNTING_PAGES } from "./views/accounting/kinds.js";
 import { MODULE_META } from "../shared/modules.js";
 
+// when = สิทธิ์ของเมนู (ไม่มีสิทธิ์ = ไม่เห็นเมนูและเปิดจาก URL ตรงไม่ได้)
 export const ACCOUNTING_PLACEHOLDERS = {
-	"acc-reports": { label: "รายงาน", icon: "list" },
+	"acc-reports": { label: "รายงาน", icon: "list", when: (b) => b.accounting?.reports?.length },
 };
 const placeholder = (view) => ({ view, ...ACCOUNTING_PLACEHOLDERS[view] });
 const can_open_invoice = (b, { kind }) => b.docs?.[ACCOUNTING_INVOICES[kind]]?.read;
@@ -206,14 +207,16 @@ export const SECTIONS = {
 				label: "หนังสือเข้า",
 				icon: "inbox",
 				when: (b) => b.saraban?.["letters-in"],
-				badge: (s) => s?.to_approve?.count,
-				alert: (s) => s?.to_approve?.count,
+				badge: (s) => (s?.to_approve?.count || 0) + (s?.["letters-in_todo"]?.count || 0),
+				alert: (s) => (s?.to_approve?.count || 0) + (s?.["letters-in_overdue"]?.count || 0),
 			},
 			{
 				view: "letters-out",
 				label: "หนังสือออก",
 				icon: "send",
 				when: (b) => b.saraban?.["letters-out"],
+				badge: (s) => s?.["letters-out_todo"]?.count,
+				alert: (s) => s?.["letters-out_overdue"]?.count,
 			},
 			{
 				view: "transmittals",
@@ -229,12 +232,14 @@ export const SECTIONS = {
 				when: (b) => b.saraban?.envelopes,
 			},
 		],
-		badge: (s) => s?.to_approve?.count,
+		badge: (s) =>
+			(s?.to_approve?.count || 0) + (s?.["letters-in_todo"]?.count || 0) + (s?.["letters-out_todo"]?.count || 0),
 	},
 	// ผู้รับเหมาช่วง: สัญญา + ใบเบิกงวด + ใบงานเพิ่ม (views/subcontract, API consbiz/subcontract_app.py)
 	subcontract: {
 		key: "subcontract",
 		...MODULE_META.office.subcontract,
+		settings: "subcontract-contract-templates",
 		get home() {
 			return (this.tabs.find((t) => t.when(boot)) || this.tabs[0]).view;
 		},
@@ -396,6 +401,7 @@ export const SECTIONS = {
 		},
 		tabs: [
 			{ view: "labour", label: "ลงเวลาคนงาน", icon: "clock", when: (b) => b.can.view_labour },
+			{ view: "labour-periods", label: "รอบทั้งหมด", icon: "calendar", when: (b) => b.can.view_labour },
 			{ view: "advances", label: "เบิกล่วงหน้า", icon: "calculator", when: (b) => b.can.view_advances },
 			{ view: "workers", label: "ทะเบียนคนงาน", icon: "users", when: (b) => b.can.view_workers },
 		],
@@ -508,7 +514,9 @@ export const ROUTES = {
 	// บัญชี: รายการ (tab) / หน้าเอกสาร kind = ชื่อหน้ารายการ (ไฮไลต์เมนูผ่าน kind_pages): รับ/จ่ายชำระ (acc-receipts/acc-payments),
 	// ใบกำกับภาษี (acc-sales-tax/acc-purchase-tax) / หนังสือรับรอง: name = new + source = จ่ายชำระต้นทาง
 	// รายงานภาษี: report = sales/purchase/pnd3/pnd53, month = YYYY-MM
-	...Object.fromEntries(Object.keys(ACCOUNTING_PLACEHOLDERS).map((view) => [view, { section: "accounting", params: [] }])),
+	...Object.fromEntries(
+		Object.entries(ACCOUNTING_PLACEHOLDERS).map(([view, page]) => [view, { section: "accounting", params: [], when: page.when }])
+	),
 	"acc-dashboard": { section: "accounting", params: [] },
 	"acc-wht-received": { section: "accounting", params: ["tab", "month"], query_params: ["month", "address"], when: (b) => b.accounting?.["acc-wht-received"] },
 	"acc-general-ledger": { section: "accounting", params: [], when: (b) => b.accounting?.["acc-general-ledger"] },
@@ -552,6 +560,7 @@ export const ROUTES = {
 	"md-doc": { section: "master", params: ["kind", "name"] },
 	// คนงาน: day = วันใดก็ได้ในรอบ (ว่าง = รอบปัจจุบัน)
 	labour: { section: "labour", params: ["day"] },
+	"labour-periods": { section: "labour", params: ["tab"] },
 	advances: { section: "labour", params: [] },
 	workers: { section: "labour", params: [] },
 };

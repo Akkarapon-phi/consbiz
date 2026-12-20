@@ -7,12 +7,13 @@ import json
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import Count
 from frappe.utils import flt, getdate, nowdate
 
 from consbiz import row_social
 from consbiz.consbiz.doctype.labour_timesheet.labour_timesheet import MAX_HOURS, period_of
 
-WORKER_FIELDS = ["name", "worker_name", "position", "team", "payee_type", "supplier", "daily_rate", "sso_registered"]
+WORKER_FIELDS = ["name", "worker_name", "nickname", "position", "team", "payee_type", "supplier", "daily_rate", "sso_registered"]
 NO_TEAM = "ไม่ระบุทีม"
 
 
@@ -69,6 +70,8 @@ def parse(value):
 @frappe.whitelist()
 def get_sheet(project, date=None):
 	"""รอบที่ครอบวัน date (ว่าง = วันนี้) พร้อมชั่วโมงของทุกคน"""
+	from consbiz import site_docs
+
 	frappe.has_permission("Project", "read", project, throw=True)
 	frappe.has_permission("Labour Timesheet", "read", throw=True)
 	day = getdate(date or nowdate())
@@ -113,6 +116,7 @@ def get_sheet(project, date=None):
 		{
 			"worker": w.name,
 			"worker_name": w.worker_name,
+			"nickname": w.nickname,
 			"position": w.position,
 			"team": team_of(w, suppliers),
 			"payee": suppliers.get(w.supplier) if w.payee_type == "Subcontractor" else None,
@@ -140,6 +144,8 @@ def get_sheet(project, date=None):
 		},
 		"journal_entry": sheet.journal_entry if sheet else None,
 		"can_print": bool(sheet and frappe.has_permission("Labour Timesheet", "print", sheet)),
+		# แบบ HTML (paginate.js) = หน้าตัวอย่างพิมพ์จาก iframe ทันที ไม่ต้องรอสร้าง PDF
+		"print_html": site_docs.print_html_of("Labour Timesheet"),
 		"can_edit": can_edit_sheet() and (not sheet or sheet.docstatus == 0) and start <= today,
 		"can_submit": bool(sheet and sheet.docstatus == 0 and sheet.days and frappe.has_permission("Labour Timesheet", "submit", sheet)),
 		"can_add_worker": bool(frappe.has_permission("Daily Worker", "create")),
@@ -340,55 +346,291 @@ def set_deduction(name, worker, amount=0, remark=None):
 	return get_sheet(sheet.project, str(sheet.from_date))
 
 
+STATUS = {0: (_("รออนุมัติ"), "amber"), 1: (_("อนุมัติแล้ว"), "green"), 2: (_("ยกเลิก"), "rose")}
+IN_PROGRESS = (_("กำลังลง"), "blue")
+
+
 @frappe.whitelist()
-def get_print_url(name):
+def get_list(kind=None, company=None, project=None):
+	"""รอบทั้งหมด (KindList หน้า labour-periods) ว่างโครงการ = ทุกโครงการ ให้ผู้อนุมัติเห็นรอบค้างของทุกโครงการ"""
+	frappe.has_permission("Labour Timesheet", "read", throw=True)
+	filters = {}
+	if company:
+		filters["company"] = company
+	if project:
+		filters["project"] = project
+	# row_social: จำนวนความคิดเห็น/ถูกใจ (DataTable แสดงข้างแก้ไขล่าสุด)
+	rows = row_social.get_list(
+		"Labour Timesheet",
+		filters=filters,
+		fields=["name", "project", "company", "from_date", "to_date", "docstatus", "total_gross", "total_sso", "total_net", "modified"],
+		order_by="from_date desc, creation desc",
+		limit_page_length=500,
+	)
+	counts = {}
+	if rows:
+		pay = frappe.qb.DocType("Labour Timesheet Pay")
+		counts = dict(
+			frappe.qb.from_(pay)
+			.select(pay.parent, Count("*"))
+			.where((pay.parenttype == "Labour Timesheet") & pay.parent.isin([r.name for r in rows]))
+			.groupby(pay.parent)
+			.run()
+		)
+	projects = {
+		p.name: p
+		for p in frappe.get_all(
+			"Project",
+			filters={"name": ("in", list({r.project for r in rows}))},
+			fields=["name", "project_name", "custom_abbr"],
+		)
+	} if rows else {}
+	today = getdate(nowdate())
+	for row in rows:
+		project_row = projects.get(row.project)
+		row.project_name = project_row.project_name if project_row else row.project
+		row.custom_abbr = project_row.custom_abbr if project_row else None
+		row.worker_count = counts.get(row.name, 0)
+		# ร่างของรอบที่ยังไม่จบ = ยังลงเวลาอยู่ จบรอบแล้วจึงรออนุมัติ
+		row.status_label, row.status_tone = (
+			IN_PROGRESS if row.docstatus == 0 and getdate(row.to_date) >= today else STATUS[row.docstatus]
+		)
+	return rows
+
+
+@frappe.whitelist()
+def get_print_url(name, doctype="Labour Timesheet"):
+	"""PDF ของแบบที่ตั้งเองซึ่งไม่ใช่ HTML (ใบลงเวลา / ใบเบิกล่วงหน้า)"""
 	from consbiz.site_app import pdf_url
 
-	frappe.has_permission("Labour Timesheet", "print", name, throw=True)
-	return pdf_url("Labour Timesheet", name)
+	if doctype not in ("Labour Timesheet", "Labour Advance"):
+		frappe.throw(_("พิมพ์เอกสารนี้จากหน้านี้ไม่ได้"))
+	frappe.has_permission(doctype, "print", name, throw=True)
+	return pdf_url(doctype, name)
 
 
 # ---------------------------------------------------------------- เบิกล่วงหน้า
+# ขั้นตอน (2026-12-19 แบบของ Codex): ผู้ดูแลไซต์ส่งคำขอแทนคนงาน (Pending) → หัวหน้าโครงการ (Projects Manager ในขอบเขต) อนุมัติ/ไม่อนุมัติ
+# → บัญชี (Accounts Manager, ไม่ใช่ผู้ขอ/ผู้อนุมัติ) จ่าย = Submit + Journal Entry → ใบลงเวลาหักคืน (เก่าก่อน)
+# วงเงิน (advance_limit) เป็นเกณฑ์เตือน: เกินส่งได้ อนุมัติเกินต้องมีเหตุผล (ปรับ 2026-12-19 ตามที่ผู้ใช้ขอ) ใบพิมพ์ = Print Format "Labour Advance"
+
+APPROVER_ROLE = "Projects Manager"
+ADVANCE_FIELDS = [
+	"name",
+	"worker",
+	"worker_name",
+	"project",
+	"company",
+	"date",
+	"amount",
+	"needed_date",
+	"reason",
+	"attachment",
+	"remark",
+	"approval_status",
+	"requested_by",
+	"requested_on",
+	"approver",
+	"reviewed_by",
+	"reviewed_on",
+	"review_entered_by",
+	"review_mode",
+	"review_note",
+	"paid_by",
+	"paid_on",
+	"paid_from_account",
+	"journal_entry",
+	"deducted_amount",
+	"outstanding_amount",
+	"status",
+	"docstatus",
+	"modified",
+]
+# ป้ายสถานะ (อ่านตามลำดับ: ยกเลิก → จ่ายแล้ว → ขั้นอนุมัติ → ร่างเดิม)
+PAID_STATES = {
+	"Unpaid": ("paid", _("จ่ายแล้ว รอหักคืน"), "blue"),
+	"Partly Deducted": ("paid", _("หักคืนบางส่วน"), "blue"),
+	"Deducted": ("closed", _("หักคืนครบ"), "green"),
+}
+FLOW_STATES = {
+	"Pending": ("pending", _("รออนุมัติ"), "amber"),
+	"Approved": ("approved", _("รอจ่าย"), "blue"),
+	"Rejected": ("closed", _("ไม่อนุมัติ"), "rose"),
+	"Withdrawn": ("closed", _("ถอนคำขอ"), "gray"),
+}
+
+
+def advance_state(row):
+	"""(แท็บ, ป้าย, สี) ของใบเบิก"""
+	if row.docstatus == 2:
+		return "closed", _("ยกเลิก"), "gray"
+	if row.docstatus == 1:
+		return PAID_STATES.get(row.status) or PAID_STATES["Unpaid"]
+	return FLOW_STATES.get(row.approval_status) or ("closed", _("ร่างเดิม"), "gray")
+
+
+def decorate_advance(row):
+	row.tab, row.status_label, row.status_tone = advance_state(row)
+	for field in ("requested_by", "approver", "reviewed_by", "review_entered_by", "paid_by"):
+		if row.get(field):
+			row[f"{field}_name"] = frappe.utils.get_fullname(row[field])
+	return row
+
+
+def has_role(role, user=None):
+	return role in frappe.get_roles(user or frappe.session.user)
+
+
+def reviewer_scope(user=None):
+	"""ขอบเขตผู้อนุมัติ (หลักเดียวกับ Leave Approver): พนักงาน Active ของผู้ใช้
+	custom_project = โครงการนั้น / ไม่ระบุ = ทุกโครงการของบริษัทนั้น ไม่มีพนักงาน = ไม่มีสิทธิ์ (None)"""
+	user = user or frappe.session.user
+	if not has_role(APPROVER_ROLE, user):
+		return None
+	return frappe.db.get_value(
+		"Employee", {"user_id": user, "status": "Active"}, ["company", "custom_project"], as_dict=True
+	)
+
+
+def can_review(doc, user=None):
+	"""อนุมัติได้ตามสิทธิ์เท่านั้น (2026-12-19 ผู้ใช้ขอ: ผู้อนุมัติอาจเป็นผู้ส่งคำขอเอง ไม่กันคำขอของตัวเอง)"""
+	user = user or frappe.session.user
+	scope = reviewer_scope(user)
+	if not scope:
+		return False
+	# ผูกโครงการไว้ = ดูโครงการอย่างเดียว (บริษัทของพนักงานอาจไม่ตรงกับบริษัทของโครงการ) / ไม่ผูก = ทุกโครงการของบริษัทตัวเอง
+	if scope.custom_project:
+		return scope.custom_project == doc.project
+	return scope.company == doc.company
+
+
+def can_pay(doc, user=None):
+	user = user or frappe.session.user
+	# ดูที่สิทธิ์ Submit ของเอกสารเท่านั้น (ตั้งในหน้าสิทธิ์การใช้งาน) ผู้ขอ/ผู้อนุมัติจ่ายเองได้ (ผู้ใช้ขอ 2026-12-19)
+	return bool(frappe.has_permission("Labour Advance", "submit", doc=doc.name if doc.get("name") else doc, user=user))
+
+
+def advance_limit(worker, exclude=None, day=None):
+	"""วงเงินเบิก = max(0, ค่าแรงสะสมงวดเปิด − ประกันสังคม − หักอื่น − ค้างหักคืนทุกใบ − ยอดรออนุมัติ/รอจ่ายของคนนี้)
+	ค่าแรงสะสม = ใบลงเวลาร่างของรอบที่ครอบวันนี้ (ชั่วโมงที่บันทึกแล้ว สูตรเดียวกับใบลงเวลา) รอบที่อนุมัติแล้ว = ปิด ไม่นับ"""
+	from consbiz.consbiz.doctype.labour_timesheet.labour_timesheet import outstanding_advances
+
+	day = getdate(day or nowdate())
+	w = frappe.db.get_value("Daily Worker", worker, ["project", "worker_name", "daily_rate"], as_dict=True)
+	if not w:
+		frappe.throw(_("ไม่พบคนงาน {0}").format(worker))
+	start, end = period_of(day, project=w.project)
+	sheet_doc = timesheet_of(w.project, day)  # คืน doc (ไม่ใช่ชื่อ)
+	sheet = sheet_doc.name if sheet_doc else None
+	pay = next((r for r in (sheet_doc.pay if sheet_doc else []) if r.worker == worker), None)
+	is_open = not sheet_doc or sheet_doc.docstatus == 0
+	if sheet_doc:
+		start, end = getdate(sheet_doc.from_date), getdate(sheet_doc.to_date)
+	hours = sum(flt(r.hours) for r in (sheet_doc.days if sheet_doc else []) if r.worker == worker)
+	earned = flt(pay.gross) if pay and is_open else 0.0
+	sso = flt(pay.sso) if pay and is_open else 0.0
+	other = flt(pay.other_deduction) if pay and is_open else 0.0
+	outstanding = flt(sum(a.outstanding for a in outstanding_advances(worker, "2999-12-31")), 2)
+	filters = {"worker": worker, "docstatus": 0, "approval_status": ("in", ["Pending", "Approved"])}
+	if exclude:
+		filters["name"] = ("!=", exclude)
+	reserved = flt(sum(frappe.get_all("Labour Advance", filters=filters, pluck="amount")), 2)
+	return {
+		"worker": worker,
+		"from_date": str(start),
+		"to_date": str(end),
+		"timesheet": sheet,
+		"is_open": is_open,
+		"hours": hours,
+		"daily_rate": flt(w.daily_rate),
+		"earned": earned,
+		"sso": sso,
+		"other_deduction": other,
+		"outstanding": outstanding,
+		"reserved": reserved,
+		"limit": max(0.0, flt(earned - sso - other - outstanding - reserved, 2)),
+	}
+
+
+def check_limit(doc, exclude=None):
+	"""วงเงินตอนนี้ (เก็บใน request_limit / review_limit) วงเงินเป็นเกณฑ์เตือน ไม่บังคับ (2026-12-19 ผู้ใช้ขอให้ยืดหยุ่น):
+	ขอเกินหรือวงเงิน 0 ส่งให้พิจารณาได้ ผู้อนุมัติที่อนุมัติเกินวงเงินต้องระบุเหตุผล (review_advance)"""
+	return advance_limit(doc.worker, exclude=exclude)["limit"]
+
+
+def over_limit(doc, limit):
+	return flt(doc.amount) > flt(limit)
+
+
+def check_project(project):
+	frappe.has_permission("Project", "read", project, throw=True)
+
+
+def load_advance(name, for_update=False):
+	doc = frappe.get_doc("Labour Advance", name, for_update=for_update)
+	doc.check_permission("read")
+	check_project(doc.project)
+	return doc
+
+
+def notify(users, doc, subject):
+	from consbiz.self_advance import notify_users
+
+	notify_users(users, doc, subject)
+
+
+def reviewers_of(doc):
+	from frappe.utils.user import get_users_with_role
+
+	return [u for u in get_users_with_role(APPROVER_ROLE) if can_review(doc, u)]
+
+
+def approvers_of(project):
+	"""ตัวเลือกผู้อนุมัติในฟอร์มขอเบิก = ทุกคนที่อนุมัติใบของโครงการนี้ได้ (แจ้งเตือนเฉพาะคนที่เลือก คนอื่นที่มีสิทธิ์อนุมัติแทนได้)"""
+	doc = frappe._dict(project=project, company=frappe.db.get_value("Project", project, "company"))
+	users = sorted(reviewers_of(doc), key=lambda u: frappe.utils.get_fullname(u))
+	return [{"value": u, "label": frappe.utils.get_fullname(u)} for u in users]
+
+
+def payers_of(doc):
+	from frappe.utils.user import get_users_with_role
+
+	from frappe.permissions import get_doctype_roles
+
+	users = {u for role in get_doctype_roles("Labour Advance", "submit") for u in get_users_with_role(role)}
+	return [u for u in users if u not in ("Administrator", "Guest") and can_pay(doc, u)]
 
 
 @frappe.whitelist()
 def get_advances(project):
-	frappe.has_permission("Project", "read", project, throw=True)
+	check_project(project)
 	frappe.has_permission("Labour Advance", "read", throw=True)
 	rows = row_social.get_list(
 		"Labour Advance",
-		filters={"project": project, "docstatus": ("<", 2)},
-		fields=[
-			"name",
-			"worker",
-			"worker_name",
-			"date",
-			"amount",
-			"deducted_amount",
-			"outstanding_amount",
-			"status",
-			"docstatus",
-			"remark",
-			"paid_from_account",
-			"modified",
-		],
-		order_by="date desc, creation desc",
-		limit_page_length=500,
+		filters={"project": project},
+		fields=ADVANCE_FIELDS,
+		order_by="creation desc",
+		limit_page_length=0,
 	)
+	for row in rows:
+		decorate_advance(row)
+		row.can_review = row.tab == "pending" and can_review(row)
+		row.can_pay = row.tab == "approved" and can_pay(row)
 	company = frappe.db.get_value("Project", project, "company")
 	workers = frappe.get_all(
 		"Daily Worker",
 		filters={"project": project, "status": "Active", "payee_type": "Company"},
-		fields=["name", "worker_name", "position"],
+		fields=["name", "worker_name", "nickname", "position", "team"],
 		order_by="worker_name asc",
 	)
 	return {
 		"rows": rows,
 		"workers": workers,
-		"cash_accounts": cash_accounts(company),
 		"can_create": bool(frappe.has_permission("Labour Advance", "create")),
-		"can_submit": bool(frappe.has_permission("Labour Advance", "submit")),
-		"can_cancel": bool(frappe.has_permission("Labour Advance", "cancel")),
+		"can_pay": bool(frappe.has_permission("Labour Advance", "submit")),
+		"cash_accounts": cash_accounts(company) if frappe.has_permission("Labour Advance", "submit") else [],
+		"approvers": approvers_of(project) if frappe.has_permission("Labour Advance", "create") else [],
+		"user": frappe.session.user,
 	}
 
 
@@ -401,46 +643,269 @@ def cash_accounts(company):
 	)
 
 
-@frappe.whitelist(methods=["POST"])
-def create_advance(worker, amount, paid_from_account, date=None, remark=None):
-	"""บันทึกเบิกล่วงหน้า ผู้มีสิทธิ์ Submit = จ่ายเงินทันที (ลง Journal Entry) ไม่มีสิทธิ์ = ร่างรอผู้อนุมัติ"""
+@frappe.whitelist()
+def get_advance_limit(worker):
+	"""วงเงินของคนงานที่เลือกในฟอร์มขอเบิก (เผยเฉพาะยอดรวมที่จำเป็น)"""
 	frappe.has_permission("Labour Advance", "create", throw=True)
-	doc = frappe.get_doc(
+	check_project(frappe.db.get_value("Daily Worker", worker, "project"))
+	return advance_limit(worker)
+
+
+@frappe.whitelist()
+def get_advance(name):
+	"""รายละเอียดใบเบิก (Sheet ในหน้าเบิกล่วงหน้า / กล่องอนุมัติ): ข้อมูลคำขอ ผลพิจารณา การจ่าย ประวัติหักคืน และวงเงินล่าสุดถ้ายังไม่จ่าย"""
+	doc = load_advance(name)
+	row = frappe._dict({f: doc.get(f) for f in ADVANCE_FIELDS})
+	decorate_advance(row)
+	row.project_name = frappe.db.get_value("Project", doc.project, "project_name")
+	from consbiz.utils import bank_account_text
+
+	w = frappe.get_doc("Daily Worker", doc.worker)
+	row.update({"position": w.position, "team": w.team, "nickname": w.nickname})
+	# ข้อมูลรับเงิน (หน้ารายละเอียดจัดแบบเดียวกับใบพิมพ์)
+	row.daily_rate = w.rate_on(doc.requested_on or doc.creation)
+	row.bank_text = " ".join(filter(None, [bank_account_text(w.bank_account), w.bank_name])) if w.bank_account else ""
+	row.account_holder = w.account_holder if w.account_holder_other else ""
+	row.can_review = row.tab == "pending" and can_review(doc)
+	if row.can_review:
+		# ลงชื่อแทนได้เฉพาะผู้มีสิทธิ์อนุมัติใบนี้คนอื่น
+		row.behalf_options = [a for a in approvers_of(doc.project) if a["value"] != frappe.session.user]
+	row.can_pay = row.tab == "approved" and can_pay(doc)
+	row.can_withdraw = (row.tab == "pending" and doc.requested_by == frappe.session.user) or row.can_pay
+	row.can_cancel = doc.docstatus == 1 and bool(frappe.has_permission("Labour Advance", "cancel", doc))
+	row.owner_name = frappe.utils.get_fullname(doc.owner)
+	row.creation = doc.creation
+	row.request_limit = doc.request_limit
+	row.review_limit = doc.review_limit
+	row.over_request = bool(doc.requested_by) and over_limit(doc, doc.request_limit)
+	row.over_review = bool(doc.reviewed_by) and doc.approval_status != "Rejected" and over_limit(doc, doc.review_limit)
+	row.can_print = bool(frappe.has_permission("Labour Advance", "print", doc))
+	if row.can_print:
+		from consbiz import site_docs
+
+		row.print_html = site_docs.print_html_of("Labour Advance")
+	row.paid_from_label = doc.paid_from_account and frappe.db.get_value("Account", doc.paid_from_account, "account_name")
+	if doc.docstatus == 0 and doc.approval_status in ("Pending", "Approved"):
+		row.limit = advance_limit(doc.worker, exclude=doc.name)
+	item = frappe.qb.DocType("Labour Timesheet Advance")
+	sheet = frappe.qb.DocType("Labour Timesheet")
+	deductions = (
+		frappe.qb.from_(item)
+		.join(sheet)
+		.on(sheet.name == item.parent)
+		.select(sheet.name.as_("timesheet"), sheet.from_date, sheet.to_date, item.amount)
+		.where((item.advance == doc.name) & (sheet.docstatus == 1))
+		.orderby(sheet.from_date)
+		.run(as_dict=True)
+	)
+	left = flt(doc.amount)
+	for d in deductions:
+		left = flt(left - flt(d.amount), 2)
+		d.balance = left
+	row.deductions = deductions
+	row.blocking_sheets = sorted({d.timesheet for d in deductions})
+	return row
+
+
+@frappe.whitelist(methods=["POST"])
+def request_advance(worker, amount, needed_date, reason, approver=None, replace=None):
+	"""ส่งคำขอเบิกแทนคนงาน = รออนุมัติทันที (ไม่มีร่าง ไม่จ่าย) เกินวงเงินส่งได้ (ผู้อนุมัติเห็นคำเตือน)
+	ไม่รับไฟล์แนบ (2026-12-19 ผู้ใช้: ระบบยังไม่รองรับไฟล์จำนวนมาก) ใบเก่าที่มีไฟล์ยังเปิดดูได้
+	approver = ผู้อนุมัติที่ระบุ (ต้องอนุมัติใบนี้ได้) แจ้งเตือนเฉพาะคนนี้ ผู้มีสิทธิ์คนอื่นอนุมัติแทนได้
+	replace = ร่างเดิมก่อนระบบอนุมัติที่ส่งเข้าขั้นตอน: แปลงใบเดิมเป็นคำขอ (เลขเดิม ใช้สิทธิ์แก้ไข ไม่ต้องมีสิทธิ์ลบ)"""
+	frappe.has_permission("Labour Advance", "create", throw=True)
+	check_project(frappe.db.get_value("Daily Worker", worker, "project"))
+	reason = (reason or "").strip()
+	if not reason:
+		frappe.throw(_("ระบุเหตุผลที่ขอเบิก"))
+	if not needed_date or getdate(needed_date) < getdate(nowdate()):
+		frappe.throw(_("วันที่ต้องการรับเงินต้องไม่ก่อนวันนี้"))
+	if flt(amount) <= 0:
+		frappe.throw(_("ระบุจำนวนเงินที่ขอ"))
+	frappe.db.get_value("Daily Worker", worker, "name", for_update=True)  # วงเงินที่บันทึกไม่นับคำขอที่ส่งซ้อนกัน
+	values = {
+		"worker": worker,
+		"amount": flt(amount, 2),
+		"needed_date": needed_date,
+		"reason": reason,
+	}
+	if replace:
+		doc = load_advance(replace, for_update=True)
+		doc.check_permission("write")
+		if doc.docstatus != 0 or doc.approval_status:
+			frappe.throw(_("ใบ {0} ไม่ใช่ร่างเดิมก่อนระบบอนุมัติ").format(replace))
+		doc.update(values)
+		doc.update({"date": None, "paid_from_account": None})  # วันที่/บัญชีจ่ายบันทึกตอนจ่าย
+	else:
+		doc = frappe.get_doc({"doctype": "Labour Advance", **values})
+	if not approver:
+		frappe.throw(_("เลือกผู้อนุมัติ"))
+	doc.project = doc.project or frappe.db.get_value("Daily Worker", worker, "project")
+	doc.company = frappe.db.get_value("Daily Worker", worker, "company")
+	if not can_review(doc, approver):
+		frappe.throw(_("{0} ไม่มีสิทธิ์อนุมัติคำขอของโครงการนี้").format(frappe.utils.get_fullname(approver)))
+	doc.request_limit = check_limit(doc, exclude=doc.name if replace else None)
+	doc.update(
 		{
-			"doctype": "Labour Advance",
-			"worker": worker,
-			"amount": flt(amount, 2),
-			"paid_from_account": paid_from_account,
-			"date": date or nowdate(),
-			"remark": (remark or "").strip() or None,
+			"approval_status": "Pending",
+			"requested_by": frappe.session.user,
+			"requested_on": frappe.utils.now_datetime(),
+			"approver": approver,
 		}
 	)
-	frappe.has_permission("Project", "read", frappe.db.get_value("Daily Worker", worker, "project"), throw=True)
-	doc.insert()
-	if frappe.has_permission("Labour Advance", "submit", doc):
-		doc.submit()
-	return {"name": doc.name, "docstatus": doc.docstatus}
+	doc.flags.flow = True
+	doc.save() if replace else doc.insert()
+	notify([doc.approver], doc, _("ขอเบิกล่วงหน้า {0} {1} บาท").format(doc.worker_name, doc.amount))
+	return {"name": doc.name}
 
 
 @frappe.whitelist(methods=["POST"])
-def submit_advance(name):
-	doc = frappe.get_doc("Labour Advance", name)
-	doc.check_permission("submit")
+def review_advance(name, approve, reason=None, on_behalf=None, sign_mode=None):
+	"""หัวหน้าโครงการพิจารณา อนุมัติ = ส่งให้บัญชีจ่าย (ยังไม่จ่าย) ไม่อนุมัติต้องมีเหตุผล
+	ลงชื่อแทน (2026-12-19): ผู้มีสิทธิ์อนุมัติบันทึกผลแทนผู้มีสิทธิ์อีกคน (on_behalf = ผู้พิจารณาที่บันทึกเป็นชื่อเขา)
+	sign_mode Paper = เขาลงนามในฉบับจริงแล้ว (ใบพิมพ์ไม่มีรูปลายเซ็น) / Proxy = ผู้บันทึกลงนามแทนด้วยลายเซ็นตัวเอง"""
+	doc = load_advance(name, for_update=True)
+	if doc.docstatus != 0 or doc.approval_status != "Pending":
+		frappe.throw(_("ใบนี้ไม่ได้รออนุมัติแล้ว (มีผู้พิจารณาไปก่อน)"))
+	if not can_review(doc):
+		frappe.throw(_("ไม่มีสิทธิ์พิจารณาคำขอของโครงการนี้"), frappe.PermissionError)
+	reviewer, entered_by = frappe.session.user, None
+	if on_behalf and on_behalf != frappe.session.user:
+		if sign_mode not in ("Paper", "Proxy"):
+			frappe.throw(_("เลือกวิธีลงชื่อแทน"))
+		if sign_mode == "Proxy" and not frappe.db.get_value("Signature", frappe.session.user, "signature"):
+			frappe.throw(_("ยังไม่มีลายเซ็นของคุณในระบบ (Signature) ใช้วิธีลงนามในเอกสารฉบับจริงแทน"))
+		if not can_review(doc, on_behalf):
+			frappe.throw(_("{0} ไม่มีสิทธิ์อนุมัติคำขอของโครงการนี้").format(frappe.utils.get_fullname(on_behalf)))
+		reviewer, entered_by = on_behalf, frappe.session.user
+	reason = (reason or "").strip()
+	approve = frappe.utils.cint(approve)
+	if not approve and not reason:
+		frappe.throw(_("ระบุเหตุผลที่ไม่อนุมัติ"))
+	frappe.db.get_value("Daily Worker", doc.worker, "name", for_update=True)
+	if approve:
+		doc.review_limit = check_limit(doc, exclude=doc.name)
+		if over_limit(doc, doc.review_limit) and not reason:
+			frappe.throw(
+				_("ยอดขอเกินวงเงิน {0} บาท ระบุเหตุผลที่อนุมัติเกินวงเงิน").format(
+					frappe.format(flt(doc.amount) - flt(doc.review_limit), {"fieldtype": "Currency"})
+				)
+			)
+	doc.update(
+		{
+			"approval_status": "Approved" if approve else "Rejected",
+			"reviewed_by": reviewer,
+			"reviewed_on": frappe.utils.now_datetime(),
+			"review_entered_by": entered_by,
+			"review_mode": sign_mode if entered_by else None,
+			"review_note": reason or None,
+		}
+	)
+	doc.flags.flow = True
+	doc.save(ignore_permissions=True)
+	verdict = _("อนุมัติ") if approve else _("ไม่อนุมัติ")
+	notify([doc.requested_by], doc, _("{0} คำขอเบิก {1} {2}").format(verdict, doc.worker_name, doc.name))
+	if entered_by:
+		notify(
+			[reviewer],
+			doc,
+			_("{0} บันทึก{1}คำขอเบิก {2} แทนคุณ").format(frappe.utils.get_fullname(entered_by), verdict, doc.name),
+		)
+	if approve:
+		notify(payers_of(doc), doc, _("รอจ่ายเบิกล่วงหน้า {0} {1} บาท").format(doc.worker_name, doc.amount))
+	return doc.approval_status
+
+
+@frappe.whitelist(methods=["POST"])
+def withdraw_advance(name, reason=None):
+	"""ผู้ขอถอนคำขอที่รออนุมัติ / บัญชีส่งคืนคำขอที่อนุมัติแล้วแต่จ่ายไม่ได้ (ต้องมีเหตุผล) เก็บใบไว้ ไม่ลบ"""
+	doc = load_advance(name, for_update=True)
+	reason = (reason or "").strip()
+	if doc.docstatus == 0 and doc.approval_status == "Pending" and doc.requested_by == frappe.session.user:
+		pass
+	elif doc.docstatus == 0 and doc.approval_status == "Approved" and can_pay(doc):
+		if not reason:
+			frappe.throw(_("ระบุเหตุผลที่ส่งคืนคำขอ"))
+	else:
+		frappe.throw(_("ถอนคำขอนี้ไม่ได้"), frappe.PermissionError)
+	doc.approval_status = "Withdrawn"
+	if reason:
+		doc.review_note = "\n".join(filter(None, [doc.review_note, _("ถอน: {0}").format(reason)]))
+	doc.flags.flow = True
+	doc.save(ignore_permissions=True)
+	if doc.requested_by != frappe.session.user:
+		notify([doc.requested_by], doc, _("คำขอเบิก {0} ถูกส่งคืน: {1}").format(doc.name, reason))
+	return doc.approval_status
+
+
+@frappe.whitelist(methods=["POST"])
+def pay_advance(name, paid_from_account, date=None, remark=None):
+	"""บัญชีบันทึกจ่ายเต็มยอดครั้งเดียว = Submit + Journal Entry (ล้มเหลว = ยังรอจ่าย)"""
+	doc = load_advance(name, for_update=True)
+	if doc.docstatus != 0 or doc.approval_status != "Approved":
+		frappe.throw(_("จ่ายได้เฉพาะคำขอที่อนุมัติแล้วและยังไม่จ่าย"))
+	if not can_pay(doc):
+		frappe.throw(_("ไม่มีสิทธิ์บันทึกจ่ายเบิกล่วงหน้า"), frappe.PermissionError)
+	date = getdate(date or nowdate())
+	if date > getdate(nowdate()) or (doc.reviewed_on and date < getdate(doc.reviewed_on)):
+		frappe.throw(_("วันที่จ่ายต้องไม่เกินวันนี้และไม่ก่อนวันอนุมัติ"))
+	doc.update(
+		{
+			"date": date,
+			"paid_from_account": paid_from_account,
+			"remark": (remark or "").strip() or None,
+			"paid_by": frappe.session.user,
+			"paid_on": frappe.utils.now_datetime(),
+		}
+	)
+	doc.flags.flow = True
 	doc.submit()
-	return {"name": doc.name, "docstatus": doc.docstatus}
+	notify([doc.requested_by], doc, _("จ่ายเบิกล่วงหน้า {0} {1} บาทแล้ว").format(doc.worker_name, doc.amount))
+	return {"name": doc.name, "journal_entry": doc.journal_entry}
 
 
 @frappe.whitelist(methods=["POST"])
 def cancel_advance(name):
-	"""ร่าง = ลบ, จ่ายแล้ว = ยกเลิก (ยกเลิก Journal Entry ตาม) ห้ามถ้าหักคืนแล้ว"""
-	doc = frappe.get_doc("Labour Advance", name)
-	if doc.docstatus == 0:
+	"""ยกเลิกการจ่าย (ยกเลิก Journal Entry ตาม) ห้ามถ้ามีใบลงเวลาที่หักคืนอยู่ ร่างเดิมก่อนระบบอนุมัติ = ลบได้"""
+	doc = load_advance(name)
+	if doc.docstatus == 0 and not doc.approval_status:
 		doc.check_permission("delete")
 		frappe.delete_doc("Labour Advance", name)
 		return {"deleted": True}
 	doc.check_permission("cancel")
 	doc.cancel()
 	return {"deleted": False}
+
+
+def inbox_rows(pending=True, since=None, with_limit=True):
+	"""กล่องอนุมัติ (consbiz.approvals ชนิด labour_advance): รอ = Pending ที่ผู้ใช้พิจารณาได้ / พิจารณาแล้ว = ที่ผู้ใช้ตัดสินเอง"""
+	if not reviewer_scope():
+		return []
+	or_filters = None
+	if pending:
+		filters = {"docstatus": 0, "approval_status": "Pending"}
+	else:
+		# พิจารณาแล้ว = ที่ตัดสินเองหรือบันทึกแทนคนอื่น
+		filters = {"reviewed_on": (">=", since or "1900-01-01")}
+		or_filters = {"reviewed_by": frappe.session.user, "review_entered_by": frappe.session.user}
+	rows = frappe.get_all(
+		"Labour Advance", filters=filters, or_filters=or_filters, fields=ADVANCE_FIELDS, order_by="requested_on asc"
+	)
+	out = []
+	for row in rows:
+		if pending and not can_review(row):
+			continue
+		decorate_advance(row)
+		row.employee_name = row.worker_name  # หัวรายการ/Sheet ของกล่องอนุมัติ
+		row.project_name = frappe.db.get_value("Project", row.project, "project_name")
+		if pending and with_limit:
+			row.limit = advance_limit(row.worker, exclude=row.name)
+		out.append(row)
+	return out
+
+
+def can_inbox():
+	return bool(reviewer_scope())
 
 
 # ---------------------------------------------------------------- รายงานประจำวัน
@@ -812,6 +1277,7 @@ def set_team(workers, team=None):
 
 WORKER_FORM = (
 	"worker_name",
+	"nickname",
 	"id_number",
 	"nationality",
 	"phone",

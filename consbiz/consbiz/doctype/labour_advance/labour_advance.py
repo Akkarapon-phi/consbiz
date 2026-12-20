@@ -2,6 +2,8 @@
 # For license information, please see license.txt
 
 # เงินเบิกล่วงหน้าของคนงานรายวัน (เฉพาะคนงานที่บริษัทจ่ายเอง)
+# ขั้นตอน (2026-12-19 แบบของ Codex): ส่งคำขอ (Pending) → หัวหน้าโครงการอนุมัติ/ไม่อนุมัติ → บัญชีจ่าย (Submit) → หักคืนในใบลงเวลา
+# เปลี่ยนขั้นได้ทาง consbiz.labour (request/review/withdraw/pay_advance) เท่านั้น: ช่องสถานะ/ผู้ทำ/วงเงินแก้ตรงไม่ได้ Submit ตรงไม่ได้
 # Submit = จ่ายเงิน: Journal Entry Dr. เงินเบิกล่วงหน้าคนงาน / Cr. เงินสด-ธนาคาร
 # หักคืนในใบลงเวลา (Labour Timesheet.advances) ยอดหักคืน/สถานะคำนวณใหม่เสมอ (update_deduction) ห้ามแก้ตรง
 
@@ -9,6 +11,23 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate, nowdate
+
+# ช่องที่เซิร์ฟเวอร์เขียนตามขั้นตอนเท่านั้น (flags.flow ตั้งโดย consbiz.labour)
+FLOW_FIELDS = (
+	"approval_status",
+	"requested_by",
+	"requested_on",
+	"request_limit",
+	"reviewed_by",
+	"reviewed_on",
+	"review_entered_by",
+	"review_mode",
+	"review_note",
+	"review_limit",
+	"paid_by",
+	"paid_on",
+	"approver",
+)
 
 from consbiz.consbiz.doctype.labour_settings.labour_settings import require, settings_of
 
@@ -26,14 +45,45 @@ class LabourAdvance(Document):
 		self.project = self.project or worker.project
 		if flt(self.amount) <= 0:
 			frappe.throw(_("จำนวนเงินต้องมากกว่า 0"))
-		if getdate(self.date) > getdate(nowdate()):
+		if self.date and getdate(self.date) > getdate(nowdate()):
 			frappe.throw(_("วันที่จ่ายต้องไม่เกินวันนี้"))
-		account = frappe.db.get_value("Account", self.paid_from_account, ["company", "account_type"], as_dict=True)
-		if not account or account.company != self.company or account.account_type not in ("Cash", "Bank"):
-			frappe.throw(_("จ่ายจากบัญชีต้องเป็นบัญชีเงินสด/ธนาคารของบริษัท {0}").format(self.company))
+		if self.paid_from_account:
+			self.check_account()
+		self.guard_flow()
 		self.deducted_amount = 0
 		self.outstanding_amount = flt(self.amount)
 		self.status = "Draft"
+
+	def check_account(self):
+		account = frappe.db.get_value("Account", self.paid_from_account, ["company", "account_type"], as_dict=True)
+		if not account or account.company != self.company or account.account_type not in ("Cash", "Bank"):
+			frappe.throw(_("จ่ายจากบัญชีต้องเป็นบัญชีเงินสด/ธนาคารของบริษัท {0}").format(self.company))
+
+	def guard_flow(self):
+		"""สถานะ/ผู้ทำ/วงเงินเปลี่ยนได้เฉพาะผ่านขั้นตอน (ไม่ให้แก้ผลอนุมัติจาก Desk/API ตรง)"""
+		if self.flags.flow:
+			return
+		before = self.get_doc_before_save() if not self.is_new() else None
+		for field in FLOW_FIELDS:
+			old = before.get(field) if before else None
+			if (self.get(field) or None) != (old or None):
+				frappe.throw(_("ช่อง {0} เปลี่ยนได้ผ่านขั้นตอนขอ/อนุมัติ/จ่ายในแอปเท่านั้น").format(self.meta.get_label(field)))
+		if before and before.approval_status in ("Pending", "Approved", "Rejected", "Withdrawn"):
+			for field in ("worker", "amount", "needed_date", "reason", "project"):
+				if (self.get(field) or None) != (before.get(field) or None):
+					frappe.throw(_("คำขอที่ส่งแล้วแก้ไม่ได้ ถอนแล้วส่งใหม่"))
+
+	def before_submit(self):
+		# จ่าย = pay_advance เท่านั้น (อนุมัติแล้ว + บัญชี/วันจ่าย)
+		if not self.flags.flow or self.approval_status != "Approved":
+			frappe.throw(_("จ่ายได้เฉพาะคำขอที่อนุมัติแล้ว ผ่านปุ่มจ่ายเงินในหน้าเบิกล่วงหน้า"))
+		if not self.date or not self.paid_from_account:
+			frappe.throw(_("ระบุวันที่จ่ายและบัญชีที่จ่าย"))
+		self.check_account()
+
+	def on_trash(self):
+		if self.approval_status:
+			frappe.throw(_("คำขอที่ส่งแล้วลบไม่ได้ ใช้ถอนคำขอแทน"))
 
 	def on_submit(self):
 		settings = settings_of(self.company)

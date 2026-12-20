@@ -65,10 +65,21 @@ def make_settings(**values):
 
 
 def make_advance(worker, amount, date="2026-09-02", submit=True):
+	"""ใบเบิกที่อนุมัติแล้ว (ข้ามขั้นขอ/อนุมัติ: เทสต์ขั้นตอนอยู่ใน test_labour_advance) submit = จ่าย"""
 	doc = frappe.get_doc(
-		{"doctype": "Labour Advance", "worker": worker, "date": date, "amount": amount, "paid_from_account": CASH}
-	).insert(ignore_permissions=True)
+		{
+			"doctype": "Labour Advance",
+			"worker": worker,
+			"date": date,
+			"amount": amount,
+			"paid_from_account": CASH,
+			"approval_status": "Approved",
+		}
+	)
+	doc.flags.flow = True
+	doc.insert(ignore_permissions=True)
 	if submit:
+		doc.flags.flow = True
 		doc.submit()
 	return doc
 
@@ -341,6 +352,19 @@ class IntegrationTestLabourTimesheet(IntegrationTestCase):
 			[{"worker": a, "date": "2026-10-05", "hours": 8}],
 		)
 
+	def test_period_list(self):
+		a = make_worker(self.project, "_Test Worker P").name
+		make_sheet(self.project, "2026-09-01", "2026-09-15", present(a, ["2026-09-02"]), submit=True)
+		make_sheet(self.project, "2026-09-16", "2026-09-30", present(a, ["2026-09-17"]))
+		rows = labour.get_list("labour-periods", project=self.project)
+		self.assertEqual([(str(r.from_date), r.status_tone) for r in rows], [("2026-09-16", "amber"), ("2026-09-01", "green")])
+		self.assertEqual(rows[0].project_name, "_Test Labour Project")
+		self.assertEqual(rows[1].total_gross, 400)
+		# จำนวนคนงาน (แถวค่าแรง) + ข้อมูลความคิดเห็น/ถูกใจของ DataTable
+		self.assertEqual((rows[1].worker_count, rows[1].doctype, rows[1]._comment_count), (1, "Labour Timesheet", 0))
+		# ไม่ระบุโครงการ = ทุกโครงการ
+		self.assertTrue({r.name for r in rows} <= {r.name for r in labour.get_list("labour-periods")})
+
 	def test_get_workers(self):
 		make_worker(self.project, "_Test Worker L", sso_registered=1)
 		rows = labour.get_workers(self.project)["rows"]
@@ -449,19 +473,36 @@ class IntegrationTestLabourTimesheet(IntegrationTestCase):
 		self.assertEqual(labour.labour_on(self.project, "2026-10-05"), [{"role": "ช่างไม้", "qty": 1}])
 		self.assertEqual(labour.labour_on(self.project, "2026-10-06"), [])
 		self.assertIn("Labour+Timesheet", labour.get_print_url(result["timesheet"]))
+		# พิมพ์ในแอป = แบบ HTML แนวนอนที่แบ่งหน้าเอง (paginate.js) ไม่ต้องสร้าง PDF ก่อนเปิดดู
+		print_html = labour.get_sheet(self.project, "2026-10-05")["print_html"]
+		self.assertEqual(print_html, {"format": "Labour Timesheet", "copies": 0, "landscape": 1})
+		frappe.db.set_value("Daily Worker", worker.name, {"nickname": "ต้อม", "bank_name": "กสิกรไทย", "bank_account": "1234567890"})
+		html = frappe.get_print("Labour Timesheet", result["timesheet"], print_format="Labour Timesheet", no_letterhead=1)
+		self.assertIn('data-page="297 210"', html)
+		for text in ("(ต้อม) · ช่างไม้", "123-4-56789-0", "กสิกรไทย"):
+			self.assertIn(text, html)
+
+	def test_bank_account_text(self):
+		from consbiz.utils import bank_account_text
+
+		self.assertEqual(bank_account_text("1234567890"), "123-4-56789-0")
+		self.assertEqual(bank_account_text("123-4-56789-0"), "123-4-56789-0")
+		self.assertEqual(bank_account_text("020123456789"), "0201-2345-6789")
+		self.assertEqual(bank_account_text("12345"), "12345")
+		self.assertEqual(bank_account_text(None), "")
 
 	def test_advance_api(self):
 		worker = make_worker(self.project, "_Test Worker S", 500).name
 		data = labour.get_advances(self.project)
 		self.assertIn(worker, [w.name for w in data["workers"]])
 		self.assertIn(CASH, [a.value for a in data["cash_accounts"]])
-		created = labour.create_advance(worker, 300, CASH, "2026-10-02", "ค่ารถ")
-		self.assertEqual(created["docstatus"], 1)
+		created = make_advance(worker, 300, "2026-10-02")
+		self.assertEqual(created.docstatus, 1)
 		result = labour.save_sheet(self.project, "2026-10-05", [{"worker": worker, "date": "2026-10-05", "hours": 8}])
 		pay = next(w for w in result["workers"] if w["worker"] == worker)["pay"]
 		self.assertEqual((pay["advance"], pay["net"]), (300, 200))
-		labour.cancel_advance(created["name"])
-		self.assertEqual(frappe.db.get_value("Labour Advance", created["name"], "docstatus"), 2)
+		labour.cancel_advance(created.name)
+		self.assertEqual(frappe.db.get_value("Labour Advance", created.name, "docstatus"), 2)
 
 	def test_settings_api(self):
 		data = labour.get_settings(COMPANY)

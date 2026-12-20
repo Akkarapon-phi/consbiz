@@ -1,3 +1,4 @@
+import { h } from "vue";
 // หน้า (view) ของแอปออฟฟิศ → component (ชื่อตรงกับ ROUTES ใน sections.js)
 // จัดซื้อ / ขาย (ชุดเดียวกับแอปหน้างาน แยกตาม kind)
 import DocsHome from "../shared/docs/DocsHome.vue";
@@ -122,9 +123,11 @@ export default {
 	"md-suppliers": KindList,
 	"md-projects": KindList,
 	"md-labour-roles": KindList,
+	"labour-periods": KindList,
 	"md-equipment-types": KindList,
 	"md-doc": MasterPage,
-	labour: needs_project(Labour, "ลงเวลาคนงาน"),
+	// ยังไม่เลือกโครงการ = รอบทั้งหมดของทุกโครงการ (ผู้อนุมัติเห็นรอบค้าง) เลือกแล้ว = ตารางของรอบปัจจุบัน (ธุรการลงทุกวัน)
+	labour: needs_project(Labour, "ลงเวลาคนงาน", () => h(KindList, { kind_view: "labour-periods" })),
 	advances: needs_project(Advances, "เบิกล่วงหน้า"),
 	workers: needs_project(Workers, "ทะเบียนคนงาน"),
 };

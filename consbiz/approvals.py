@@ -10,6 +10,7 @@
   (ผู้อนุมัติที่ประจำโครงการเห็นเฉพาะพนักงานโครงการเดียวกัน: self_service.scope_employees)
 - advance ใบเบิกเงินเดือนล่วงหน้า / เงินทดรองจ่าย (self_advance: Role Expense Approver, เกินวงเงิน Executive Approver)
 - claim   ใบเคลียร์ / เบิกสำรองจ่าย (self_advance: Role Expense Approver)
+- labour_advance เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py: Projects Manager ในขอบเขตโครงการ ไม่ใช่ผู้ขอ) อนุมัติ = ส่งให้บัญชีจ่าย
 - mr / po / pi ใบขอซื้อ / ใบสั่งซื้อ / ใบแจ้งหนี้ซื้อ (consbiz/doc_approval.py: ผู้อนุมัติ/ผู้ลงนามที่ระบุในเอกสาร)
   แตะรายการ = เปิดหน้าเอกสารในหมวดจัดซื้อ (อนุมัติ/ลงนามที่นั่น)
 ชนิดใหม่: เพิ่มใน KINDS (ฟังก์ชันรายการ + ฟังก์ชันอนุมัติ) และหน้า ApproveInbox.vue
@@ -19,13 +20,17 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, nowdate
 
-from consbiz import doc_approval, self_advance, self_home, self_service
+from consbiz import doc_approval, labour, self_advance, self_home, self_service
 
 HR_ROLES = self_service.HR_ROLES
 HISTORY_DAYS = 31
 # โมดูลเจ้าของเอกสาร (ตรงกับ MODULES / KINDS[].module ใน public/js/shared/approvals/kinds.js)
 # โมดูลอนุมัติเป็นแค่ที่รวม แต่ละโมดูลอนุมัติในหน้าของตัวเองได้ (API อนุมัติชุดเดียวกัน)
-MODULES = {"hr": ("leave", "checkin", "attendance", "advance", "claim"), "purchase": ("mr", "po", "pi")}
+MODULES = {
+	"hr": ("leave", "checkin", "attendance", "advance", "claim"),
+	"labour": ("labour_advance",),
+	"purchase": ("mr", "po", "pi"),
+}
 PURCHASE_KINDS = MODULES["purchase"]
 
 
@@ -164,6 +169,7 @@ def can_approve_any():
 		"attendance": self_service.is_approver(),
 		"advance": self_advance.can_approve(),
 		"claim": self_advance.APPROVER_ROLE in self_advance.roles(),
+		"labour_advance": labour.can_inbox(),
 		**{kind: doc_approval.can_inbox(kind) for kind in PURCHASE_KINDS},
 	}
 
@@ -190,6 +196,7 @@ def get_inbox(module=None, quiet=0):
 		"attendance": self_home.approval_rows() if can.get("attendance") else [],
 		"advance": money["advances"],
 		"claim": money["claims"] if can.get("claim") else [],
+		"labour_advance": labour.inbox_rows() if can.get("labour_advance") else [],
 		**{kind: doc_approval.inbox_rows(kind) if can.get(kind) else [] for kind in PURCHASE_KINDS},
 	}
 
@@ -240,6 +247,7 @@ def get_history(module=None):
 			if c.docstatus == 1 or c.reject_reason
 		]
 	out["claim"] = claims
+	out["labour_advance"] = labour.inbox_rows(pending=False, since=since) if can["labour_advance"] else []
 	for kind in PURCHASE_KINDS:
 		out[kind] = doc_approval.inbox_rows(kind, pending=False, since=since) if can[kind] else []
 	return out
@@ -259,6 +267,7 @@ def get_summary(project=None):
 		else 0,
 		"advance": 0,
 		"claim": 0,
+		"labour_advance": len(labour.inbox_rows(with_limit=False)) if can["labour_advance"] else 0,
 	}
 	if can["advance"]:
 		money = self_advance.get_approvals()

@@ -1,0 +1,464 @@
+{#-
+	ใบขอเบิกเงินล่วงหน้า คนงานรายวัน (Labour Advance) A4 แนวตั้ง 1 แผ่น
+	หน้าตาแบบ Codex Astra (2026-12-19) แต่เป็นฟอร์มเดียวทุกสถานะ (ผู้ใช้: พิมพ์ครั้งเดียวตอนขอ การอนุมัติทำในระบบ):
+	- ไม่มีตราสถานะ ลำดับขั้นตอน หรือประวัติหักคืน มีแค่ข้อมูลคำขอ + วงเงิน ณ วันที่ขอ + กรอบเกินวงเงิน (แบบ Codex: ตอนส่ง/ตอนอนุมัติ + เหตุผลผู้อนุมัติ) + ช่องลงนาม (ท้ายแบบ Codex: ส่วนรับเงิน+ยินยอมหักคืนของคนงาน แล้ว ผู้ตรวจสอบ/ผู้อนุมัติ/ผู้จ่ายเงิน)
+	- ช่องลงนามเติมเองเมื่อทำในระบบ: ผู้ตรวจสอบ (= ผู้ส่งคำขอ requested_by) ผู้อนุมัติ (reviewed_by เฉพาะอนุมัติแล้ว) ผู้จ่ายเงิน (paid_by เมื่อจ่ายแล้ว)
+	  = รูปลายเซ็นจาก DocType Signature (ชื่อ = User เหมือนใบสั่งซื้อ) + ชื่อ + วันที่ ไม่มี Signature = เว้นที่เซ็นมือ พิมพ์ชื่อใต้เส้น
+	  ผู้ขอเบิก/ผู้รับเงิน (คนงาน) เซ็นมือเสมอ
+-#}
+{%- set money = "{:,.2f}" -%}
+{%- set company = frappe.db.get_value("Company", doc.company, ["company_name"], as_dict=True) or {} -%}
+{%- set project_name = frappe.db.get_value("Project", doc.project, "project_name") or doc.project -%}
+{%- set w = frappe.get_doc("Daily Worker", doc.worker) -%}
+{%- set request_date = doc.requested_on or doc.creation -%}
+{%- set rate = w.rate_on(request_date) -%}
+{%- set approved = doc.reviewed_by and doc.approval_status != "Rejected" -%}
+{%- set paid = doc.docstatus == 1 and doc.paid_by -%}
+{#- เกินวงเงิน (วงเงินเป็นเกณฑ์เตือน): ตอนส่ง = request_limit, ตอนอนุมัติ = review_limit (บันทึกเฉพาะตอนอนุมัติ) -#}
+{%- set request_over = doc.requested_by and doc.amount > (doc.request_limit or 0) -%}
+{%- set review_over = approved and doc.amount > (doc.review_limit or 0) -%}
+
+{#- ช่องลงนาม: เส้นเซ็น (รูปลายเซ็นจาก Signature ถ้าทำในระบบแล้ว) + (ชื่อ) + บทบาท + วันที่ ช่องที่ยังว่าง = เส้นให้เขียน ไม่ใช้จุดไข่ปลา -#}
+{%- macro blank_date(label="วันที่") -%}
+	<span class="pf-la-date-blank">{{ label }} <i class="d"></i>/<i class="m"></i>/<i class="y"></i></span>
+{%- endmacro -%}
+{#- ลงชื่อแทน (review_mode): Paper = ชื่อเจ้าของ ไม่มีรูปลายเซ็น + "ลงนามในเอกสารฉบับจริงแล้ว" /
+    Proxy = ลายเซ็น+ชื่อของผู้บันทึก (by) + "ลงนามแทน <เจ้าของ>" -#}
+{%- macro sign_cell(role, user, sign_date, label_date="วันที่", mode=none, by=none) -%}
+	{%- set signer = by if (mode == "Proxy" and by) else user -%}
+	{%- set sig = (frappe.db.get_value("Signature", signer, ["full_name", "signature"], as_dict=True) or {}) if signer else {} -%}
+	{%- set src = image_data_uri(sig.signature) if (sig.signature and mode != "Paper") else "" -%}
+	<div class="pf-la-sign-cell">
+		<div class="pf-la-sign-line">
+			{%- if src %}<img src="{{ src }}" alt="" />
+			{%- elif user and mode == "Paper" %}<span class="pf-la-sign-note">ลงนามในเอกสารฉบับจริงแล้ว</span>{% endif -%}
+		</div>
+		<div class="pf-la-sign-name">
+			{%- if signer -%}({{ sig.full_name or frappe.db.get_value("User", signer, "full_name") or signer }})
+			{%- else -%}(<i class="pf-la-name-blank"></i>){%- endif -%}
+		</div>
+		{%- if user and mode == "Proxy" and by %}
+		<div class="pf-la-sign-note">ลงนามแทน {{ frappe.db.get_value("Signature", user, "full_name") or frappe.db.get_value("User", user, "full_name") or user }}</div>
+		{%- endif %}
+		<div class="pf-la-sign-role">{{ role }}</div>
+		<div class="pf-la-sign-date">{{ (label_date ~ " " ~ thai_date(sign_date)) if sign_date else blank_date(label_date) }}</div>
+	</div>
+{%- endmacro -%}
+
+{% include "consbiz/templates/print/print_style.html" %}
+<style>{{ sheet_css() }}</style>
+<style>
+	.pf-la {
+		--pf-la-accent: #26394a;
+		--pf-la-secondary: #666666;
+		font-size: 10pt;
+		line-height: 1.5;
+		color: var(--pf-text);
+		font-variant-numeric: tabular-nums lining-nums;
+	}
+	.pf-la * {
+		box-sizing: border-box;
+	}
+	.pf-la .ec-doc {
+		font: inherit;
+		color: inherit;
+	}
+	.pf-la .pf-la-sub {
+		font-size: 8.5pt;
+		color: var(--pf-la-secondary);
+	}
+	/* หัวกระดาษ */
+	.pf-la-masthead {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 58mm;
+		align-items: end;
+		gap: 5mm;
+		padding-bottom: 3mm;
+		border-bottom: 2pt solid var(--pf-la-accent);
+	}
+	.pf-la-company {
+		display: flex;
+		align-items: center;
+		gap: 2.3mm;
+		margin-bottom: 1.3mm;
+		font-weight: 650;
+		color: var(--pf-la-accent);
+	}
+	.pf-la-company::before {
+		content: "";
+		width: 2.5mm;
+		height: 3.5mm;
+		border-left: 2pt solid var(--pf-la-accent);
+		border-right: 0.9pt solid var(--pf-la-accent);
+	}
+	.pf-la h1 {
+		margin: 0;
+		font-size: 17pt;
+		font-weight: 750;
+		line-height: 1.35;
+		color: var(--pf-la-accent);
+	}
+	.pf-la h1 small {
+		font-size: 11pt;
+		font-weight: 500;
+	}
+	.pf-la-ref {
+		text-align: right;
+	}
+	.pf-la-docno {
+		font-size: 13pt;
+		font-weight: 750;
+		color: var(--pf-la-accent);
+	}
+	.pf-la-projectbar {
+		display: flex;
+		justify-content: space-between;
+		gap: 4mm;
+		padding: 2mm 0;
+		border-bottom: 0.75pt solid var(--pf-line);
+	}
+	.pf-la-projectbar b {
+		color: var(--pf-ink);
+	}
+	/* ผู้ขอ + จำนวนเงิน */
+	.pf-la-hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 6mm;
+		padding: 4mm 0 3.5mm;
+	}
+	.pf-la-worker {
+		margin: 0.5mm 0 0.5mm;
+		font-size: 14pt;
+		font-weight: 700;
+		color: var(--pf-ink);
+	}
+	.pf-la-worker small {
+		font-size: 10pt;
+		font-weight: 500;
+	}
+	.pf-la-amount {
+		text-align: right;
+	}
+	.pf-la-amount b {
+		font-size: 23pt;
+		font-weight: 750;
+		line-height: 1.2;
+		color: var(--pf-ink);
+	}
+	.pf-la-amount .pf-la-words {
+		font-weight: 600;
+		color: var(--pf-ink);
+	}
+	/* แถบข้อมูลรับเงิน */
+	.pf-la-panel {
+		display: grid;
+		grid-template-columns: 1.4fr 1fr 1fr;
+		background: var(--pf-soft);
+		border-top: 0.75pt solid var(--pf-line);
+		border-bottom: 0.75pt solid var(--pf-line);
+	}
+	.pf-la-panel > div {
+		padding: 2.2mm 3.5mm;
+	}
+	.pf-la-panel > div + div {
+		border-left: 0.75pt solid var(--pf-line);
+	}
+	.pf-la-panel b {
+		display: block;
+		color: var(--pf-ink);
+	}
+	/* เหตุผล + วงเงิน */
+	.pf-la-rows {
+		margin-top: 1mm;
+	}
+	.pf-la-row {
+		display: grid;
+		grid-template-columns: 34mm minmax(0, 1fr);
+		gap: 4mm;
+		padding: 2.4mm 0;
+		border-bottom: 0.75pt solid var(--pf-line);
+	}
+	.pf-la-row > span:first-child {
+		font-weight: 650;
+		color: var(--pf-ink);
+	}
+	.pf-la-pre {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	/* กรอบเกินวงเงิน (แบบ Codex) */
+	.pf-la-excess {
+		margin-top: 3mm;
+		padding: 2mm 3mm;
+		border-left: 3pt solid var(--pf-la-accent);
+		border-top: 0.8pt solid var(--pf-line);
+		border-bottom: 0.8pt solid var(--pf-line);
+		background: var(--pf-soft);
+	}
+	.pf-la-excess-head {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 1mm 2.5mm;
+		font-size: 8.5pt;
+		color: var(--pf-text);
+	}
+	.pf-la-excess-title {
+		display: inline-flex;
+		align-items: center;
+		gap: 1.5mm;
+		font-size: 9.5pt;
+		font-weight: 750;
+		color: var(--pf-ink);
+	}
+	.pf-la-excess-title svg {
+		width: 4mm;
+		height: 4mm;
+	}
+	.pf-la-excess-values {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.7mm 5mm;
+		margin-top: 1mm;
+		font-size: 9pt;
+		color: var(--pf-ink);
+	}
+	.pf-la-excess-values strong {
+		white-space: nowrap;
+	}
+	.pf-la-excess-note {
+		margin-top: 1.4mm;
+		padding-top: 1.4mm;
+		border-top: 0.75pt solid var(--pf-line);
+		font-size: 9pt;
+		color: var(--pf-ink);
+	}
+	/* ลงนาม (ท้ายแบบ Codex): ส่วนรับเงินของคนงาน + ผู้ตรวจสอบ ผู้อนุมัติ ผู้จ่ายเงิน */
+	.pf-la-receipt {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 65mm;
+		gap: 6mm;
+		align-items: center;
+		padding: 2.5mm 0;
+		border-top: 1.5pt solid var(--pf-la-accent);
+		border-bottom: 0.8pt solid var(--pf-la-secondary);
+	}
+	.pf-la-receipt-heading {
+		margin-bottom: 1.3mm;
+		font-size: 10.5pt;
+		font-weight: 750;
+		color: var(--pf-la-accent);
+	}
+	.pf-la-receipt-text {
+		font-size: 9pt;
+		line-height: 1.6;
+		color: var(--pf-ink);
+	}
+	.pf-la-receipt-text b {
+		font-size: 10pt;
+		white-space: nowrap;
+	}
+	.pf-la-office {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 9mm;
+		padding: 2mm 3mm 0;
+	}
+	.pf-la-sign-cell {
+		min-width: 0;
+		text-align: center;
+	}
+	.pf-la-sign-line {
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		height: 12mm;
+		border-bottom: 0.9pt solid var(--pf-la-secondary);
+	}
+	.pf-la-receipt .pf-la-sign-line {
+		border-bottom-color: var(--pf-ink);
+	}
+	.pf-la-sign-line img {
+		max-width: 90%;
+		max-height: 11.5mm;
+		object-fit: contain;
+	}
+	.pf-la-sign-name {
+		padding-top: 1mm;
+		font-size: 9pt;
+		font-weight: 600;
+		color: var(--pf-ink);
+		overflow-wrap: anywhere;
+	}
+	.pf-la-name-blank {
+		display: inline-block;
+		width: 32mm;
+		height: 3.6mm;
+		border-bottom: 0.75pt solid var(--pf-la-secondary);
+	}
+	.pf-la-sign-note {
+		font-size: 7.5pt;
+		font-weight: 500;
+		color: var(--pf-la-secondary);
+	}
+	.pf-la-sign-line .pf-la-sign-note {
+		padding-bottom: 1mm;
+		font-style: italic;
+	}
+	.pf-la-sign-role {
+		font-size: 8.5pt;
+		font-weight: 650;
+		color: var(--pf-ink);
+	}
+	.pf-la-sign-date {
+		margin-top: 0.8mm;
+		font-size: 8pt;
+		color: var(--pf-la-secondary);
+	}
+	.pf-la-date-blank {
+		white-space: nowrap;
+	}
+	.pf-la-date-blank i {
+		display: inline-block;
+		height: 3.4mm;
+		margin: 0 0.6mm;
+		border-bottom: 0.75pt solid var(--pf-la-secondary);
+	}
+	.pf-la-date-blank .d {
+		width: 7mm;
+	}
+	.pf-la-date-blank .m {
+		width: 8mm;
+	}
+	.pf-la-date-blank .y {
+		width: 11mm;
+	}
+	.pf-la-folio {
+		display: flex;
+		justify-content: space-between;
+		margin-top: 3mm;
+		padding-top: 1.5mm;
+		border-top: 0.75pt solid var(--pf-line);
+		font-size: 8pt;
+		color: var(--pf-la-secondary);
+	}
+</style>
+
+<div class="pf pf-la"><div id="ec-src" data-page="210 297" data-margins="12 14 10 14" data-class="pf pf-la">
+<div class="ec-src-head">
+	<div class="pf-la-masthead">
+		<div>
+			<div class="pf-la-company">{{ company.company_name or doc.company }}</div>
+			<h1>ใบขอเบิกเงินล่วงหน้า <small>(คนงานรายวัน)</small></h1>
+		</div>
+		<div class="pf-la-ref">
+			<div class="pf-la-sub">เลขที่เอกสาร</div>
+			<div class="pf-la-docno">{{ doc.name }}</div>
+			<div>วันที่ขอเบิก {{ thai_date(request_date) }}</div>
+		</div>
+	</div>
+	<div class="pf-la-projectbar">
+		<span><span class="pf-la-sub">โครงการ</span> <b>{{ project_name }}</b></span>
+	</div>
+</div>
+<div class="ec-src-foot"><div class="pf-la-folio"><span>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</span><span>{{ doc.name }} · หน้า <span class="page"></span>/<span class="topage"></span></span></div></div>
+<div class="ec-src-foot-last">
+	<div class="pf-la-receipt">
+		<div>
+			<div class="pf-la-receipt-heading">การรับเงินและการยินยอมให้หักคืน</div>
+			<div class="pf-la-receipt-text">
+				ข้าพเจ้าได้รับเงินล่วงหน้าจำนวน <b>{{ money.format(doc.amount) }} บาท</b> ครบถ้วนแล้ว
+				และยินยอมให้บริษัทหักเงินที่เบิกนี้คืนจากค่าแรง ตั้งแต่งวดถัดไปจนกว่าจะครบจำนวน
+			</div>
+			<div class="pf-la-sub">ผู้รับเงินลงลายมือชื่อเมื่อได้รับเงินจริงเท่านั้น</div>
+		</div>
+		<div class="pf-la-sign-cell">
+			<div class="pf-la-sign-line"></div>
+			<div class="pf-la-sign-name">({{ doc.worker_name }})</div>
+			<div class="pf-la-sign-role">ผู้ขอเบิก / ผู้รับเงิน</div>
+			<div class="pf-la-sign-date">{{ blank_date("วันที่รับเงิน") }}</div>
+		</div>
+	</div>
+	<div class="pf-la-office">
+		{{ sign_cell("ผู้ตรวจสอบ", doc.requested_by, doc.requested_on) }}
+		{{ sign_cell("ผู้อนุมัติ", doc.reviewed_by if approved else none, doc.reviewed_on if approved else none, mode=doc.review_mode if approved else none, by=doc.review_entered_by) }}
+		{{ sign_cell("ผู้จ่ายเงิน", doc.paid_by if paid else none, doc.date if paid else none) }}
+	</div>
+	<div class="pf-la-folio"><span>พิมพ์เมื่อ {{ thai_date(frappe.utils.nowdate()) }} {{ frappe.utils.nowtime()[:5] }} น.</span><span>{{ doc.name }} · หน้า <span class="page"></span>/<span class="topage"></span></span></div>
+</div>
+<div class="ec-main">
+	<div class="pf-la-hero">
+		<div>
+			<div class="pf-la-sub">ผู้ขอเบิกเงิน</div>
+			<div class="pf-la-worker">{{ doc.worker_name }}{% if w.nickname %} <small>({{ w.nickname }})</small>{% endif %}</div>
+			<div>{{ [w.position, ("ทีม " ~ w.team) if w.team else ""] | select | join(" · ") }}</div>
+			<div class="pf-la-sub">{{ doc.worker }}{% if rate %} · ค่าแรง {{ money.format(rate) }} บาท/วัน{% endif %}</div>
+		</div>
+		<div class="pf-la-amount">
+			<div class="pf-la-sub">จำนวนเงินที่ขอเบิก</div>
+			<b>{{ money.format(doc.amount) }}</b> บาท
+			<div class="pf-la-words">({{ thai_baht_text(doc.amount) }})</div>
+		</div>
+	</div>
+
+	<div class="pf-la-panel">
+		<div>
+			<span class="pf-la-sub">บัญชีรับเงิน</span>
+			{%- if w.bank_account %}
+			<b>{{ bank_account_text(w.bank_account) }} {{ w.bank_name or "" }}</b>
+			{%- if w.account_holder_other and w.account_holder %}<span class="pf-la-sub">ชื่อบัญชี {{ w.account_holder }}</span>{% endif %}
+			{%- else %}
+			<b>รับเงินสด / ไม่ได้ระบุบัญชี</b>
+			{%- endif %}
+		</div>
+		<div>
+			<span class="pf-la-sub">ต้องการรับเงินวันที่</span>
+			<b>{{ thai_date(doc.needed_date) if doc.needed_date else "-" }}</b>
+		</div>
+		<div>
+			<span class="pf-la-sub">วงเงินที่เบิกได้ ณ วันที่ขอ</span>
+			<b>{{ (money.format(doc.request_limit) ~ " บาท") if doc.requested_by else "-" }}</b>
+		</div>
+	</div>
+
+	<div class="pf-la-rows">
+		<div class="pf-la-row">
+			<span>เหตุผลที่ขอเบิก</span>
+			<span class="pf-la-pre">{{ doc.reason or doc.remark or "-" }}</span>
+		</div>
+
+		{%- if doc.attachment %}
+		<div class="pf-la-row">
+			<span>หลักฐานแนบ</span>
+			<span>มี (ดูในระบบ)</span>
+		</div>
+		{%- endif %}
+	</div>
+
+	{%- if request_over or review_over %}
+	<div class="pf-la-excess">
+		<div class="pf-la-excess-head">
+			<span class="pf-la-excess-title">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M12 3L22 21H2L12 3Z"></path>
+					<path d="M12 9V14M12 17V17.5"></path>
+				</svg>
+				<span>ยอดขอเบิกเกินวงเงิน</span>
+			</span>
+			<span>วงเงินเป็นเกณฑ์แจ้งเตือนประกอบการพิจารณา</span>
+		</div>
+		<div class="pf-la-excess-values">
+			{%- if request_over %}<span>ณ วันส่งคำขอ เกิน <strong>{{ money.format(doc.amount - (doc.request_limit or 0)) }} บาท</strong></span>{% endif %}
+			{%- if review_over %}<span>ณ วันพิจารณา เกิน <strong>{{ money.format(doc.amount - (doc.review_limit or 0)) }} บาท</strong></span>{% endif %}
+		</div>
+		{%- if approved and doc.review_note %}
+		<div class="pf-la-excess-note">
+			<strong>เหตุผลประกอบการพิจารณา:</strong> <span class="pf-la-pre">{{ doc.review_note }}</span>
+		</div>
+		{%- endif %}
+	</div>
+	{%- endif %}
+</div>
+</div><div id="ec-pages"></div></div>
+{{ paginate_script() }}

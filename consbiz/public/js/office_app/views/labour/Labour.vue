@@ -111,15 +111,6 @@
 							}}</span>
 						</span>
 						<button
-							v-if="data.can_edit && data.workers.length"
-							type="button"
-							class="ss-btn ss-btn--soft ss-list-create"
-							:title="`เติม 8 ชม. ในช่องว่างของวันที่ ${thai_date(fill_day)} (เฉพาะคนที่แสดงอยู่)`"
-							@click="fill(fill_day)"
-						>
-							<Icon name="check" :size="16" /> เติม 8 ชม. ({{ day_no(fill_day) }})
-						</button>
-						<button
 							v-if="data.can_add_worker && data.can_edit"
 							type="button"
 							class="ss-btn ss-btn--soft ss-list-create"
@@ -133,7 +124,7 @@
 							class="ss-icon-btn"
 							title="พิมพ์ใบลงเวลา/ใบเซ็นรับเงิน"
 							aria-label="พิมพ์"
-							@click="print_open = true"
+							@click="open_print"
 						>
 							<Icon name="printer" :size="17" />
 						</button>
@@ -171,7 +162,7 @@
 						<button v-if="data.can_add_worker && data.can_edit" type="button" class="ss-icon-btn" aria-label="คนงานใหม่" @click="open_add">
 							<Icon name="plus" :size="20" />
 						</button>
-						<button v-if="data.can_print" type="button" class="ss-icon-btn" aria-label="พิมพ์" @click="print_open = true">
+						<button v-if="data.can_print" type="button" class="ss-icon-btn" aria-label="พิมพ์" @click="open_print">
 							<Icon name="printer" :size="20" />
 						</button>
 						<button
@@ -186,6 +177,8 @@
 					</div>
 				</div>
 
+				<!-- จอ ≥768: หัวรายการ + การ์ดตาราง (ListCard) ติดกันเป็นการ์ดเดียว คำอธิบายอยู่ท้ายการ์ด (แบบ HrAttendance) -->
+				<ListCard :on="wide">
 				<Empty
 					v-if="!data.workers.length"
 					icon="users"
@@ -198,7 +191,7 @@
 				</Empty>
 
 				<!-- จอ ≥ 768: ตารางคน x วัน จัดกลุ่มตามทีม -->
-				<div v-else-if="wide" class="lb-grid-wrap">
+				<div v-else-if="wide" class="lb-grid-wrap ss-list-scroll">
 					<table class="lb-grid">
 						<thead>
 							<tr>
@@ -222,6 +215,7 @@
 								<th class="lb-total" title="แรงงาน (วัน) = ชั่วโมงปกติ ÷ 8">วัน</th>
 								<th class="lb-total" title="ชั่วโมงเกิน 8 ของแต่ละวัน">OT</th>
 								<th class="lb-money">ค่าแรง</th>
+								<th v-for="c in DEDUCTIONS" :key="c.key" class="lb-money">{{ c.label }}</th>
 								<th class="lb-money">สุทธิ</th>
 							</tr>
 						</thead>
@@ -256,6 +250,14 @@
 								<td class="lb-total">{{ fmt(group_sum(g).days) }}</td>
 								<td class="lb-total">{{ fmt(group_sum(g).ot) }}</td>
 								<td class="lb-money" :class="{ 'lb-stale': g.workers.some(row_dirty) }">{{ money(group_sum(g).gross) }}</td>
+								<td
+									v-for="c in DEDUCTIONS"
+									:key="c.key"
+									class="lb-money lb-deduct"
+									:class="{ 'lb-stale': g.workers.some(row_dirty) }"
+								>
+									{{ deduct_text(group_sum(g)[c.key]) }}
+								</td>
 								<td class="lb-money" :class="{ 'lb-stale': g.workers.some(row_dirty) }">{{ money(group_sum(g).net) }}</td>
 							</tr>
 							<template v-if="!collapsed.has(g.team)">
@@ -291,6 +293,15 @@
 									<td class="lb-total">{{ fmt(sum_of(w).days) }}</td>
 									<td class="lb-total">{{ fmt(sum_of(w).ot) }}</td>
 									<td class="lb-money" :class="{ 'lb-stale': row_dirty(w) }">{{ w.pay ? money(w.pay.gross) : "" }}</td>
+									<td
+										v-for="c in DEDUCTIONS"
+										:key="c.key"
+										class="lb-money lb-deduct"
+										:class="{ 'lb-stale': row_dirty(w) }"
+										:title="c.key === 'other_deduction' ? w.pay?.deduction_remark || '' : ''"
+									>
+										{{ w.pay ? deduct_text(w.pay[c.key]) : "" }}
+									</td>
 									<td class="lb-money" :class="{ 'lb-stale': row_dirty(w) }">
 										<b v-if="w.pay">{{ money(w.pay.net) }}</b>
 									</td>
@@ -323,14 +334,6 @@
 							<span class="ss-toggle-track"><span></span></span>
 							<span>วันหยุด</span>
 						</label>
-						<button
-							v-if="data.can_edit"
-							type="button"
-							class="ss-btn ss-btn--soft"
-							@click="fill(mobile_day)"
-						>
-							<Icon name="check" :size="16" /> ที่เหลือ 8 ชม.
-						</button>
 					</div>
 					<template v-for="g in groups" :key="g.team">
 					<div class="ss-day lb-mobile-team">
@@ -378,11 +381,12 @@
 					</template>
 				</template>
 
-				<p v-if="wide && data.workers.length" class="lb-legend ss-muted">
+				<div v-if="wide && data.workers.length" class="lb-legend ss-list-foot ss-muted">
 					ช่อง = ชั่วโมงทำงานจริง (หักพักแล้ว) 8 = เต็มวัน เกิน 8 = OT ว่าง = ไม่มา ·
 					กดหัววันที่เพื่อตั้งวันหยุด (ค่าแรง x 2, OT x 3) · ช่องแถวทีม = ใส่ให้ทั้งทีม · Enter / ลูกศร = เลื่อนช่อง ·
 					คัดลอกจาก Excel แล้ว Ctrl+V ที่ช่องแรก = วางหลายช่อง · Ctrl+S = บันทึก
-				</p>
+				</div>
+				</ListCard>
 			</template>
 		</div>
 
@@ -468,13 +472,17 @@
 			</template>
 		</Sheet>
 
-		<PdfViewer
-			:open="print_open"
-			:fetch_file="fetch_print"
-			:name="data?.timesheet"
-			:file_name="data?.timesheet"
+		<!-- พิมพ์ = หน้าตัวอย่าง HTML (paginate.js, A4 แนวนอน) พิมพ์จาก iframe ทันที PDF แชร์/โหลดผ่าน html_format_pdf -->
+		<DocPrint
+			v-if="data?.timesheet"
+			ref="printer"
+			doctype="Labour Timesheet"
+			:name="data.timesheet"
 			title="ใบลงเวลาคนงาน"
-			@close="print_open = false"
+			:format="data.print_html?.format"
+			:pdf_url="pdf_url"
+			:with_copies="false"
+			:landscape="!!data.print_html?.landscape"
 		/>
 
 		<WorkerSheet
@@ -488,14 +496,16 @@
 
 		<Sheet :open="!!period_form" title="ปรับช่วงของรอบ" :subtitle="`ตอนนี้ ${period_label}`" form @close="period_form = null">
 			<template v-if="period_form">
-				<label class="ss-field">
-					<span class="ss-field-label">วันเริ่ม</span>
-					<DateInput v-model="period_form.from_date" :max="data.today" />
-				</label>
-				<label class="ss-field">
-					<span class="ss-field-label">วันสิ้นสุด</span>
-					<DateInput v-model="period_form.to_date" />
-				</label>
+				<div class="ss-form-row">
+					<label class="ss-field">
+						<span class="ss-field-label">วันเริ่ม</span>
+						<DateInput v-model="period_form.from_date" :max="data.today" />
+					</label>
+					<label class="ss-field">
+						<span class="ss-field-label">วันสิ้นสุด</span>
+						<DateInput v-model="period_form.to_date" />
+					</label>
+				</div>
 				<p class="ss-muted lb-small">
 					ใช้เมื่อรอบนี้ต่างจากปกติ เช่น จ่ายเร็วก่อนวันหยุดยาว รอบถัดไปจะเริ่มต่อจากวันสิ้นสุดนี้เอง
 					ห้ามทับรอบอื่น และวันที่ลงเวลาไว้แล้วต้องอยู่ในช่วงใหม่ (กติการอบปกติตั้งที่ ตั้งค่า &gt; ค่าแรงคนงาน)
@@ -536,7 +546,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
@@ -549,21 +559,11 @@ import SelectBox from "../../../shared/components/SelectBox.vue";
 import { matches } from "../../../shared/table.js";
 import Sheet from "../../../shared/components/Sheet.vue";
 import MoneyInput from "../../../shared/components/MoneyInput.vue";
-import PdfViewer from "../../../shared/components/PdfViewer.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
+import ListCard from "../../../shared/components/ListCard.vue";
 import { use_wide } from "../../../shared/table.js";
-import {
-	call,
-	money,
-	post,
-	replace_params,
-	set_leave_guard,
-	show_error,
-	state,
-	thai_date,
-	toast,
-	today,
-} from "../../../shared/api.js";
+import { ask, call, money, post, replace_params, set_leave_guard, show_error, state, thai_date, toast, today } from "../../../shared/api.js";
 
 const API = "consbiz.labour.";
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
@@ -583,7 +583,6 @@ const loading = ref(false);
 const busy = ref(false);
 const detail = ref(null);
 const deduction = reactive({ amount: 0, remark: "" });
-const print_open = ref(false);
 const txt = ref("");
 const team_tab = ref("all");
 const collapsed = ref(new Set());
@@ -679,14 +678,13 @@ const groups = computed(() =>
 		.filter((g) => team_tab.value === "all" || g.team === team_tab.value)
 		.map((g) => ({
 			team: g.team,
-			workers: g.workers.filter((w) => matches(txt.value, w.worker_name, w.position, w.team, w.payee)),
+			workers: g.workers.filter((w) => matches(txt.value, w.worker_name, w.nickname, w.position, w.team, w.payee)),
 		}))
 		.filter((g) => g.workers.length)
 );
 // แถวที่มองเห็น (ไม่นับทีมที่พับ) ลำดับนี้ใช้เลื่อนช่องด้วยลูกศร/วางหลายแถว
 const visible = computed(() => groups.value.flatMap((g) => (collapsed.value.has(g.team) ? [] : g.workers)));
 const row_index = computed(() => new Map(visible.value.map((w, i) => [w.worker, i])));
-const shown_workers = computed(() => groups.value.flatMap((g) => g.workers));
 
 const totals = computed(() => {
 	const out = { days: 0, ot: 0 };
@@ -746,7 +744,7 @@ function sum_of(w) {
 	return { days: normal / HOURS_PER_DAY, ot };
 }
 const row_dirty = (w) => changed_keys.value.some((key) => key.startsWith(`${w.worker}|`));
-const worker_sub = (w) => [w.position, w.payee].filter(Boolean).join(" · ");
+const worker_sub = (w) => [w.nickname && `(${w.nickname})`, w.position, w.payee].filter(Boolean).join(" · ");
 
 function edit(worker, date, text) {
 	edits[key_of(worker, date)] = text;
@@ -759,11 +757,7 @@ function toggle_holiday(date) {
 	holidays.value = next;
 }
 
-function fill(date) {
-	if (date > data.value.today) return toast("ยังไม่ถึงวันนั้น", "info");
-	for (const w of shown_workers.value) if (!hours_of(w.worker, date)) edit(w.worker, date, "8");
-}
-
+// ปุ่ม "เติม 8 ชม." เอาออก (2026-12-19): สะดวกแต่เติมโดยไม่ได้ตรวจทีละคน ผิดง่าย
 function toggle_all() {
 	collapsed.value = all_collapsed.value ? new Set() : new Set(groups.value.map((g) => g.team));
 }
@@ -796,14 +790,20 @@ function set_team_day(g, date, text) {
 	if (value && Number.isNaN(parse_hours(value))) return toast("ใส่เป็นตัวเลขชั่วโมง", "info");
 	for (const w of g.workers) edit(w.worker, date, value);
 }
+// ยอดหักแสดงในตารางเลย (2026-12-19) ไม่ต้องกดชื่อดูทีละคน
+const DEDUCTIONS = [
+	{ key: "advance", label: "หักเบิก" },
+	{ key: "sso", label: "ประกันสังคม" },
+	{ key: "other_deduction", label: "หักอื่นๆ" },
+];
+const deduct_text = (value) => (value ? `-${money(value)}` : "–");
 function group_sum(g) {
-	const out = { days: 0, ot: 0, gross: 0, net: 0 };
+	const out = { days: 0, ot: 0, gross: 0, net: 0, advance: 0, sso: 0, other_deduction: 0 };
 	for (const w of g.workers) {
 		const s = sum_of(w);
 		out.days += s.days;
 		out.ot += s.ot;
-		out.gross += w.pay?.gross || 0;
-		out.net += w.pay?.net || 0;
+		for (const key of ["gross", "net", "advance", "sso", "other_deduction"]) out[key] += w.pay?.[key] || 0;
 	}
 	return out;
 }
@@ -861,12 +861,12 @@ async function load(date) {
 	}
 }
 
-function confirm_discard() {
-	return !dirty_count.value || window.confirm("ยังไม่ได้บันทึกการลงเวลา ออกโดยไม่บันทึก?");
+async function confirm_discard() {
+	return !dirty_count.value || ask("การลงเวลาที่ยังไม่บันทึกจะหายไป", { title: "ออกโดยไม่บันทึก?", ok: "ออกโดยไม่บันทึก", cancel: "อยู่ต่อ", danger: true });
 }
 
-function go_period(step) {
-	if (!confirm_discard()) return;
+async function go_period(step) {
+	if (!(await confirm_discard())) return;
 	load(step < 0 ? add_days(data.value.from_date, -1) : add_days(data.value.to_date, 1));
 }
 
@@ -888,13 +888,13 @@ async function save_period() {
 	}
 }
 
-function pick_day(date) {
+async function pick_day(date) {
 	if (!date) return;
 	if (date >= data.value.from_date && date <= data.value.to_date) {
 		mobile_day.value = date;
 		return;
 	}
-	if (!confirm_discard()) return;
+	if (!(await confirm_discard())) return;
 	mobile_day.value = date;
 	load(date);
 }
@@ -932,7 +932,12 @@ function reset() {
 }
 
 async function approve() {
-	if (!window.confirm(`อนุมัติค่าแรงรอบ ${period_label.value} รวม ${money(data.value.totals.gross)} บาท? หลังอนุมัติแก้ไม่ได้`)) return;
+	const ok = await ask(`รอบ ${period_label.value} รวม ${money(data.value.totals.gross)} บาท`, {
+		title: "อนุมัติค่าแรง?",
+		note: "หลังอนุมัติแก้ไม่ได้ ระบบลงบัญชีตามที่ตั้งไว้",
+		ok: "อนุมัติ",
+	});
+	if (!ok) return;
 	busy.value = true;
 	try {
 		apply(await post(API + "submit_sheet", { name: data.value.timesheet }));
@@ -1016,10 +1021,19 @@ async function save_deduction() {
 	}
 }
 
-// PDF ผ่าน Print Format "Labour Timesheet" (A4 แนวนอน) ดึงเป็นไฟล์ให้ PdfViewer วาดเอง (มือถือแสดง PDF ใน iframe ไม่ได้)
-async function fetch_print() {
-	const url = await call(API + "get_print_url", { name: data.value.timesheet });
-	return fetch(url, { credentials: "same-origin" });
+// พิมพ์: แบบ HTML (print_html) = หน้าตัวอย่างทันที, แบบอื่นที่ตั้งเอง = PdfViewer ผ่าน get_print_url (DocPrint เลือกให้)
+const printer = ref(null);
+const pdf_url = ref("");
+async function open_print() {
+	if (!data.value.print_html?.format) {
+		try {
+			pdf_url.value = await call(API + "get_print_url", { name: data.value.timesheet });
+		} catch (error) {
+			return show_error(error);
+		}
+	}
+	await nextTick();
+	printer.value?.print();
 }
 
 function close_worker() {
@@ -1102,9 +1116,6 @@ load(anchor.value);
 .lb-grid-wrap {
 	overflow: auto;
 	max-height: calc(100vh - 250px);
-	background: var(--ss-surface);
-	box-shadow: var(--ss-shadow-sm);
-	border-radius: 0 0 10px 10px;
 }
 .lb-grid {
 	border-collapse: separate;
@@ -1122,7 +1133,7 @@ load(anchor.value);
 	font-weight: 600;
 	text-align: center;
 	border-bottom: 1px solid var(--ss-border);
-	border-right: 1px solid var(--ss-th-line, var(--ss-border));
+	border-right: 1px solid var(--ss-border);
 }
 .lb-grid .lb-name {
 	position: sticky;
@@ -1176,25 +1187,34 @@ load(anchor.value);
 .lb-day.is-future {
 	opacity: 0.5;
 }
+/* ช่องลงเวลา (ตกลง 2026-12-19): สีสถานะเต็มช่อง ช่องกรอกโปร่งใส ไม่มีกล่องซ้อนในช่อง */
 .lb-cell {
+	position: relative;
 	height: 28px;
 	padding: 0;
-	border-right: 1px solid var(--ss-border);
-	border-bottom: 1px solid var(--ss-border);
+	background: var(--ss-surface);
 }
+/* ช่องกรอกเต็มช่อง (แถวสูงขึ้นตามชื่อ 2 บรรทัด) กดตรงไหนของช่องก็ได้ */
 .lb-cell input {
+	position: absolute;
+	inset: 0;
+	display: block;
 	width: 100%;
-	height: 28px;
+	height: 100%;
 	padding: 0 2px;
 	border: 0;
-	background: var(--ss-field);
+	border-radius: 0;
+	background: transparent;
 	text-align: center;
 	font: inherit;
 	color: var(--ss-text);
 	outline: none;
 }
-.lb-cell input:focus {
-	box-shadow: var(--ss-focus-ring);
+/* กรอบตอนเลือก/ค่าผิด = ทั้งช่องทับเส้นตาราง (ตกลง 2026-12-19) */
+.lb-cell:focus-within {
+	z-index: 1;
+	outline: 2px solid var(--ss-brand);
+	outline-offset: -1px;
 }
 .lb-cell input:disabled {
 	color: var(--ss-muted);
@@ -1205,16 +1225,26 @@ load(anchor.value);
 .lb-cell.is-changed {
 	background: var(--ss-brand-soft);
 }
-.lb-cell.is-bad input {
+.lb-cell.is-bad {
 	background: var(--ss-danger-soft);
-	box-shadow: var(--ss-error-ring);
+}
+.lb-cell.is-bad {
+	outline: 2px solid var(--ss-danger);
+	outline-offset: -1px;
+}
+.lb-grid td,
+.lb-grid th {
+	border-right: 1px solid var(--ss-border);
+	border-bottom: 1px solid var(--ss-border);
+}
+.lb-grid tr > :last-child {
+	border-right: 0;
 }
 .lb-total,
 .lb-money {
 	padding: 0 8px;
 	text-align: right;
 	white-space: nowrap;
-	border-bottom: 1px solid var(--ss-border);
 	font-variant-numeric: tabular-nums;
 }
 .lb-grid thead .lb-total,
@@ -1227,8 +1257,11 @@ load(anchor.value);
 .lb-money {
 	min-width: 90px;
 }
+.lb-deduct {
+	color: var(--ss-text-2);
+}
 .lb-legend {
-	margin: 8px 0 0;
+	margin: 0;
 	font-size: var(--ss-fs-sm);
 }
 .lb-bar-note {

@@ -5,6 +5,7 @@
  "engine": "InnoDB",
  "field_order": [
   "worker_name",
+  "nickname",
   "id_number",
   "nationality",
   "phone",
@@ -41,6 +42,11 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "bold": 1
+  },
+  {
+   "fieldname": "nickname",
+   "fieldtype": "Data",
+   "label": "ชื่อเล่น"
   },
   {
    "fieldname": "id_number",
@@ -218,7 +224,7 @@
  ],
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-11-13 23:00:00.000000",
+ "modified": "2026-12-19 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Daily Worker",
@@ -288,6 +294,6 @@
  "description": "ทะเบียนคนงานรายวัน (แยกจาก Employee ของ HRMS) ใช้เช็กชื่อและคิดค่าแรงใน Labour Timesheet",
  "title_field": "worker_name",
  "show_title_field_in_link": 1,
- "search_fields": "worker_name,position,team,project",
+ "search_fields": "worker_name,nickname,position,team,project",
  "track_changes": 1
 }
