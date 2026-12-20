@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-from consbiz import row_social, store_app, subcontract
+from consbiz import contract_terms, row_social, store_app, subcontract, subcontract_terms
 
 LIST_LIMIT = 500
 KINDS = {
@@ -85,6 +85,15 @@ AGREEMENT_FIELDS = (
 	"penalty_per_day",
 	"warranty_days",
 	"remarks",
+	# เนื้อหาสัญญา (ตกลง 2026-12-19, consbiz/subcontract_terms.py): แม่แบบ + เนื้อหาเฉพาะฉบับ
+	"contract_template",
+	"heading",
+	"signed_at",
+	"employer_signer",
+	"contractor_signer",
+	"witnesses",
+	"terms",
+	"layout",
 )
 AGREEMENT_ITEM_FIELDS = ("wbs", "item_name", "uom", "qty", "rate")
 MILESTONE_FIELDS = ("description", "percent", "target_date", "condition")
@@ -332,6 +341,7 @@ def agreement_actions(doc):
 		and doc.status == "Active"
 		and bool(frappe.has_permission("Subcontract Claim", "create")),
 	}
+	out["pdfs"] = agreement_pdfs(doc)
 	out["can_pay_advance"] = (
 		doc.docstatus == 1
 		and flt(doc.advance_amount) > out["advance_paid"] + 0.005
@@ -339,6 +349,19 @@ def agreement_actions(doc):
 		and bool(frappe.has_permission("Payment Entry", "create"))
 	)
 	return out
+
+
+def agreement_pdfs(doc):
+	"""PDF สัญญา (Print Format "Subcontract Agreement TH" จากเนื้อหาสัญญา) ต้องบันทึกและมีเนื้อหาก่อน
+	สร้างด้วย chrome เสมอ: ฝังฟอนต์ data URI + paginate.js (wkhtmltopdf อ่าน woff2 / สคริปต์แบ่งหน้าไม่ได้)"""
+	from urllib.parse import urlencode
+
+	# ไม่มีเนื้อหา = พิมพ์ด้วยแม่แบบเริ่มต้น (subcontract_terms.with_default) ไม่มีแม่แบบเลย = ไม่มีปุ่มพิมพ์
+	has_terms = doc.terms or contract_terms.default_template(doc.company, "subcontract")
+	if doc.is_new() or not has_terms or not frappe.db.exists("Print Format", {"name": "Subcontract Agreement TH", "disabled": 0}):
+		return []
+	params = {"doctype": doc.doctype, "name": doc.name, "format": "Subcontract Agreement TH", "no_letterhead": 0, "pdf_generator": "chrome"}
+	return [{"label": _("สัญญา"), "url": "/api/method/frappe.utils.print_format.download_pdf?" + urlencode(params)}]
 
 
 @frappe.whitelist()
@@ -354,6 +377,7 @@ def get_agreement(name=None, company=None, project=None):
 			subcontract.set_company(doc)
 		elif company:
 			doc.company = company
+		subcontract_terms.apply_default(doc)
 	out = {"doc": serialize_agreement(doc), **agreement_actions(doc)}
 	if name:
 		out["claims"] = get_list("claims", agreement=name)
@@ -697,9 +721,12 @@ def search(doctype, txt="", status=None):
 	txt = (txt or "").strip()
 	if doctype == "Subcontract Agreement":
 		# status = "variation": สัญญาที่ทำใบงานเพิ่มได้ (ดำเนินการ/เบิกครบ) ไม่งั้น = สัญญาที่เบิกได้
+		# status = "any": ทุกสัญญาที่ไม่ยกเลิก (สัญญาตัวอย่างในหน้าแก้แม่แบบสัญญา)
 		filters = (
 			{"docstatus": 1, "status": ("in", ("Active", "Completed"))}
 			if status == "variation"
+			else {"docstatus": ("<", 2)}
+			if status == "any"
 			else {"docstatus": 1, "status": "Active"}
 		)
 		rows = frappe.get_list(

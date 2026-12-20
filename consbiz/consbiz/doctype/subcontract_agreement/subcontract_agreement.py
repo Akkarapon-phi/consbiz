@@ -5,7 +5,7 @@
 
 from frappe.model.document import Document
 
-from consbiz import subcontract
+from consbiz import subcontract, subcontract_terms
 
 
 class SubcontractAgreement(Document):
@@ -14,6 +14,10 @@ class SubcontractAgreement(Document):
 
 	def validate(self):
 		subcontract.validate_agreement(self)
+		# เนื้อหาสัญญา (ตกลง 2026-12-19): ร่างที่ยังไม่มีเนื้อหาใช้แม่แบบเริ่มต้นของบริษัท
+		if self.docstatus == 0:
+			subcontract_terms.apply_default(self)
+		subcontract_terms.validate(self)
 
 	def on_submit(self):
 		subcontract.on_submit_agreement(self)

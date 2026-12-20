@@ -29,3 +29,5 @@ consbiz.patches.seed_employment_contract_template
 consbiz.patches.rename_vat_purchase_templates
 consbiz.patches.convert_photo_segments_to_details
 consbiz.patches.seed_resource_masters
+consbiz.patches.seed_subcontract_agreement_template
+consbiz.patches.update_subcontract_agreement_template_v2

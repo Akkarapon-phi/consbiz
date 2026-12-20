@@ -1,0 +1,6 @@
+{#-
+	สัญญาจ้างเหมาช่วง (HTML, ตกลง 2026-12-19) เนื้อหา = Subcontract Agreement.terms (คัดลอกจากแม่แบบ Subcontract Agreement Template แล้วแก้เฉพาะฉบับ)
+	หน้าเอกสารสร้างที่ consbiz/contract_terms.py render_contract ชุดเดียวกับสัญญาจ้างพนักงานและตัวอย่างในแอป ตัวแปรอยู่ consbiz/subcontract_terms.py
+-#}
+{#- ไม่ include print_style.html (@page margin ซ้อน) ฟอนต์ฝังใน render_contract ขอบกระดาษ = .print-format { margin-* } -#}
+{{ render_contract(doc) }}

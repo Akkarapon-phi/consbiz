@@ -38,28 +38,143 @@ VARIABLES = [
 	("employer_signer", "ผู้ลงนามฝ่ายนายจ้าง", "นายใหญ่ ตัวอย่าง"),
 ]
 KEYS = {key for key, _label, _sample in VARIABLES}
-# Quill / contenteditable อาจเปลี่ยนช่องว่างในวงเล็บเป็น &nbsp;
-VAR_RE = re.compile(r"\{\{(?:\s|&nbsp;| )*([A-Za-z_][A-Za-z0-9_]*)(?:\s|&nbsp;| )*\}\}")
+# Quill / contenteditable อาจเปลี่ยนช่องว่างในวงเล็บเป็น &nbsp; (\s ของ Python รวม U+00A0 แล้ว)
+VAR_SPACE = r"(?:\s|&nbsp;)*"
+VAR_RE = re.compile(r"\{\{" + VAR_SPACE + r"([A-Za-z_][A-Za-z0-9_]*)" + VAR_SPACE + r"\}\}")
 HEADING = "สัญญาจ้างพนักงาน"
 
 
-def unknown_variables(html):
-	return sorted({m.group(1) for m in VAR_RE.finditer(html or "")} - KEYS)
+# ---------------------------------------------------------------- ประเภทสัญญา (ตกลง 2026-12-19: สัญญาจ้างพนักงาน + สัญญาจ้างเหมาช่วง ใช้ชุดเดียวกัน)
+# variables = [(key, ป้าย, ตัวอย่าง)] blocks = {key: ป้าย} ตัวแปรตาราง HTML (ระบบสร้าง ไม่ escape) วางเป็นย่อหน้าเดี่ยว
+# parties = (ฝ่ายซ้าย, ฝ่ายขวา) ของช่องลงชื่อ signers = key ของชื่อในวงเล็บ every_page = ฝ่ายที่ลงชื่อท้ายกระดาษทุกหน้า
+def kinds():
+	from consbiz import subcontract_terms
+
+	return {
+		"employment": frappe._dict(
+			key="employment",
+			doctype="Employment Contract",
+			template="Employment Contract Template",
+			variables=VARIABLES,
+			blocks={},
+			heading=HEADING,
+			context=context_of,
+			sample=lambda: {key: sample for key, _label, sample in VARIABLES},
+			parties=(_("นายจ้าง"), _("ลูกจ้าง")),
+			signers=("employer_signer", "employee_name"),
+			every_page="right",
+			employer_label=_("ผู้ลงนามฝ่ายนายจ้าง"),
+			footer_hint=_("ลูกจ้างทุกหน้า นายจ้าง/พยานเฉพาะหน้าสุดท้าย (ปิด = ทุกคนลงชื่อท้ายเนื้อหา)"),
+			sample_doctype="Employee",
+			write_roles=_("HR Manager / System Manager"),
+		),
+		"subcontract": subcontract_terms.KIND,
+	}
 
 
-def render_terms(html, context):
-	"""แทน {{ key }} ด้วยค่า (escape) ค่าว่าง = เส้นจุด ตัวแปรที่ไม่รู้จัก = แสดงชื่อเดิมแบบเตือน"""
+def kind_of(kind=None, doctype=None):
+	all_kinds = kinds()
+	if doctype:
+		for value in all_kinds.values():
+			if doctype in (value.doctype, value.template):
+				return value
+	if kind and kind not in all_kinds:
+		frappe.throw(_("ไม่รู้จักประเภทสัญญา {0}").format(kind))
+	return all_kinds[kind or "employment"]
+
+
+def keys_of(kind=None):
+	return {key for key, _label, _sample in kind_of(kind).variables}
+
+
+def unknown_variables(html, kind=None):
+	return sorted({m.group(1) for m in VAR_RE.finditer(html or "")} - keys_of(kind))
+
+
+# ---------------------------------------------------------------- ส่วนเงื่อนไข (ตกลง 2026-12-20 ตามตัวอย่างสัญญาจริง: ข้อที่สัญญาไม่มี = พิมพ์ "-ไม่มี-")
+# ย่อหน้าที่มีแต่ {{ if_xxx }} ... ย่อหน้าที่มีแต่ {{ end_if }} : ค่าตัวแปรต้นทาง (kind.conditions[if_xxx]) ว่าง = แทนทั้งส่วนด้วย NONE_PARAGRAPH
+# ซ้อนกันไม่ได้ ตัวคั่นที่เหลือ (ไม่มีคู่/อยู่กลางย่อหน้า) ไม่พิมพ์ ตรวจคู่ตอนบันทึกด้วย condition_errors
+END_IF = "end_if"
+NONE_PARAGRAPH = '<p class="ql-indent-1"><strong>-ไม่มี-</strong></p>'
+
+
+def marker_paragraph(key):
+	return r"<p[^>]*>" + VAR_SPACE + r"\{\{" + VAR_SPACE + key + VAR_SPACE + r"\}\}" + VAR_SPACE + r"(?:<br\s*/?>)?</p>"
+
+
+def apply_conditions(html, context, conditions):
+	for key, source in (conditions or {}).items():
+		pattern = re.compile(marker_paragraph(key) + r"(.*?)" + marker_paragraph(END_IF), re.S)
+		html = pattern.sub(lambda m, source=source: m.group(1) if context.get(source) not in (None, "") else NONE_PARAGRAPH, html)
+	return html
+
+
+def condition_errors(html, kind=None):
+	"""ตัวคั่นส่วนเงื่อนไขต้องเป็นคู่ เริ่ม → จบ ไม่ซ้อน (คืนข้อความผิดพลาด หรือ None)"""
+	conditions = kind_of(kind).get("conditions") or {}
+	if not conditions:
+		return None
+	opened = None
+	for m in VAR_RE.finditer(html or ""):
+		key = m.group(1)
+		if key in conditions:
+			if opened:
+				return _("ส่วนเงื่อนไข {0} ยังไม่ปิดด้วย {1} ก่อนเริ่ม {2}").format(opened, END_IF, key)
+			opened = key
+		elif key == END_IF:
+			if not opened:
+				return _("มี {0} โดยไม่มีตัวเริ่มส่วนเงื่อนไข").format(END_IF)
+			opened = None
+	return _("ส่วนเงื่อนไข {0} ยังไม่ปิดด้วย {1}").format(opened, END_IF) if opened else None
+
+
+def render_terms(html, context, kind=None):
+	"""แทน {{ key }} ด้วยค่า (escape) ค่าว่าง = เส้นจุด ตัวแปรที่ไม่รู้จัก = แสดงชื่อเดิมแบบเตือน
+	ตัวแปรตาราง (blocks) แทนทั้งย่อหน้าที่มีแต่ตัวแปรนั้น (ตารางอยู่ใน <p> ไม่ได้) ส่วนเงื่อนไข = apply_conditions"""
+	k = kind_of(kind)
+	keys = keys_of(kind)
+	markers = set(k.get("conditions") or {}) | ({END_IF} if k.get("conditions") else set())
+	html = apply_conditions(html or "", context, k.get("conditions"))
+	for key in k.blocks:
+		block = f'<div class="ec-block">{context.get(key) or ""}</div>'
+		html = re.sub(
+			r"<p[^>]*>" + VAR_SPACE + r"\{\{" + VAR_SPACE + key + VAR_SPACE + r"\}\}" + VAR_SPACE + r"(?:<br\s*/?>)?</p>",
+			lambda _m, block=block: block,
+			html,
+		)
 
 	def value(match):
 		key = match.group(1)
-		if key not in KEYS:
+		if key not in keys:
 			return f'<span class="ec-unknown">{escape(match.group(0))}</span>'
+		if key in markers:
+			return ""
+		if key in k.blocks:
+			return context.get(key) or ""
 		text = context.get(key)
 		if text in (None, ""):
 			return '<span class="ec-blank"></span>'
 		return f'<span class="ec-val">{escape(str(text))}</span>'
 
-	return VAR_RE.sub(value, html or "")
+	return VAR_RE.sub(value, html)
+
+
+def validate_template(doc, kind):
+	"""ตรวจแม่แบบทุกประเภท: ตัวแปรต้องรู้จัก แม่แบบเริ่มต้นมีได้อันเดียวต่อบริษัท (ว่าง = ทุกบริษัท)"""
+	unknown = unknown_variables(doc.terms, kind)
+	if unknown:
+		frappe.throw(_("ไม่รู้จักตัวแปร: {0}").format(", ".join(unknown)))
+	error = condition_errors(doc.terms, kind)
+	if error:
+		frappe.throw(error)
+	if doc.is_default:
+		doc.disabled = 0
+		for name in frappe.get_all(
+			doc.doctype,
+			filters={"is_default": 1, "name": ("!=", doc.name), "company": doc.company or ("is", "not set")},
+			pluck="name",
+		):
+			frappe.db.set_value(doc.doctype, name, "is_default", 0)
 
 
 def strip_abbr(value, company=None):
@@ -124,8 +239,8 @@ def context_of(doc):
 	}
 
 
-def sample_context():
-	return {key: sample for key, _label, sample in VARIABLES}
+def sample_context(kind=None):
+	return kind_of(kind).sample()
 
 
 # ---------------------------------------------------------------- รูปแบบหน้ากระดาษ (layout ของแม่แบบ คัดลอกลงสัญญา, ตกลง 2026-11-18)
@@ -177,7 +292,23 @@ LAYOUT = {
 	# หัวกระดาษ = ข้อมูลบริษัททุกหน้า / ท้ายกระดาษ = ลูกจ้างลงชื่อทุกหน้า (ตกลง 2026-11-18)
 	"letterhead": 1,
 	"footer_sign": 1,
+	# รายการในหัวกระดาษ (ติ๊กเลือกในแม่แบบ 2026-12-19) ชื่อบริษัทแสดงเสมอ / head_align: left = โลโก้ซ้าย, center = โลโก้บนกลาง
+	"head_logo": 1,
+	"head_address": 1,
+	"head_tax_id": 1,
+	"head_phone": 1,
+	"head_email": 1,
+	"head_align": "left",
+	# แก้หัวกระดาษเอง (ตกลง 2026-12-19): โลโก้อื่น (ไฟล์สาธารณะ /files/) ชื่ออื่น และบรรทัดรายละเอียดอื่น (ว่าง = ข้อมูลบริษัท)
+	"head_logo_file": "",
+	"head_name": "",
+	"head_lines": "",
+	# จัดข้อความเนื้อหา: left = ชิดซ้าย / justify = เต็มบรรทัด
+	"text_align": "left",
 }
+TEXT_ALIGNS = ("left", "justify")
+HEAD_ITEMS = ("head_logo", "head_address", "head_tax_id", "head_phone", "head_email")
+HEAD_ALIGNS = ("left", "center")
 _font_cache = {}
 
 
@@ -195,7 +326,17 @@ def layout_of(value):
 		out["font_size"], out["line_height"] = FONTS[out["font"]]["size"], FONTS[out["font"]]["line"]
 	if value.get("indent_style") in INDENTS:
 		out["indent_style"] = value["indent_style"]
-	for key in ("letterhead", "footer_sign"):
+	if value.get("head_align") in HEAD_ALIGNS:
+		out["head_align"] = value["head_align"]
+	if value.get("text_align") in TEXT_ALIGNS:
+		out["text_align"] = value["text_align"]
+	logo = str(value.get("head_logo_file") or "").strip()
+	# โลโก้ที่แก้เองรับเฉพาะไฟล์สาธารณะ (กันอ้าง URL ไฟล์ส่วนตัวของคนอื่นมาฝังในเอกสาร)
+	out["head_logo_file"] = logo if logo.startswith("/files/") and "/../" not in logo else ""
+	out["head_name"] = " ".join(str(value.get("head_name") or "").split())[:140]
+	lines = [" ".join(x.split()) for x in str(value.get("head_lines") or "").splitlines()]
+	out["head_lines"] = "\n".join(x for x in lines if x)[:600]
+	for key in ("letterhead", "footer_sign", *HEAD_ITEMS):
 		if key in value:
 			out[key] = 1 if cint(value[key]) else 0
 	limits = {"font_size": (8, 24), "line_height": (1, 2.5), "indent_cm": (0, 5)}
@@ -249,8 +390,13 @@ div.print-format { margin: 0 !important; padding: 0 !important; max-width: none 
 .ec-doc { color: #111; font-family: "EC Font", "Noto Sans Thai", InterVariable, system-ui, sans-serif; text-rendering: geometricPrecision; }
 .ec-doc h1 { margin: 0 0 0.9em; text-align: center; font-size: 1.35em; font-weight: 700; }
 .ec-meta { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 0.9em; }
+.ec-meta-stack { text-align: right; }
+.ec-meta-stack p { margin: 0; }
+.ec-meta-date { margin: 0.9em 0; text-align: center; }
 .ec-body p { margin: 0 0 0.2em; }
 .ec-body p:empty, .ec-body p:has(> br:only-child) { min-height: 1em; }
+/* หัวข้อ (ย่อหน้าที่มีแต่ตัวหนา) ไม่ค้างท้ายหน้า: ขึ้นหน้าใหม่พร้อมข้อความถัดไป */
+.ec-body p:has(> strong:only-child) { break-after: avoid; page-break-after: avoid; }
 .ec-body .ql-align-center { text-align: center; }
 .ec-body .ql-align-right { text-align: right; }
 .ec-body .ql-align-justify { text-align: justify; }
@@ -277,6 +423,8 @@ div.print-format { margin: 0 !important; padding: 0 !important; max-width: none 
 .ec-head-wrap { padding-bottom: 8mm; }
 .ec-head b { display: block; font-size: 1.45em; line-height: 1.3; }
 .ec-head span { display: block; color: #333; }
+.ec-head--center { flex-direction: column; gap: 1.5mm; text-align: center; }
+.ec-head--center img { height: 14mm; }
 /* ท้ายกระดาษ: เว้นบน 6 มม. กันเนื้อหาชิดช่องเซ็น 3 คอลัมน์ (เลขหน้า | นายจ้าง/พยาน | ลูกจ้าง/พยาน) ลูกจ้างขวาสุดทุกหน้า */
 .ec-foot { padding-top: 6mm; font-size: 10pt; line-height: 1.35; }
 /* ช่องเซ็นไม่ชิดขอบขวา (padding-right) และห่างกันพอ (gap 12 มม.) ช่องเซ็นหดได้ (minmax 0) ห้ามกว้างเกินพื้นที่พิมพ์:
@@ -285,6 +433,16 @@ div.print-format { margin: 0 !important; padding: 0 !important; max-width: none 
 .ec-foot-no { color: #8c8c8c; font-size: 0.85em; white-space: nowrap; }
 
 .ec-doc { max-width: 100%; overflow-wrap: break-word; }
+/* ตารางที่ระบบสร้าง (ตัวแปร blocks เช่น รายการงานของสัญญาจ้างเหมาช่วง) แถวไม่ขาดข้ามหน้า */
+.ec-block { margin: 0.3em 0 0.6em; text-indent: 0; }
+.ec-table { width: 100%; border-collapse: collapse; font-size: 0.86em; line-height: 1.35; }
+.ec-table th, .ec-table td { border: 1px solid #555; padding: 1.5mm 2mm; text-align: left; vertical-align: top; text-indent: 0; }
+.ec-table th { font-weight: 700; background: #f2f2f2; text-align: center; }
+.ec-table tr { break-inside: avoid; page-break-inside: avoid; }
+.ec-table .ec-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ec-table .ec-c { text-align: center; white-space: nowrap; }
+.ec-table tfoot td { font-weight: 700; }
+.ec-table .ec-group td { font-weight: 600; background: #fafafa; }
 """
 
 
@@ -295,6 +453,11 @@ def layout_css(layout, inline=True):
 		+ STYLE
 		+ f".ec-doc {{ font-size: {m['font_size']}pt; line-height: {m['line_height']}; }}\n"
 		+ indent_css(m["indent_style"], m["indent_cm"])
+		+ (
+			'.ec-body p:not([class*="ql-align"]), .ec-body li:not([class*="ql-align"]) { text-align: justify; }\n'
+			if m.get("text_align") == "justify"
+			else ""
+		)
 	)
 
 
@@ -306,39 +469,52 @@ def signature(role, name):
 	)
 
 
-def render_contract(doc, context=None, inline_fonts=True, script=True):
-	"""หน้าเอกสารสัญญาจ้าง (HTML ไม่รวม <html>) ใช้ทั้ง Print Format และตัวอย่าง (ตกลง 2026-11-18)
+def meta_html(k, context, blank):
+	"""เลขที่/วันที่ใต้ชื่อเอกสาร: ปกติ = เลขที่ซ้าย วันที่ขวา บรรทัดเดียว
+	stacked (สัญญาจ้างเหมาช่วง ตามตัวอย่างสัญญาจริง 2026-12-19) = สัญญาเลขที่ + ทำที่ ชิดขวาคนละบรรทัด แล้ววันที่กึ่งกลาง"""
+	show = lambda key: escape(context.get(key)) if context.get(key) else blank
+	if k.get("meta") == "stacked":
+		return (
+			f'<div class="ec-meta-stack"><p><b>สัญญาเลขที่</b> {show("contract_no")}</p>'
+			f'<p><b>ทำที่</b> {show("signed_at")}</p></div>'
+			f'<p class="ec-meta-date"><b>วันที่ {show("contract_date")}</b></p>'
+		)
+	return f'<div class="ec-meta"><span>สัญญาเลขที่ {show("contract_no")}</span><span>วันที่ {show("contract_date")}</span></div>'
+
+
+def render_contract(doc, context=None, inline_fonts=True, script=True, kind=None):
+	"""หน้าเอกสารสัญญา (HTML ไม่รวม <html>) ใช้ทั้ง Print Format และตัวอย่าง (ตกลง 2026-11-18, สัญญาจ้างเหมาช่วง 2026-12-19)
 	ต้นฉบับอยู่ #ec-src แล้วแบ่งเป็นแผ่น A4 ด้วย public/js/shared/components/contract/paginate.js ชุดเดียวกับตัวอย่างในแอป
 	(ฝังสคริปต์ในหน้า ทำงานตอน load ก่อน Chrome พิมพ์ = PDF ตรงกับตัวอย่าง) หัว/ท้ายกระดาษจึงกำหนดต่างกันต่อหน้าได้:
-	ท้ายกระดาษทุกหน้า = เลขหน้า + ลูกจ้าง / หน้าสุดท้าย = + นายจ้าง (+ พยาน แถวที่ 2)
+	ท้ายกระดาษทุกหน้า = เลขหน้า + ฝ่ายที่ลงชื่อทุกหน้า (ลูกจ้าง / ผู้ว่าจ้าง+ผู้รับจ้าง) / หน้าสุดท้าย = ทั้งสองฝ่าย (+ พยาน แถวที่ 2)
 	ขอบกระดาษอยู่ในแผ่นเอง: Frappe พิมพ์ขอบ 0 (.print-format { margin-* : 0 })"""
-	context = context or context_of(doc)
+	k = kind_of(kind, None if kind else doc.get("doctype"))
+	if k.get("prepare"):
+		doc = k.prepare(doc)
+	context = context or k.context(doc)
 	layout = layout_of(doc.get("layout"))
 	margins = " ".join(str(layout[f"margin_{side}"]) for side in ("top", "right", "bottom", "left"))
-	heading = doc.get("heading") or HEADING
-	no = context.get("contract_no")
-	date = context.get("contract_date")
+	heading = doc.get("heading") or k.heading
 	blank = '<span class="ec-blank"></span>'
-	employee = signature(_("ลูกจ้าง"), context.get("employee_name"))
-	employer = signature(_("นายจ้าง"), context.get("employer_signer"))
+	left = signature(k.parties[0], context.get(k.signers[0]))
+	right = signature(k.parties[1], context.get(k.signers[1]))
 	witnesses = [signature(_("พยาน"), ""), signature(_("พยาน"), "")] if cint(doc.get("witnesses")) else []
 	page_no = '<span class="ec-foot-no">หน้า <span class="page"></span>/<span class="topage"></span></span>'
 	empty = "<span></span>"
 	if layout["footer_sign"]:
-		# ลูกจ้างคอลัมน์ขวาสุดทุกหน้า หน้าสุดท้ายนายจ้างข้างซ้าย พยานแถวล่าง เลขหน้าซ้ายล่าง
-		foot = page_no + empty + employee
-		foot_last = (empty + employer + employee + page_no + "".join(witnesses)) if witnesses else (page_no + employer + employee)
+		# ฝ่ายขวาคอลัมน์ขวาสุดทุกหน้า (ทั้งสองฝ่าย = ซ้ายด้วย) หน้าสุดท้ายฝ่ายซ้ายข้างซ้าย พยานแถวล่าง เลขหน้าซ้ายล่าง
+		foot = page_no + (left if k.every_page == "both" else empty) + right
+		foot_last = (empty + left + right + page_no + "".join(witnesses)) if witnesses else (page_no + left + right)
 		signs = []
 	else:
 		foot = foot_last = page_no + empty + empty
-		signs = [employee, employer, *witnesses]
+		signs = [right, left, *witnesses] if k.every_page == "right" else [left, right, *witnesses]
 	grid = lambda cells: f'<div class="ec-foot"><div class="ec-foot-grid">{cells}</div></div>'
-	head = letterhead(doc.get("company")) if layout["letterhead"] else ""
+	head = letterhead(doc.get("company"), layout) if layout["letterhead"] else ""
 	body = (
 		f"<h1>{escape(heading)}</h1>"
-		f'<div class="ec-meta"><span>สัญญาเลขที่ {escape(no) if no else blank}</span>'
-		f"<span>วันที่ {escape(date) if date else blank}</span></div>"
-		f'<div class="ec-body">{render_terms(doc.get("terms"), context)}</div>'
+		+ meta_html(k, context, blank)
+		+ f'<div class="ec-body">{render_terms(doc.get("terms"), context, k.key)}</div>'
 		+ (f'<div class="ec-sign">{"".join(signs)}</div>' if signs else "")
 	)
 	return (
@@ -412,28 +588,45 @@ def format_tax_id(value):
 	return id_card(value) if value else value
 
 
-def letterhead(company):
-	"""หัวกระดาษ: โลโก้ + ชื่อบริษัท ที่อยู่ เลขประจำตัวผู้เสียภาษี โทร อีเมล (ข้อมูลจาก Company)"""
+def letterhead(company, layout=None):
+	"""หัวกระดาษ: โลโก้ + ชื่อบริษัท ที่อยู่ เลขประจำตัวผู้เสียภาษี โทร อีเมล (ข้อมูลจาก Company)
+	แสดงรายการไหนบ้าง/จัดโลโก้ซ้ายหรือกลาง ตาม layout ของแม่แบบ (HEAD_ITEMS, head_align)"""
 	if not company:
 		return ""
+	layout = layout_of(layout)
+	show = lambda key: layout[key]
 	from consbiz.utils import image_data_uri
 
 	c = frappe.db.get_value(
 		"Company", company, ["company_name", "custom_company", "company_logo", "custom_company_address", "tax_id", "phone_no", "email"], as_dict=True
 	) or frappe._dict()
-	logo = image_data_uri(c.company_logo) if c.company_logo else ""
+	logo_file = layout["head_logo_file"]
+	if logo_file and frappe.db.get_value("File", {"file_url": logo_file}, "is_private") != 0:
+		logo_file = ""
+	logo = image_data_uri(logo_file or c.company_logo) if (logo_file or c.company_logo) and show("head_logo") else ""
+	name = layout["head_name"] or c.custom_company or c.company_name or company
+	if layout["head_lines"]:
+		# บรรทัดที่พิมพ์เอง แทนที่อยู่/เลขผู้เสียภาษี/โทร/อีเมลจากข้อมูลบริษัท
+		lines = layout["head_lines"].split("\n")
+		return (
+			f'<div class="ec-head ec-head--{layout["head_align"]}">'
+			+ (f'<img src="{logo}" alt="">' if logo else "")
+			+ f"<div><b>{escape(name)}</b>"
+			+ "".join(f"<span>{escape(x)}</span>" for x in lines)
+			+ "</div></div>"
+		)
 	contact = "  ".join(
 		x for x in (
-			c.tax_id and f"เลขประจำตัวผู้เสียภาษี {format_tax_id(c.tax_id)}",
-			c.phone_no and f"โทร {c.phone_no}",
-			c.email and f"อีเมล {c.email}",
+			show("head_tax_id") and c.tax_id and f"เลขประจำตัวผู้เสียภาษี {format_tax_id(c.tax_id)}",
+			show("head_phone") and c.phone_no and f"โทร {c.phone_no}",
+			show("head_email") and c.email and f"อีเมล {c.email}",
 		) if x
 	)
-	address = " ".join(str(c.custom_company_address or "").split())
+	address = " ".join(str(c.custom_company_address or "").split()) if show("head_address") else ""
 	return (
-		'<div class="ec-head">'
+		f'<div class="ec-head ec-head--{layout["head_align"]}">'
 		+ (f'<img src="{logo}" alt="">' if logo else "")
-		+ f"<div><b>{escape(c.custom_company or c.company_name or company)}</b>"
+		+ f"<div><b>{escape(name)}</b>"
 		+ (f"<span>{escape(address)}</span>" if address else "")
 		+ (f"<span>{escape(contact)}</span>" if contact else "")
 		+ "</div></div>"
@@ -466,49 +659,68 @@ TEMPLATE_FIELDS = ["name", "title", "company", "is_default", "disabled", "headin
 
 
 @frappe.whitelist()
-def get_templates(company=None, with_terms=0):
-	"""แม่แบบที่ใช้ได้ (ของบริษัทนั้น + ของทุกบริษัท) + ตัวแปร + สิทธิ์แก้"""
-	require("read")
+def get_templates(company=None, with_terms=0, kind=None):
+	"""แม่แบบที่ใช้ได้ (ของบริษัทนั้น + ของทุกบริษัท) + ตัวแปร + สิทธิ์แก้ kind = employment (ค่าเริ่มต้น) / subcontract"""
+	k = kind_of(kind)
+	require("read", k.template)
 	fields = TEMPLATE_FIELDS if cint(with_terms) else [f for f in TEMPLATE_FIELDS if f != "terms"]
-	rows = frappe.get_all("Employment Contract Template", fields=fields, order_by="is_default desc, title asc")
+	rows = frappe.get_all(k.template, fields=fields, order_by="is_default desc, title asc")
 	if company:
 		rows = [r for r in rows if not r.company or r.company == company]
 	return {
 		"templates": rows,
-		"variables": [{"key": k, "label": label, "sample": s} for k, label, s in VARIABLES],
-		"fonts": [{"value": k, "label": f["label"], "size": f["size"], "line": f["line"]} for k, f in FONTS.items()],
-		"indents": [{"value": k, "label": label} for k, label in INDENTS.items()],
+		"variables": [{"key": key, "label": label, "sample": s, "block": key in k.blocks} for key, label, s in k.variables],
+		"fonts": [{"value": key, "label": f["label"], "size": f["size"], "line": f["line"]} for key, f in FONTS.items()],
+		"indents": [{"value": key, "label": label} for key, label in INDENTS.items()],
 		"layout_default": LAYOUT,
-		"can_write": bool(frappe.has_permission("Employment Contract Template", "write")),
+		"can_write": bool(frappe.has_permission(k.template, "write")),
+		"heading": k.heading,
+		"employer_label": k.employer_label,
+		"footer_hint": k.footer_hint,
+		"sample_doctype": k.sample_doctype,
+		"write_roles": k.write_roles,
 	}
 
 
-def default_template(company):
+def default_template(company, kind=None):
+	template = kind_of(kind).template
 	for filters in ({"company": company}, {"company": ("is", "not set")}):
-		name = frappe.db.get_value(
-			"Employment Contract Template", {**filters, "is_default": 1, "disabled": 0}, "name"
-		)
+		name = frappe.db.get_value(template, {**filters, "is_default": 1, "disabled": 0}, "name")
 		if name:
 			return name
-	return frappe.db.get_value("Employment Contract Template", {"disabled": 0}, "name", order_by="modified desc")
+	return frappe.db.get_value(template, {"disabled": 0}, "name", order_by="modified desc")
+
+
+def apply_template(doc, name, kind=None):
+	"""คัดลอกเนื้อหา/ชื่อเอกสาร/ผู้ลงนาม/พยาน/หน้ากระดาษของแม่แบบลงสัญญา (สัญญาไม่เปลี่ยนตามแม่แบบภายหลัง)"""
+	t = frappe.db.get_value(
+		kind_of(kind).template, name, ["heading", "employer_signer", "witnesses", "terms", "layout"], as_dict=True
+	)
+	if not t:
+		return
+	doc.contract_template = name
+	for field in ("heading", "employer_signer", "witnesses", "terms", "layout"):
+		doc.set(field, t[field])
 
 
 @frappe.whitelist()
-def get_template(name):
-	require("read")
-	return frappe.get_doc("Employment Contract Template", name).as_dict()
+def get_template(name, kind=None):
+	k = kind_of(kind)
+	require("read", k.template)
+	return frappe.get_doc(k.template, name).as_dict()
 
 
 @frappe.whitelist(methods=["POST"])
-def save_template(data):
+def save_template(data, kind=None):
+	k = kind_of(kind)
 	data = frappe._dict(json.loads(data) if isinstance(data, str) else data)
-	require("write")
-	if data.name and frappe.db.exists("Employment Contract Template", data.name):
-		doc = frappe.get_doc("Employment Contract Template", data.name)
+	require("write", k.template)
+	if data.name and frappe.db.exists(k.template, data.name):
+		doc = frappe.get_doc(k.template, data.name)
 		if data.modified and str(doc.modified) != str(data.modified):
 			frappe.throw(_("มีผู้อื่นแก้แม่แบบนี้ไปแล้ว กรุณาโหลดใหม่"))
 	else:
-		doc = frappe.new_doc("Employment Contract Template")
+		doc = frappe.new_doc(k.template)
 		# ไม่เลือกบริษัท = ทุกบริษัท (กัน Frappe เติมบริษัทตั้งต้นของผู้ใช้)
 		doc.company = None
 	if "layout" in data:
@@ -518,45 +730,67 @@ def save_template(data):
 			doc.set(field, data[field] or (None if field == "company" else data[field]))
 	doc.save()
 	if data.title and doc.name != data.title and not doc.is_new():
-		frappe.rename_doc("Employment Contract Template", doc.name, data.title)
-		doc = frappe.get_doc("Employment Contract Template", data.title)
+		frappe.rename_doc(k.template, doc.name, data.title)
+		doc = frappe.get_doc(k.template, data.title)
 	return {field: doc.get(field) for field in TEMPLATE_FIELDS} | {"modified": str(doc.modified)}
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_template(name):
-	require("delete")
-	if frappe.db.exists("Employment Contract", {"contract_template": name}):
+def delete_template(name, kind=None):
+	k = kind_of(kind)
+	require("delete", k.template)
+	if frappe.db.exists(k.doctype, {"contract_template": name}):
 		frappe.throw(_("แม่แบบนี้มีสัญญาใช้อยู่ ปิดใช้งานแทนการลบ"))
-	frappe.delete_doc("Employment Contract Template", name)
+	frappe.delete_doc(k.template, name)
 
 
-@frappe.whitelist(methods=["POST"])
-def preview(data, employee=None):
-	"""ตัวอย่างหน้าเอกสาร (real-time ในแอป) จากข้อมูลที่ยังไม่บันทึก
-	data = ช่องของสัญญา (หน้าสัญญา) หรือของแม่แบบ (หน้าแก้แม่แบบ, employee = พนักงานตัวอย่าง ไม่ส่ง = ค่าตัวอย่าง)"""
-	if not (
-		frappe.has_permission("Employment Contract", "read")
-		or frappe.has_permission("Employment Contract Template", "read")
-	):
-		frappe.throw(_("ไม่มีสิทธิ์"), frappe.PermissionError)
+# ช่องของสัญญาที่ตัวอย่างใช้ (ข้อมูลยังไม่บันทึกจากหน้าแอป)
+PREVIEW_FIELDS = (
+	"name", "company", "heading", "employer_signer", "witnesses", "terms", "layout",
+	# สัญญาจ้างพนักงาน
+	"employee", "salutation", "full_name", "date", "base", "prob_start_date", "prob_days", "prob_end_date", "designation", "department",
+)
+
+
+def preview_context(data, employee=None):
+	"""(kind, doc, context) ของตัวอย่าง: data.sample = หน้าแม่แบบ (ค่าตัวอย่าง หรือของเอกสารจริงที่เลือกมาดู)"""
 	data = frappe._dict(json.loads(data) if isinstance(data, str) else data)
-	doc = frappe._dict(
-		{key: data.get(key) for key in (
-			"name", "company", "employee", "salutation", "full_name", "date", "base", "prob_start_date", "prob_days",
-			"prob_end_date", "heading", "designation", "department", "employer_signer", "witnesses", "terms", "layout",
-		)}
-	)
+	k = kind_of(data.get("kind"))
+	if not (frappe.has_permission(k.doctype, "read") or frappe.has_permission(k.template, "read")):
+		frappe.throw(_("ไม่มีสิทธิ์"), frappe.PermissionError)
+	if k.key != "employment":
+		return k, *k.preview(data)
+	doc = frappe._dict({key: data.get(key) for key in PREVIEW_FIELDS})
+	doc.employee = doc.employee or employee
 	if doc.employee:
 		frappe.has_permission("Employee", "read", doc.employee, throw=True)
 		context = context_of(doc)
 		if data.get("sample"):
 			# หน้าแม่แบบ + เลือกพนักงาน: ช่องของสัญญาที่ยังไม่มีใช้ค่าตัวอย่าง
-			context = {k: v if v not in (None, "") else sample_context()[k] for k, v in context.items()}
+			sample = sample_context()
+			context = {key: v if v not in (None, "") else sample[key] for key, v in context.items()}
 	elif data.get("sample"):
 		context = sample_context()
 		if doc.employer_signer:
 			context["employer_signer"] = doc.employer_signer
 	else:
 		context = context_of(doc)
-	return page_html(render_contract(doc, context, inline_fonts=False, script=False), doc.layout)
+	return k, doc, context
+
+
+@frappe.whitelist(methods=["POST"])
+def preview(data, employee=None):
+	"""ตัวอย่างหน้าเอกสาร (real-time ในแอป) จากข้อมูลที่ยังไม่บันทึก
+	data = ช่องของสัญญา (หน้าสัญญา) หรือของแม่แบบ (หน้าแก้แม่แบบ, sample) + kind"""
+	k, doc, context = preview_context(data, employee)
+	if not doc.get("company") and frappe._dict(json.loads(data) if isinstance(data, str) else data).get("sample"):
+		# แม่แบบ "ทุกบริษัท" + ค่าตัวอย่าง: ใช้บริษัทเริ่มต้นของผู้ใช้ให้เห็นหัวกระดาษ (ตัวอย่างเท่านั้น)
+		doc.company = frappe.defaults.get_user_default("Company") or frappe.db.get_value("Company", {}, "name")
+	return page_html(render_contract(doc, context, inline_fonts=False, script=False, kind=k.key), doc.layout)
+
+
+@frappe.whitelist(methods=["POST"])
+def preview_values(data):
+	"""ค่าจริงของตัวแปร (ปุ่ม "แสดงค่าจริง" ในช่องแก้เนื้อหา) ตัวแปรตาราง = HTML ของตาราง"""
+	_k, _doc, context = preview_context(data)
+	return {key: ("" if value is None else str(value)) for key, value in context.items()}

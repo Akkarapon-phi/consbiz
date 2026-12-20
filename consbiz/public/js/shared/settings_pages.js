@@ -83,6 +83,17 @@ const MODULE = [
 		props: { section: "work" },
 		when: () => !!(boot.can?.view_daily_report || boot.can?.view_daily_request),
 	},
+	// หมวดจ้างเหมาช่วง: แม่แบบสัญญาจ้างเหมาช่วง แยกตามบริษัท (ตกลง 2026-12-19, consbiz/subcontract_terms.py) หน้าเดียวกับแม่แบบสัญญาจ้าง
+	{
+		key: "subcontract-contract-templates",
+		module: "subcontract",
+		group: "ผู้รับเหมา",
+		label: "แม่แบบสัญญา",
+		icon: "file",
+		component: ContractTemplates,
+		props: { kind: "subcontract" },
+		when: () => (boot.sections || []).includes("subcontract"),
+	},
 	{
 		key: "labour",
 		module: "labour",

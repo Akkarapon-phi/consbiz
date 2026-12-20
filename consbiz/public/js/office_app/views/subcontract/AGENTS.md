@@ -20,6 +20,30 @@ Variations `consbiz/subcontract_variation.py`. Contractor app (`/contractor`) in
   (`close_agreement`: status `Closed` + reason + `warranty_end`, closes the PO with ERPNext Close; not allowed with pending drafts). Can reopen (`reopen_agreement`).
 - Accounts: Labour Settings section "สัญญาจ้างเหมาช่วง" (`subcontract_expense_account`, `penalty_income_account`) in the app's labour settings page.
 
+## Contract document (2026-12-19)
+
+- Printed contract = same engine as HTML employment contracts (`views/hr/AGENTS.md`), kind `subcontract` in `consbiz/subcontract_terms.py`
+  (`VARIABLES`, `BLOCKS` `items_table` / `milestones_table`, `context_of` works on a Document or a dict for unsaved preview).
+- Templates = DocType `Subcontract Agreement Template` (one default per company, empty company = all; DocType permissions: Purchase/Projects Manager write).
+  Settings topic `subcontract-contract-templates` (⋯ of the subcontract section). Seed "สัญญาจ้างเหมาช่วงมาตรฐาน" from patch
+  `seed_subcontract_agreement_template` + install.py: draft wording, the company's lawyer should review before real use.
+- Agreement fields `contract_template`, `heading`, `signed_at` ("ทำที่", empty = company full name), `employer_signer`, `contractor_signer`, `witnesses`, `layout`, `terms` (section "เนื้อหาสัญญา").
+  New/draft agreements without terms get the default template (`apply_default`); old agreements without terms print with the default template
+  at render time without saving (`with_default`, kind `prepare`).
+- Page tab "เนื้อหาสัญญา" (`AgreementPage.vue`): template, signers, witnesses, edit (paper editor) / preview; print = FormHead print → `PdfViewer`
+  with Print Format `Subcontract Agreement TH` (chrome, `agreement_pdfs`). Footer signs both parties on every page; witnesses on the last page.
+- Tables come from the agreement rows (main work, then variation groups; total before VAT) and milestones (amount = % × main total).
+- Heading under the title follows the real sample contract (kind `meta="stacked"`, `contract_terms.meta_html`, 2026-12-19):
+  "สัญญาเลขที่" + "ทำที่" right-aligned on separate lines, then "วันที่" centered. Employment contracts keep the one-line number/date row.
+- Optional sections (2026-12-20, engine `contract_terms.apply_conditions`, kind `conditions` = `subcontract_terms.CONDITIONS`):
+  a paragraph with only `{{ if_advance }}` / `if_retention` / `if_penalty` / `if_warranty` ... a paragraph with only `{{ end_if }}`;
+  source variable empty (0 %) = whole section prints `-ไม่มี-`. No nesting; pairs checked on save (`condition_errors`). Markers never print.
+- Standard template text v2 (patch `update_subcontract_agreement_template_v2`, also in install.py) follows the sample contract order:
+  1 ข้อตกลงว่าจ้าง, 2 เอกสารแนบ ("จำนวน 1 ชุด"), 3 ค่าจ้างและการจ่ายเงิน, 4 advance, 5 retention, 6 time, 7 penalty, 8 variations, 9 duties,
+  10 paying the subcontractor's workers (complaints: pay directly / withhold claims / inspect payroll records), 11 liability, 12 defects, 13-18 general.
+  It overwrites only the template titled "สัญญาจ้างเหมาช่วงมาตรฐาน"; agreements keep their own copied terms. A new wording change = a new patch.
+  Not done: contract PDF in the contractor app.
+
 ## Claim (`Subcontract Claim`)
 
 - Drafted by an engineer (Projects User) or the subcontractor (contractor app). Submit = approval (Projects/Purchase Manager), then a button creates a draft PI (`make_purchase_invoice`).

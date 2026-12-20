@@ -59,6 +59,12 @@ export function ec_paginate(doc, options) {
 	box.appendChild(flow);
 	probe.appendChild(box);
 	var count = Math.max(1, Math.round((flow.scrollWidth + GAP) / (w + GAP)));
+	// opts.measure(flow, info) = วัดอย่างเดียว ไม่สร้างแผ่น (ช่องแก้สัญญาหาจุดขึ้นหน้าใหม่จริง page_breaks.js)
+	if (opts.measure) {
+		var measured = opts.measure(flow, { w: w, gap: GAP, scale: scale, count: count });
+		probe.remove();
+		return measured;
+	}
 	// หน้าที่มีเนื้อหาจริง (แถวตาราง/ย่อหน้า) หน้าที่มีแต่ท้ายเอกสาร = ซ่อน .ec-hide-if-empty ของหัวกระดาษ (เช่น หัวตารางรายการ)
 	var filled = {};
 	var fl = flow.getBoundingClientRect().left;
