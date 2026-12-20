@@ -636,7 +636,7 @@ const actions = computed(() => {
 		return step_actions({
 			stage: "draft",
 			// บันทึกได้ทุกขั้น ไม่ต้องไปถึงขั้นสุดท้าย (ขั้นที่ยังไม่ผ่านตรวจ จะพากลับไปที่ขั้นนั้น)
-			extra: [back_step, { key: "save-now", label: LABELS.save, icon: "check", run: () => save(0) }],
+			extra: [back_step, { key: "save-now", label: LABELS.save, icon: "save", run: () => save(0) }],
 		}).concat([
 			{
 				key: "next",

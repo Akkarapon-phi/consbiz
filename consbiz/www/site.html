@@ -93,6 +93,11 @@
 				}
 				apply();
 				window.__consbiz_theme = apply;
+				// ความกว้างเนื้อหา: fit (ค่าเริ่มต้น จำกัดความกว้างตามชนิดหน้า) / full = เต็มจอ (shared/theme.js คีย์เดียวกัน)
+				try {
+					if (localStorage.getItem("consbiz.width") === "full")
+						document.documentElement.setAttribute("data-width", "full");
+				} catch (e) {}
 				if (mq.addEventListener) mq.addEventListener("change", apply);
 				else if (mq.addListener) mq.addListener(apply);
 			})();

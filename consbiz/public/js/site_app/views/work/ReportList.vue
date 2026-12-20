@@ -9,6 +9,7 @@
 		:loading="loading"
 		:filter_count="filter_count"
 		@filters="filter_sheet = true"
+		@clear-filters="clear_filters"
 		:create="can_create ? (kind === 'dr' ? 'เขียนรายงาน' : 'ขออนุมัติปฏิบัติงาน') : ''"
 		@update:model-value="$emit('update:tab', $event)"
 		@update:search="$emit('update:search', $event)"

@@ -421,7 +421,8 @@
 						v-model="doc.terms"
 						:variables="variables"
 						:disabled="!editable"
-						:indent_style="layout_obj.indent_style || 'first_line'"
+						:layout="layout_obj"
+						:preview="preview_data"
 					/>
 					<p class="ss-muted ec-terms-note">
 						ข้อความ {{ "{" + "{ ... }" + "}" }} แทนด้วยข้อมูลของสัญญาตอนพิมพ์ ข้อมูลที่ว่าง = เส้นจุดให้เขียนด้วยมือ ข้อย่อยใช้ปุ่มเยื้อง
@@ -513,22 +514,7 @@ import ContractPreview from "../../../shared/components/contract/ContractPreview
 import { use_wide } from "../../../shared/table.js";
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
-import {
-	back,
-	boot,
-	thai_date,
-	call,
-	celebrate,
-	desk_url,
-	go,
-	money,
-	num,
-	post,
-	scope_args,
-	show_error,
-	state,
-	today,
-} from "../../../shared/api.js";
+import { ask, back, boot, call, celebrate, desk_url, go, money, num, post, scope_args, show_error, state, thai_date, today } from "../../../shared/api.js";
 import { API, HR_DOC_KINDS } from "./kinds.js";
 
 const PROB_DAYS = ["30", "60", "90", "119"].map((d) => ({ value: d, label: `${d} วัน` }));
@@ -877,7 +863,7 @@ async function use_template(name, reset = false) {
 		d.contract_template = null;
 		return;
 	}
-	if ((reset || d.terms) && terms_changed.value && !window.confirm("แทนเนื้อหาที่แก้ไว้ด้วยเนื้อหาแม่แบบ?")) return;
+	if ((reset || d.terms) && terms_changed.value && !(await ask("เนื้อหาที่แก้ไว้จะถูกแทนด้วยเนื้อหาแม่แบบ", { title: "ใช้แม่แบบ?", ok: "แทนเนื้อหา", danger: true }))) return;
 	try {
 		const t = await call("consbiz.contract_terms.get_template", { name });
 		Object.assign(d, {

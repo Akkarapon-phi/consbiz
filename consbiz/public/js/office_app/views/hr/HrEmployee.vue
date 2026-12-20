@@ -22,6 +22,3 @@ call("consbiz.hr_people.get_employee", { name: state.route.params.name })
 	.catch(show_error);
 </script>
 
-<style scoped>
-.hr-emp-page { max-width: 1100px; }
-</style>

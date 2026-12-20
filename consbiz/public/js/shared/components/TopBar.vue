@@ -177,7 +177,9 @@ const show_project = computed(
 		!app.no_project &&
 		!props.back_to &&
 		open_picker &&
-		!company_section.value
+		!company_section.value &&
+		// อ่าน Project ไม่ได้ = ไม่มีโครงการให้เลือก (site_app.add_apps → boot.can.project)
+		boot.can?.project !== false
 );
 // กลุ่มออฟฟิศ: ปุ่มบริษัท (มีบริษัทเดียว = ไม่ต้องเลือก) หน้าเมนูหลักเท่านั้น
 const show_company = computed(

@@ -15,7 +15,7 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content">
+		<div class="ss-content ss-content--full">
 			<Skeleton v-if="data === null" :rows="4" />
 			<Empty
 				v-else-if="data === false"

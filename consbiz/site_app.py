@@ -72,7 +72,8 @@ def office_sections():
 	if subcontract_app.readable_kinds():
 		sections.append("subcontract")
 	# คนงาน (กลุ่มธุรการโครงการ, เดิมหมวด admin ของหน้างาน): ลงเวลาคนงานรายวัน / เบิกล่วงหน้า / ทะเบียนคนงาน
-	if readable_any(LABOUR_DOCTYPES):
+	# ทุกหน้าของหมวดคนงานต้องมีโครงการ (needs_project)
+	if readable_any(LABOUR_DOCTYPES) and readable("Project"):
 		sections.append("labour")
 	# ข้อมูลหลัก: พนักงาน สินค้า ลูกค้า ผู้ขาย โครงการ (consbiz/master_data.py) เห็นเมื่ออ่านได้อย่างน้อย 1 ชนิด
 	if master_data.readable_kinds():
@@ -102,6 +103,9 @@ def can_view_finance():
 
 def site_sections(can=None):
 	"""หมวดของแอปหน้างาน (/site) ที่ผู้ใช้มีสิทธิ์ can = สิทธิ์สโตร์จาก store_app.boot_data"""
+	# ทุกหมวดของหน้างานต้องเลือกโครงการ: อ่าน Project ไม่ได้ = เปิดใช้ไม่ได้ ไม่ต้องเห็น
+	if not readable("Project"):
+		return []
 	can = can if can is not None else store_app.boot_data()["can"]
 	sections = []
 	can_buy = frappe.has_permission("Material Request", "read")
@@ -156,6 +160,32 @@ def app_modules(by_app):
 	return modules
 
 
+# ไอคอนแอปในหน้า Desktop ของ desk (Desktop Icon ชนิด App ของ consbiz) → แอปที่ต้องมีหมวดอย่างน้อย 1 หมวด
+# Frappe ตรวจไอคอนชนิด App ด้วย has_permission ของ add_to_apps_screen (สิทธิ์ ERPNext) เท่านั้น
+DESKTOP_ICON_APPS = {"ConsERP": ("office", "site", "self"), "ConsOffice": ("office",)}
+
+
+def hide_desktop_icons(bootinfo):
+	"""boot_session: ไม่แสดงไอคอน ConsERP / ConsOffice เมื่อผู้ใช้ไม่มีหมวดที่เปิดได้ (ไม่มีสิทธิ์ = ไม่เห็น)"""
+	icons = bootinfo.get("desktop_icons")
+	if not icons:
+		return
+	cache = {}
+
+	def has_sections(app):
+		if app not in cache:
+			cache[app] = bool(APP_SECTIONS[app]())
+		return cache[app]
+
+	bootinfo.desktop_icons = [
+		icon
+		for icon in icons
+		if icon.get("app") != "consbiz"
+		or icon.get("label") not in DESKTOP_ICON_APPS
+		or any(has_sections(app) for app in DESKTOP_ICON_APPS[icon["label"]])
+	]
+
+
 def add_apps(boot, current):
 	from consbiz.site_docs import doc_permissions
 
@@ -164,6 +194,8 @@ def add_apps(boot, current):
 	boot["can"]["settings"] = app_settings.can_manage()
 	# หัวข้อ "ค่าแรงคนงาน" ของหน้าตั้งค่า (บัญชี/ฝ่ายบริหาร ไม่ต้องเป็น System Manager)
 	boot["can"]["labour_settings"] = bool(frappe.has_permission("Labour Settings", "read"))
+	# ตัวกรองโครงการของออฟฟิศ: อ่าน Project ไม่ได้ = ไม่แสดงปุ่ม (get_projects คืนรายการว่าง)
+	boot["can"]["project"] = readable("Project")
 	boot["apps"] = available_apps(by_app)
 	boot["modules"] = app_modules(by_app)
 

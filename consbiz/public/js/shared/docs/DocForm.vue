@@ -821,7 +821,7 @@ import SelectBox from "../components/SelectBox.vue";
 import DateInput from "../components/DateInput.vue";
 import { DOC_KINDS, PLAN_SOURCE, clear_plan_request, doc_kind, doc_list_view, doc_target, go_doc, plan_request } from "./kinds.js";
 import { app } from "../app.js";
-import { boot, call, celebrate, go, money, post, show_error, state, toast } from "../api.js";
+import { ask, boot, call, celebrate, go, money, post, show_error, state, toast } from "../api.js";
 
 const reload_summary = inject("reload_summary");
 
@@ -888,7 +888,7 @@ async function search_projects(txt) {
 // เปลี่ยนบริษัทของเอกสารใหม่ = เริ่มฟอร์มใหม่ (ภาษี/ราคา/คู่ค้าขึ้นกับบริษัท)
 async function change_company(company) {
 	if (!company || company === form.value?.company) return;
-	if (form.value?.items.length && !window.confirm("เปลี่ยนบริษัทจะล้างรายการที่กรอกไว้ ทำต่อไหม?")) return;
+	if (form.value?.items.length && !(await ask("รายการที่กรอกไว้จะถูกล้าง", { title: "เปลี่ยนบริษัท?", ok: "เปลี่ยนบริษัท", danger: true }))) return;
 	company_override.value = company;
 	try {
 		localStorage.removeItem(draft_key);
@@ -953,8 +953,8 @@ const remarks_field = computed(() => (!sheet_view || form.value?.fields.includes
 const printer = ref(null);
 const print = () => printer.value?.print();
 let loaded_payload;
-function refresh_form() {
-	if (JSON.stringify(payload()) === loaded_payload || window.confirm("โหลดใหม่และทิ้งการแก้ไขที่ยังไม่บันทึก?")) {
+async function refresh_form() {
+	if (JSON.stringify(payload()) === loaded_payload || (await ask("การแก้ไขที่ยังไม่บันทึกจะหายไป", { title: "โหลดใหม่?", ok: "โหลดใหม่", danger: true }))) {
 		load();
 	}
 }

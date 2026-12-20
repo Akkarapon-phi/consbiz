@@ -11,6 +11,30 @@ export function get_theme() {
 	}
 }
 
+// ความกว้างเนื้อหา (ตกลง 2026-12-18): fit = จำกัดตามชนิดหน้า (DESIGN.md) / full = เต็มจอทุกหน้า
+// จำในเครื่อง ตั้ง html[data-width="full"] (www/*.html ตั้งก่อนวาดหน้าด้วยคีย์เดียวกัน)
+const WIDTH_KEY = "consbiz.width";
+export const WIDTHS = ["fit", "full"];
+
+export function get_width() {
+	try {
+		return localStorage.getItem(WIDTH_KEY) === "full" ? "full" : "fit";
+	} catch {
+		return "fit";
+	}
+}
+
+export function set_width(value) {
+	try {
+		if (value === "full") localStorage.setItem(WIDTH_KEY, "full");
+		else localStorage.removeItem(WIDTH_KEY);
+	} catch {
+		// เก็บไม่ได้ (โหมดส่วนตัว) ใช้เฉพาะหน้านี้
+	}
+	if (value === "full") document.documentElement.setAttribute("data-width", "full");
+	else document.documentElement.removeAttribute("data-width");
+}
+
 export function set_theme(value) {
 	try {
 		if (value === "auto") localStorage.removeItem(KEY);

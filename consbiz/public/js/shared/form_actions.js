@@ -31,7 +31,47 @@ export const LABELS = {
 	remove: "ลบ",
 };
 
-const ICONS = { save: "save", send: "send", approve: "check", confirm: "check", amend: "copy" };
+// ไอคอนของปุ่มคำสั่ง: ทุกปุ่มมีไอคอนหน้าข้อความ ความหมายเดียวกันใช้ไอคอนเดียวกันทั้งแอป (ตกลง 2026-12-18)
+// หาโดย key ก่อน แล้วค่อยเดาจากป้าย ปุ่มที่ส่ง icon มาเองใช้ของที่ส่งมา
+const ICONS = {
+	save: "save",
+	"save-now": "save",
+	send: "send",
+	send_sign: "send",
+	approve: "check",
+	sign: "check",
+	confirm: "check",
+	decide: "check",
+	reject: "x",
+	decline: "x",
+	send_back: "undo",
+	withdraw: "undo",
+	cancel: "ban",
+	amend: "copy",
+	edit: "pen",
+	next: "chevron-right",
+	prev: "chevron-left",
+};
+const LABEL_ICONS = [
+	[/^ไม่อนุมัติ|^ปฏิเสธ|^ปิด/, "x"],
+	[/^ส่งกลับ|^ดึงกลับ/, "undo"],
+	[/^ส่ง/, "send"],
+	[/^บันทึก(?!รับ|ผล)/, "save"],
+	[/อนุมัติ|^ยืนยัน|ลงนาม|^บันทึก/, "check"],
+	[/^ยกเลิก/, "ban"],
+	[/^แก้ไขฉบับใหม่|^ทำซ้ำ/, "copy"],
+	[/^ขอ.*ซ้ำ/, "refresh"],
+	[/^แก้ไข/, "pen"],
+	[/^พิมพ์/, "printer"],
+	[/^ย้อน/, "chevron-left"],
+	[/^ถัดไป/, "chevron-right"],
+	[/^สร้าง|^ทำ|^ออก|^เพิ่ม/, "plus"],
+];
+export function action_icon(key, label) {
+	if (ICONS[key]) return ICONS[key];
+	const text = String(label || "");
+	return LABEL_ICONS.find(([re]) => re.test(text))?.[1] || "chevron-right";
+}
 const ORDER = { danger: 0, soft: 1, primary: 2 };
 
 // step = ฟังก์ชัน หรือ { run, label?, disabled?, title?, icon? } ไม่ส่ง/null = ไม่มีปุ่มนั้น
@@ -42,7 +82,7 @@ function action(key, step, tone, label) {
 	return {
 		key,
 		label: o.label || label,
-		icon: o.icon === undefined ? (tone === "primary" ? ICONS[key] : null) : o.icon,
+		icon: o.icon || action_icon(key === "submit" ? null : key, o.label || label),
 		tone: o.tone || tone,
 		disabled: !!o.disabled,
 		title: o.title || "",

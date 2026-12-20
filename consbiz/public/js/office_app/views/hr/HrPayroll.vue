@@ -18,7 +18,7 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content">
+		<div class="ss-content ss-content--full">
 			<ListHead :loading="loading" :on-refresh="wide ? load : undefined">
 				<template #lead>
 					<div class="hr-month">

@@ -120,7 +120,7 @@
 <script setup>
 import { nextTick, ref } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
-import { post, show_error, thai_date, toast } from "../../../shared/api.js";
+import { ask, post, show_error, thai_date, toast } from "../../../shared/api.js";
 
 const props = defineProps({ project: String, files: Array, canEdit: Boolean });
 const emit = defineEmits(["changed"]);
@@ -182,7 +182,7 @@ async function save() {
 }
 
 async function remove(file) {
-	if (busy.value || !window.confirm(`ลบเอกสาร “${file.title}”?`)) return;
+	if (busy.value || !(await ask(file.title, { title: "ลบเอกสาร?", ok: "ลบ", danger: true }))) return;
 	busy.value = true;
 	try {
 		const files = await post(endpoint + "remove_project_attachment", {

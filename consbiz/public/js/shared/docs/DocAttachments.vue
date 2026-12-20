@@ -53,7 +53,7 @@
 <script setup>
 import { ref } from "vue";
 import Icon from "../components/Icon.vue";
-import { show_error, toast, upload } from "../api.js";
+import { ask, show_error, toast, upload } from "../api.js";
 
 const props = defineProps({
 	title: { type: String, default: "ไฟล์แนบ" },
@@ -90,7 +90,7 @@ async function attach(event) {
 }
 
 async function remove_file(file) {
-	if (!window.confirm(`เอา ${file.file_name} ออกจากเอกสาร?`)) return;
+	if (!(await ask(file.file_name, { title: "เอาไฟล์ออกจากเอกสาร?", ok: "เอาออก", danger: true }))) return;
 	removing.value = true;
 	try {
 		await props.remove(file.name);

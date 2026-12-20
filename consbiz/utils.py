@@ -27,6 +27,20 @@ THAI_MONTHS = (
 )
 
 
+def bank_account_text(value):
+	"""เลขที่บัญชีแบ่งชุดสำหรับเอกสารพิมพ์ (เก็บเป็นตัวเลขล้วนได้ แสดงแบบนี้)
+	10 หลัก = xxx-x-xxxxx-x (ธนาคารพาณิชย์ส่วนใหญ่: กรุงเทพ กสิกร กรุงไทย ไทยพาณิชย์ กรุงศรี ทีทีบี)
+	12 หลัก = xxxx-xxxx-xxxx (ออมสิน ธ.ก.ส. ฯลฯ แต่ละธนาคารแบ่งต่างกัน จึงแบ่งชุดละ 4 ให้อ่านง่าย)
+	จำนวนหลักอื่น = แสดงตามที่กรอก"""
+	text = str(value or "").strip()
+	digits = "".join(ch for ch in text if ch.isdigit())
+	if len(digits) == 10:
+		return f"{digits[:3]}-{digits[3]}-{digits[4:9]}-{digits[9]}"
+	if len(digits) == 12:
+		return f"{digits[:4]}-{digits[4:8]}-{digits[8:]}"
+	return text
+
+
 def thai_date(value):
 	"""วันที่แบบไทย พ.ศ. เช่น 18 สิงหาคม 2570 (ใช้ใน Print Format ผ่าน jinja)"""
 	if not value:

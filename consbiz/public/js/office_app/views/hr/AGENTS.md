@@ -101,7 +101,10 @@ Employee self service and the approval inbox: `public/js/self_app/AGENTS.md`.
 - Page layout (`layout` JSON of the template, copied to the contract, `LAYOUT`/`layout_of`): fonts `FONTS` (Sarabun in `public/fonts/sarabun/`, Noto Sans Thai)
   embedded as data URIs in the PDF (Frappe's Chrome PDF here doesn't load @font-face from URLs); preview uses URLs.
   Margins = `.print-format { margin-* }` rule. Indents `INDENTS` (default first-line indent, Thai document style; indent buttons = ql-indent-N).
-  Letterhead (`letterhead`: logo, name, address, tax id, phone, email of Company); footer (`footer_sign`: employee on every page + employer/witness on the last page only).
+  Letterhead (`letterhead`: logo, name, address, tax id, phone, email of Company; per template the items `HEAD_ITEMS` can be unticked and the logo
+  placed left or centred `head_align` (2026-12-19); overrides per template: `head_logo_file` (public `/files/` only, uploaded with `upload(..., { is_public: true })`;
+  private URLs are dropped so a template cannot embed someone else's file), `head_name`, `head_lines` (typed lines replace the company detail lines);
+  template preview without company uses the user's default company). Body text `text_align` left / justify (paragraphs with their own ql-align keep it); footer (`footer_sign`: employee on every page + employer/witness on the last page only).
 - Pagination (2026-11-18): `shared/components/contract/paginate.js` (`ec_paginate`), one file for preview (ContractPreview imports it) and PDF
   (`PAGINATE_SCRIPT` embedded, runs on load before Chrome prints, one sheet per page, page margin 0). Not Frappe #header-html/#footer-html
   (footer must be the same height on every page + Frappe adds 17 mm padding from head).
@@ -109,3 +112,14 @@ Employee self service and the approval inbox: `public/js/self_app/AGENTS.md`.
   Cancel Frappe print rules that change text flow when printing (`p { orphans/widows: 3 }`, `.print-format p { margin: 0 1px }`).
   paginate.js must be ES5 with no imports (embedded in the PDF by stripping `export`).
 - Frappe fills the user's default company into new documents' Company link; templates for all companies must be reset to None.
+- Contract kinds (2026-12-19): `contract_terms.kinds()` = `employment` (here) + `subcontract` (`subcontract_terms.KIND`, see `views/subcontract/AGENTS.md`).
+  Each kind has its own doctype/template DocType, variables, `blocks` (variables that render a whole table and must sit alone in a paragraph),
+  context, parties/signers and `every_page` footer (`right` = employee only, `both` = both parties). Every API takes `kind` (default `employment`).
+  `ContractTemplates.vue` takes prop `kind`. New contract kinds go into `kinds()`; never copy the engine.
+- Editor (2026-12-19) = `shared/components/contract/TermsEditor.vue` shared by every kind: A4 "paper" (template font/size/margins/indents from `layout`,
+  scaled to fit), variables as chips (`contenteditable=false`, saved back as `{{ key }}` via RichEditor `to_view`/`from_view`), table blocks as locked boxes,
+  "แสดงค่าจริง" fills chips with real values (`preview_values`). Red lines = real page breaks when the parent passes `preview` (same data as ContractPreview):
+  `page_breaks.js` loads `contract_terms.preview` in a hidden iframe, runs `ec_paginate(doc, { measure })` (same column flow as the PDF) and returns
+  `{ index, offset }` per new page = child index of `.ec-body` + px into that block; the editor draws them as backgrounds of its area
+  (editor children must stay 1:1 with `.ec-body` children). Without `preview` the line is approximate.
+  Sarabun for the editor is injected at runtime (`ensure_fonts`, family "EC Sarabun"): `/assets` URLs in style.css break esbuild.

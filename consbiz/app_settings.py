@@ -323,7 +323,16 @@ def set_role_permission(role, doctype, permlevel, ptype, value):
 	setup_custom_perms(doctype)
 	(turn_on if cint(value) else turn_off)(doctype, role, permlevel, ptype)
 	finish_change(doctype)
-	return get_role_rules(role)
+	return doctype_rules(role, doctype)
+
+
+def doctype_rules(role, doctype):
+	"""กฎของ Role เฉพาะ DocType ที่เพิ่งเปลี่ยน (ทุก permlevel) เร็วกว่า get_role_rules ที่ไล่ทุก DocType ในระบบ
+	หน้าตั้งค่าแทนที่คีย์ "<DocType>:*" ด้วยชุดนี้ (ไม่มีคีย์ = ไม่มีสิทธิ์) หลัง setup_custom_perms DocType นี้ใช้ Custom DocPerm เสมอ"""
+	rules = {}
+	for perm in frappe.get_all("Custom DocPerm", fields="*", filters={"parent": doctype, "role": role}):
+		add_to_rules(rules, perm)
+	return rules
 
 
 @frappe.whitelist(methods=["POST"])

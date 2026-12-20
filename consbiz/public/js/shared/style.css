@@ -165,6 +165,14 @@
 @media (min-width: 1180px) {
 	:root { --ss-content-x: var(--ss-space-6); }
 }
+/* ≥768 ขอบซ้าย-ขวาของเนื้อหาทุกหน้า = กรอบเดียวกับหน้าแผนงาน: ห่าง Dock 4px (รวมช่องของ Dock = 16px) ห่างขอบจอขวา 12px
+   ทำให้โหมด "เต็มจอ" ทุกหน้ากว้างเท่าหน้าแผนงาน (ตกลง 2026-12-18) แถบบนและแถบล่างยังใช้ --ss-content-x */
+@media (min-width: 768px) {
+	:root {
+		--ss-content-l: 4px;
+		--ss-content-r: 12px;
+	}
+}
 
 *,
 *::before,
@@ -212,6 +220,25 @@ html {
 	* {
 		scrollbar-width: thin;
 	}
+	/* หน้าดูเอกสารที่มีคอลัมน์ขวา (.ss-split-side, ตกลง 2026-12-19): scrollbar ของหน้าซ่อนอัตโนมัติ
+	   แถบยังกินที่เท่าเดิม (เปลี่ยนแค่สี ไม่กระตุก) โผล่เมื่อ html[data-scrolling] (AppShell: ขณะเลื่อน / เมาส์ชิดขอบขวา)
+	   ตั้งที่ html = scrollbar ของหน้า, body คืนสีปกติให้กล่องเลื่อนข้างใน (ตาราง ฯลฯ) */
+	html:has(.ss-split-side) {
+		scrollbar-color: transparent transparent;
+	}
+	html[data-scrolling]:has(.ss-split-side) {
+		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
+	}
+	html:has(.ss-split-side) body {
+		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
+	}
+}
+/* คอลัมน์ขวาของหน้าดูเอกสาร: ไม่แสดง scrollbar (ยังเลื่อนด้วยล้อ/นิ้วได้) */
+.ss-split-side {
+	scrollbar-width: none;
+}
+.ss-split-side::-webkit-scrollbar {
+	display: none;
 }
 
 button,
@@ -315,7 +342,7 @@ a {
 }
 
 .ss-content {
-	padding: var(--ss-space-3) var(--ss-content-x) var(--ss-space-4);
+	padding: var(--ss-space-3) var(--ss-content-r, var(--ss-content-x)) var(--ss-space-4) var(--ss-content-l, var(--ss-content-x));
 	display: flex;
 	flex-direction: column;
 	gap: var(--ss-space-3);
@@ -1747,6 +1774,33 @@ button.ss-card:active {
 	background: none;
 	animation: none;
 }
+/* ฟอร์มตารางช่องกระชับ (หนังสือเข้า/ออก): ช่องเล็ก 4 ต่อแถว, .is-wide = เต็มแถว, .is-half = 2 ช่อง */
+.ss-form--grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 10px 12px;
+	max-width: 880px;
+	align-content: start;
+}
+.ss-form--grid > .is-wide {
+	grid-column: 1 / -1;
+}
+.ss-form--grid > .is-half {
+	grid-column: span 2;
+}
+@media (max-width: 720px) {
+	.ss-form--grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (max-width: 480px) {
+	.ss-form--grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ss-form--grid > .is-half {
+		grid-column: auto;
+	}
+}
 .ss-form-row {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1829,6 +1883,10 @@ button.ss-card:active {
 	pointer-events: none;
 	opacity: 0.85;
 }
+/* Picker ที่แก้ไม่ได้ ให้หน้าตาเหมือน .ss-input:disabled (ไม่มีลูกศร ค่าจางเท่ากัน) ไม่ดูเหมือนยังกดเลือกได้ */
+.ss-picker-wrap.is-readonly { opacity: 1; }
+.ss-picker-wrap.is-readonly .ss-picker-value { opacity: 0.75; }
+.ss-picker-wrap.is-readonly .ss-picker-value > svg { display: none; }
 
 .ss-toggle {
 	display: flex;
@@ -4287,11 +4345,11 @@ a.ss-option {
 	.ss-res-row > .ss-icon-btn {
 		grid-column: 4;
 	}
-	/* ฟอร์มทีละขั้นกว้างไม่เกิน 980px อยู่กลางจอ */
+	/* ฟอร์มทีละขั้นกว้างไม่เกิน 1760px อยู่กลางจอ (ทุกหน้าเพดานเดียวกัน ตกลง 2026-12-18) */
 	.ss-steps,
 	.ss-step-body {
 		width: 100%;
-		max-width: 980px;
+		max-width: 1760px;
 		margin-inline: auto;
 	}
 }
@@ -4409,7 +4467,7 @@ a.ss-option {
 		grid-template-columns: 248px minmax(0, 1fr);
 		gap: 24px;
 		align-items: start;
-		max-width: 1320px;
+		max-width: 1760px;
 		margin-inline: auto;
 	}
 	.ss-wizard > .ss-steps {
@@ -8999,7 +9057,7 @@ th[aria-sort] .ss-th-sort {
 
 .ss-docform,
 .ss-docview {
-	max-width: 1320px;
+	max-width: 1760px;
 	width: 100%;
 	margin-inline: auto;
 }
@@ -12005,7 +12063,6 @@ div.ss-line-del {
 	--ss-pmh-planned: var(--ss-info);
 	container-type: inline-size;
 	width: 100%;
-	max-width: 1650px;
 	margin-inline: auto;
 	padding-top: var(--ss-space-6);
 	gap: 17px;
@@ -13512,6 +13569,11 @@ html.ss-boq-grabbing * {
 	margin: 0;
 	font-size: var(--ss-fs-sm);
 }
+/* สถานะบันทึกเบื้องหลังข้างหัวข้อ (สวิตช์เปลี่ยนทันที) */
+.ss-perm-status {
+	margin-right: auto;
+	font-size: var(--ss-fs-sm);
+}
 .ss-perm-add {
 	position: relative;
 }
@@ -14069,7 +14131,6 @@ html.ss-boq-grabbing * {
 }
 .ss-work-content {
 	container: work-dash / inline-size;
-	max-width: 1500px;
 }
 .ss-work-greeting {
 	display: flex;
@@ -15229,8 +15290,9 @@ html.ss-boq-grabbing * {
 		background: var(--ss-work-card, var(--ss-surface));
 	}
 }
-/* ปฏิทินรายงาน (ควบคุมงาน, ≥900 ปฏิทินซ้าย + เอกสารของวันขวา): ช่องวันยืด/หดให้ทั้งเดือนพอดีจอ
-   เอกสารของวันที่เลือกเลื่อนในแผงขวา จอเตี้ยมาก = ช่องวันไม่ต่ำกว่า 40px แล้วหน้าเลื่อนตามปกติ (ตกลง 2026-11-17) */
+/* ปฏิทินรายงาน (ควบคุมงาน, ≥900 ปฏิทินซ้าย + เอกสารของวันขวา): ช่องวันสูง 40-76px
+   จอสูง = การ์ดปฏิทินสั้นตามเนื้อหา (ไม่ยืดเต็มจอ, 2026-12-18) จอเตี้ย = ช่องหดให้ทั้งเดือนพอดีจอ ไม่ต่ำกว่า 40px
+   เอกสารของวันที่เลือกเลื่อนในแผงขวา (ตกลง 2026-11-17) */
 @media (min-width: 900px) {
 	.ss-content > .ss-split--calendar {
 		flex: 1 1 auto;
@@ -15243,14 +15305,15 @@ html.ss-boq-grabbing * {
 		min-height: 0;
 	}
 	.ss-split--calendar > .ss-split-main > .ss-cal {
-		flex: 1 1 auto;
+		flex: 0 1 auto;
 		min-height: 0;
 	}
 	.ss-split--calendar .ss-cal-grid {
-		flex: 1 1 auto;
+		flex: 0 1 auto;
 		min-height: 0;
 		grid-template-rows: auto;
-		grid-auto-rows: minmax(40px, 1fr);
+		grid-auto-rows: minmax(40px, 76px);
+		align-content: start;
 	}
 	.ss-split--calendar .ss-cal-day {
 		min-height: 0;
@@ -15408,6 +15471,10 @@ html.ss-boq-grabbing * {
 	background: var(--ss-danger-soft);
 	font-size: var(--ss-fs-sm);
 }
+/* ตัวอย่างก่อนพิมพ์ในแท็บของหน้าเอกสาร (สัญญาจ้างเหมาช่วง) สูงเกือบเต็มจอ เลื่อนดูหน้าในกรอบ */
+.ec-preview--page {
+	height: 78dvh;
+}
 .ss-sheet-body > .ec-preview--sheet {
 	flex: 1;
 	min-height: 70dvh;
@@ -15436,6 +15503,176 @@ html.ss-boq-grabbing * {
 	min-height: 360px;
 	max-height: 70dvh;
 	overflow-y: auto;
+}
+/* ---- ช่องแก้สัญญาแบบกระดาษ (TermsEditor, ตกลง 2026-12-19): กระดาษ A4 ขาวบนพื้นเทา ฟอนต์/ขนาด/ขอบ/ย่อหน้าตามรูปแบบหน้ากระดาษ
+   (ตัวแปร --ec-* จาก TermsEditor) ย่อทั้งแผ่นด้วย zoom ให้ตัดบรรทัดเท่าตอนพิมพ์ กระดาษขาวทั้งสองโหมดสี (เหมือนตัวอย่างก่อนพิมพ์)
+   ฟอนต์ "EC Sarabun" (/assets/consbiz/fonts) ประกาศจาก TermsEditor ตอนใช้ (esbuild แปลง url /assets ใน CSS ไม่ได้)
+   เส้นแดงทุกความสูงเนื้อหา 1 หน้า (--ec-page) หน้าแรกขึ้นก่อนเพราะมีชื่อเอกสาร (--ec-first) วาดด้วยพื้นหลัง: ช่องแก้ไม่มีลูกที่ไม่ใช่เนื้อหา */
+.ec-editor--paper {
+	min-width: 0;
+}
+.ec-editor--paper .ss-rich-editor {
+	max-height: 78dvh;
+	overflow: auto;
+	background: #e9ebef;
+	border: 1px solid var(--ss-border);
+}
+.ec-editor--paper .ss-rich-tools {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	flex-wrap: wrap;
+	align-items: center;
+	background: var(--ss-surface);
+}
+.ec-editor--paper .ss-rich-area {
+	box-sizing: border-box;
+	width: 210mm;
+	min-height: 297mm;
+	max-height: none;
+	overflow: visible;
+	margin: 12px auto 16px;
+	padding: var(--ec-pad);
+	zoom: var(--ec-zoom);
+	font-family: var(--ec-font);
+	font-size: var(--ec-size);
+	line-height: var(--ec-line);
+	color: #111;
+	text-rendering: geometricPrecision;
+	overflow-wrap: break-word;
+	box-shadow: 0 1px 3px rgba(23, 35, 63, 0.18);
+	background:
+		linear-gradient(to bottom, transparent calc(100% - 1.5px), rgba(196, 43, 61, 0.6) calc(100% - 1.5px)) 0 var(--ec-first) / 100% var(--ec-page)
+			repeat-y content-box content-box,
+		linear-gradient(#fff, #fff) border-box;
+}
+/* เส้นขึ้นหน้าใหม่จริง (TermsEditor วัดจากหน้าเอกสารด้วย paginate.js ชุดเดียวกับ PDF) แทนเส้นโดยประมาณ */
+.ec-editor--paper.has-breaks .ss-rich-area {
+	background: var(--ec-breaks), linear-gradient(#fff, #fff) border-box;
+}
+/* จัดข้อความเต็มบรรทัด (layout.text_align = justify) ย่อหน้าที่ตั้งจัดกลาง/ขวาเองไม่เปลี่ยน */
+.ec-editor--paper.is-justify .ss-rich p:not([class*="ql-align"]),
+.ec-editor--paper.is-justify .ss-rich li:not([class*="ql-align"]) {
+	text-align: justify;
+}
+.ec-editor--paper .ss-rich-area:empty::before {
+	color: #8a94a3;
+}
+.ec-editor--paper .ss-rich p { margin: 0 0 0.2em; }
+.ec-editor--paper .ss-rich ol,
+.ec-editor--paper .ss-rich ul { margin: 0 0 0.2em; padding-left: 2.2em; }
+.ec-editor--paper .ss-rich .ql-align-justify { text-align: justify; }
+/* ย่อหน้าจริงตาม indent_css ของ contract_terms.py (ระดับละ --ec-indent) */
+.ec-editor--paper.ec-editor--first_line .ss-rich .ql-indent-1 { padding-left: 0; text-indent: var(--ec-indent); }
+.ec-editor--paper.ec-editor--first_line .ss-rich .ql-indent-2 { padding-left: 0; text-indent: calc(var(--ec-indent) * 2); }
+.ec-editor--paper.ec-editor--first_line .ss-rich .ql-indent-3 { padding-left: 0; text-indent: calc(var(--ec-indent) * 3); }
+.ec-editor--paper.ec-editor--block .ss-rich .ql-indent-1 { padding-left: var(--ec-indent); }
+.ec-editor--paper.ec-editor--block .ss-rich .ql-indent-2 { padding-left: calc(var(--ec-indent) * 2); }
+.ec-editor--paper.ec-editor--block .ss-rich .ql-indent-3 { padding-left: calc(var(--ec-indent) * 3); }
+.ec-editor--paper.ec-editor--hanging .ss-rich .ql-indent-1 { padding-left: calc(var(--ec-indent) + 2.2em); }
+.ec-editor--paper.ec-editor--hanging .ss-rich .ql-indent-2 { padding-left: calc(var(--ec-indent) * 2 + 2.2em); }
+.ec-editor--paper.ec-editor--hanging .ss-rich .ql-indent-3 { padding-left: calc(var(--ec-indent) * 3 + 2.2em); }
+.ec-tools-end {
+	display: inline-flex;
+	gap: 4px;
+	margin-left: auto;
+}
+.ec-tools-end .ec-insert {
+	margin-left: 0;
+}
+.ec-tool-text {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 4px;
+	width: auto !important;
+	padding: 0 10px !important;
+	font-size: var(--ss-fs-sm);
+	font-weight: 600;
+}
+.ec-tool-text.is-on {
+	color: var(--ss-brand);
+	background: var(--ss-brand-soft);
+}
+/* ป้ายตัวแปร: ชื่อข้อมูล (ค่าเริ่มต้น) / ค่าจริง (.is-values) สีคงที่เพราะอยู่บนกระดาษขาว */
+.ec-chip {
+	display: inline;
+	padding: 0 0.3em;
+	border-radius: 4px;
+	background: #e6eaff;
+	color: #283a9d;
+	font-family: "Noto Sans Thai", sans-serif;
+	font-size: 0.8em;
+	white-space: nowrap;
+	cursor: default;
+	user-select: all;
+	text-indent: 0;
+}
+.ec-chip .ec-chip-v { display: none; }
+.ec-editor.is-values .ec-chip {
+	padding: 0 0.1em;
+	background: #fff4cc;
+	color: #111;
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: 600;
+	white-space: normal;
+}
+.ec-editor.is-values .ec-chip .ec-chip-k { display: none; }
+.ec-editor.is-values .ec-chip .ec-chip-v { display: inline; }
+.ec-editor.is-values .ec-chip.is-empty .ec-chip-v { display: inline-block; min-width: 6em; border-bottom: 1px dotted #555; height: 1em; }
+/* ตารางที่ระบบสร้าง: กล่องเส้นประ แก้ข้างในไม่ได้ (แสดงตารางจริงเมื่อมีค่า) */
+.ec-chip-block {
+	position: relative;
+	margin: 0.6em 0 0.8em;
+	padding: 1.1em 0.4em 0.4em;
+	border: 1.5px dashed #283a9d;
+	border-radius: 6px;
+	background: #fafbff;
+	text-indent: 0;
+	user-select: none;
+	cursor: default;
+}
+.ec-chip-tag {
+	position: absolute;
+	top: 0;
+	left: 0.6em;
+	transform: translateY(-50%);
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #283a9d;
+	color: #fff;
+	font-family: "Noto Sans Thai", sans-serif;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+.ec-chip-empty {
+	margin: 0;
+	color: #566579;
+	font-family: "Noto Sans Thai", sans-serif;
+	font-size: 12px;
+}
+.ec-chip-block .ec-table { width: 100%; border-collapse: collapse; font-size: 0.86em; line-height: 1.35; }
+.ec-chip-block .ec-table th,
+.ec-chip-block .ec-table td { border: 1px solid #555; padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+.ec-chip-block .ec-table th { background: #f2f2f2; text-align: center; }
+.ec-chip-block .ec-table .ec-num { text-align: right; white-space: nowrap; }
+.ec-chip-block .ec-table .ec-c { text-align: center; white-space: nowrap; }
+.ec-chip-block .ec-table tfoot td,
+.ec-chip-block .ec-table .ec-group td { font-weight: 600; }
+.ec-paper-note {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 2px 0;
+	color: var(--ss-muted);
+	font-size: var(--ss-fs-sm);
+}
+.ec-paper-break {
+	display: inline-block;
+	width: 18px;
+	border-top: 2px solid rgba(196, 43, 61, 0.6);
 }
 /* เยื้องแบบ Quill (ข้อย่อยของสัญญา) ในช่องแก้: ค่าเริ่มต้น = ย่อหน้าบรรทัดแรก (หลักเอกสารไทย) ตรงกับ indent_css ใน contract_terms.py
    ช่องแก้สัญญาแสดงตามรูปแบบที่เลือก (.ec-editor--block / --hanging) ระดับละ 2em ในช่อง (ไม่ใช่ ซม. จริง) */
@@ -15514,6 +15751,20 @@ html.ss-boq-grabbing * {
 	border-radius: 0 0 var(--ss-radius) var(--ss-radius);
 	box-shadow: var(--ss-shadow-md);
 	background: var(--ss-surface-2);
+}
+/* หน้าดูแบบแบน (สารบรรณ): ไม่มีกรอบรอบการ์ด เหลือชั้นเดียวคือ .ss-doc-card บนพื้นหน้า */
+.ss-doc-sheet--flat {
+	padding: 12px 0 0;
+	background: none;
+	box-shadow: none;
+}
+/* แผงข้างที่เลื่อนตาม (sticky) ในหน้าดูที่มีแถบหัวฟอร์มติดบนอยู่แล้ว: ต้องเริ่มใต้แถบนั้น ไม่งั้นลอดขึ้นไปใต้แถบ (ค่า 84px ของ .ss-split-side ใช้กับหน้าที่ไม่มีแถบหัวฟอร์มติด) */
+@media (min-width: 1180px) {
+	.ss-doc-sheet--flat .ss-split-side {
+		--side-top: calc(var(--ss-head-h) + var(--ss-space-3) + 68px);
+		top: var(--side-top);
+		max-height: calc(100vh - var(--side-top) - var(--ss-space-3));
+	}
 }
 .ss-doc-sheet > .ss-docform-body {
 	min-width: 0;
@@ -15688,6 +15939,22 @@ html.ss-boq-grabbing * {
 }
 .ss-doc-fields > .is-wide {
 	grid-column: 1 / -1;
+}
+/* แบบไหล (หน้าดูเอกสารที่มีที่กว้าง): ช่องเรียงต่อกันและยืดเต็มแถวเสมอ ไม่เหลือช่องว่างท้ายแถว
+   is-grow = ช่องข้อความยาว (โครงการ/ผู้รับ) กว้างเป็น 2 เท่า, is-wide = เต็มแถว */
+.ss-doc-fields--flow {
+	display: flex;
+	flex-wrap: wrap;
+}
+.ss-doc-fields--flow > div {
+	flex: 1 1 140px;
+	min-width: 0;
+}
+.ss-doc-fields--flow > .is-grow {
+	flex: 2 1 260px;
+}
+.ss-doc-fields--flow > .is-wide {
+	flex-basis: 100%;
 }
 @media (max-width: 520px) {
 	.ss-doc-fields {
@@ -16892,7 +17159,7 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 
 /* หน้า view รายงาน: คอลัมน์เดียว การ์ดเรียงตามแท็บของหน้าแก้ไข (งาน → คน/เครื่องจักร → หมายเหตุ) */
 @media (min-width: 1180px) {
-	.ss-split.ss-split--stack { display: flex; flex-direction: column; gap: 14px; max-width: 1320px; }
+	.ss-split.ss-split--stack { display: flex; flex-direction: column; gap: 14px; max-width: 1760px; }
 	.ss-split--stack > .ss-split-main, .ss-split--stack > .ss-split-side { width: 100%; }
 	.ss-split--stack > .ss-split-side { position: static; max-height: none; overflow: visible; margin: 0; padding: 0; }
 }
@@ -16913,4 +17180,118 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 /* ขั้นปัญหา/หมายเหตุ: คอลัมน์เดียวเต็มความกว้าง */
 @container (min-width: 720px) {
 	.ss-cols.ss-cols--single { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* เลือกเดือน (MonthNav.vue) / การ์ดใบเทคอนกรีตบนมือถือ (แบบ DocCard, ชื่อคอนกรีตยาวตัดท้าย) */
+.ss-month-nav { display: inline-flex; align-items: center; gap: 4px; }
+.ss-concrete-card .ss-chips { flex-wrap: nowrap; overflow: hidden; }
+.ss-concrete-card .ss-chip { flex: none; }
+.ss-concrete-card .ss-concrete-item { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-concrete-card .ss-doc-money small { color: var(--ss-muted); font-weight: 500; }
+
+/* ฟอร์มเทคอนกรีต (ConcreteForm.vue): จอกว้างจัดช่องเป็นกริดตามความยาวข้อมูล แทนช่องเต็มแถวทุกช่อง
+   งาน (WBS) กว้าง | วันที่เท | ตามแผน (แคบ) / ตำแหน่ง | ชนิดคอนกรีต | ผู้ขาย */
+.ss-concrete-fields { container-type: inline-size; }
+@container (min-width: 640px) {
+	.ss-concrete-fields .ss-form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 170px 130px;
+		grid-template-areas:
+			"wbs wbs date plan"
+			"loc item sup sup"
+			"emp emp emp emp";
+		gap: 12px 12px;
+		max-width: 960px;
+	}
+	.ss-concrete-fields .ss-form-row { display: contents; }
+	.ss-concrete-fields .cf-wbs { grid-area: wbs; }
+	.ss-concrete-fields .cf-loc { grid-area: loc; }
+	.ss-concrete-fields .cf-date { grid-area: date; }
+	.ss-concrete-fields .cf-item { grid-area: item; }
+	.ss-concrete-fields .cf-plan { grid-area: plan; }
+	.ss-concrete-fields .cf-sup { grid-area: sup; }
+	.ss-concrete-fields .cf-emp { grid-area: emp; justify-self: start; }
+}
+/* เทียบแผนใต้หัวข้อตั๋วรถ: แถบบาง 6px + ตัวเลขเล็ก (ไม่ใช้ ss-progress--lg ที่สูง 28px) */
+.ss-concrete-plan { display: flex; align-items: center; gap: 10px; margin: 8px 2px 12px; }
+.ss-concrete-plan .ss-meter { flex: 1 1 auto; margin-top: 0; }
+.ss-concrete-plan small { flex: none; color: var(--ss-muted); font-size: var(--ss-fs-sm); font-variant-numeric: tabular-nums; }
+.ss-concrete-plan small.ss-text-danger { color: var(--ss-danger); }
+
+/* ปุ่มตัวกรองของรายการ (FilterButton.vue): กรวย + "ตัวกรอง" + × ล้าง (ตกลง 2026-12-18) สูงตามแถว (--ss-tool-h) */
+.ss-filter-btn {
+	display: inline-flex;
+	align-items: stretch;
+	flex: none;
+	height: var(--ss-tool-h, 40px);
+	border-radius: var(--ss-radius-sm);
+	background: var(--ss-field);
+	color: var(--ss-text-2);
+	overflow: hidden;
+}
+.ss-list-filterbar--doc > .ss-filter-btn { margin-left: auto; }
+.ss-filter-btn > button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 11px;
+	font-size: var(--ss-fs);
+	font-weight: 500;
+	color: inherit;
+	white-space: nowrap;
+	transition: background 0.2s ease, color 0.2s ease;
+}
+.ss-filter-btn > button:hover { color: var(--ss-text); background: var(--ss-surface-2); }
+.ss-filter-btn > .ss-filter-btn-clear { padding: 0 9px; border-left: 1px solid var(--ss-border); }
+.ss-filter-btn.is-active { color: var(--ss-brand); background: var(--ss-brand-soft); }
+.ss-filter-btn.is-active > button:hover { color: var(--ss-brand); background: color-mix(in srgb, var(--ss-brand) 10%, transparent); }
+/* มือถือ: ช่องค้นหา + ปุ่มตัวกรองอยู่บรรทัดเดียวกันเสมอ (ปุ่มมีข้อความแล้ว ไม่ให้ห่อลงบรรทัดใหม่) */
+.ss-toolbar:has(> .ss-filter-btn) { flex-wrap: nowrap; }
+.ss-toolbar:has(> .ss-filter-btn) > .ss-toolbar-search { flex: 1 1 0; }
+
+/* ความกว้างบนจอกว้างมาก (DESIGN.md "พื้นที่เนื้อหาหลัก"): โหมด "พอดี" ทุกหน้า ≤1760px อยู่กลาง (ตกลง 2026-12-18 ให้หน้ารายการ/หน้าดู/ฟอร์มกว้างเท่ากัน)
+   ฟอร์ม .ss-split ไม่มีแผงข้าง = คอลัมน์เดียว / เอกสารจัดซื้อ (.ss-doc-frame) ใช้เพดานเดียวกัน
+   ยกเว้นปฏิทินรายงาน (--calendar) และหน้าดูรายงานแบบเรียงต่อกัน (--stack มีกฎของตัวเอง) */
+@media (min-width: 1180px) {
+	.ss-split:not(.ss-split--calendar, .ss-split--stack) {
+		width: 100%;
+		max-width: 1760px;
+		margin-inline: auto;
+	}
+	.ss-split:not(.ss-split--calendar, .ss-split--stack):not(:has(> .ss-split-side)) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	/* ฟอร์มในแผงหลักของ .ss-split ใช้ความกว้างเต็มคอลัมน์ (คอลัมน์ถูกจำกัดแล้ว) */
+	.ss-split .ss-concrete-fields .ss-form { max-width: none; }
+	.ss-purchase-content > .ss-doc-frame {
+		width: 100%;
+		max-width: 1760px;
+		margin-inline: auto;
+	}
+}
+
+/* ความกว้างเนื้อหา "เต็มจอ" (การแสดงผล > ความกว้างเนื้อหา, html[data-width="full"], shared/theme.js)
+   ปลดเพดานความกว้างตามชนิดหน้าทั้งหมด (ฟอร์มทีละขั้น เอกสาร ฟอร์มแบบ .ss-split) เหลือกฎเฉพาะคอลัมน์ */
+:root[data-width="full"] .ss-concrete-fields .ss-form { max-width: none; }
+@media (min-width: 1180px) {
+	:root[data-width="full"] :is(.ss-steps, .ss-step-body, .ss-wizard, .ss-docform, .ss-docview),
+	:root[data-width="full"] .ss-docform:has(.has-insight),
+	:root[data-width="full"] .ss-split.ss-split--stack,
+	:root[data-width="full"] .ss-purchase-content > .ss-doc-frame,
+	:root[data-width="full"] .ss-purchase-content > .ss-doc-frame:has(.has-insight),
+	:root[data-width="full"] .ss-split:not(.ss-split--calendar, .ss-split--stack),
+	:root[data-width="full"] .ss-split:not(.ss-split--calendar, .ss-split--stack):not(:has(> .ss-split-side)) {
+		max-width: none;
+	}
+}
+
+/* โหมด "พอดี": เนื้อหาทุกหน้า (รายการ ตาราง Dashboard) กว้างไม่เกิน 1760px อยู่กลาง (ตกลง 2026-12-18)
+   ทำที่ padding ของ .ss-content (ไม่แตะ margin ของส่วนประกอบข้างใน) ฟอร์ม/เอกสารมีเพดานแคบกว่าของตัวเองอยู่แล้ว
+   .ss-content--full = หน้าแกนเวลา/กริด เต็มจอเสมอ: แผนงาน, Look-ahead, ทรัพยากร, การเงิน, ลงเวลา/กะ/เงินเดือน HR, BOQ */
+@media (min-width: 1180px) {
+	/* .ss-docform/.ss-docview จำกัดความกว้างที่ตัวเองแล้ว (padding % อิงกล่องแม่ ใช้ซ้อนกับ max-width ไม่ได้) */
+	:root:not([data-width="full"]) .ss-content:not(.ss-content--full, .ss-docform, .ss-docview) {
+		padding-left: max(var(--ss-content-l, var(--ss-content-x)), calc((100% - 1760px) / 2));
+		padding-right: max(var(--ss-content-r, var(--ss-content-x)), calc((100% - 1760px) / 2));
+	}
 }

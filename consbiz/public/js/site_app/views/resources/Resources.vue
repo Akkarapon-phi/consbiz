@@ -26,7 +26,7 @@
 				</button>
 			</template>
 		</TopBar>
-		<div class="ss-content">
+		<div class="ss-content ss-content--full">
 			<ListHead v-if="wide" class="ss-res-head" :model-value="view" :tabs="TABS" @update:model-value="open_pane" />
 			<div v-else class="ss-res-head">
 				<Segmented :model-value="view" :options="TABS" @update:model-value="open_pane" />

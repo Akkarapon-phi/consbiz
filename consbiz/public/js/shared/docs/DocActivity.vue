@@ -124,7 +124,7 @@ import Skeleton from "../components/Skeleton.vue";
 import Picker from "../components/Picker.vue";
 import RichText from "../components/RichText.vue";
 import DocAttachments from "./DocAttachments.vue";
-import { call, initials, post, show_error, time_ago, toast, tone } from "../api.js";
+import { ask, call, initials, post, show_error, time_ago, toast, tone } from "../api.js";
 
 const props = defineProps({ kind: String, name: String, doctype: String, comments_only: Boolean });
 const emit = defineEmits(["count"]);
@@ -222,7 +222,7 @@ async function comment() {
 }
 
 async function remove_comment(t) {
-	if (!window.confirm("ลบความคิดเห็นนี้?")) return;
+	if (!(await ask("ลบแล้วกู้คืนไม่ได้", { title: "ลบความคิดเห็น?", ok: "ลบ", danger: true }))) return;
 	try {
 		await post("consbiz.site_docs.delete_comment", {
 			kind: props.kind,

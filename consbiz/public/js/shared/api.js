@@ -51,6 +51,7 @@ export const state = reactive({
 	route_revision: 0,
 	direction: "fade", // forward | back | fade (สลับแท็บ)
 	toasts: [],
+	asks: [], // กล่องยืนยันที่รอคำตอบ (ask, ConfirmDialog.vue)
 	success: null,
 	busy: false,
 	get summary() {
@@ -157,11 +158,12 @@ export const post = (method, args) => call(method, args, { post: true });
 
 // อัปโหลดรูป (ยังไม่ผูกเอกสาร: server ผูกให้ทีหลัง หรือใช้ URL ในช่อง Attach Image)
 // attach = { doctype, docname } แนบกับเอกสารทันที (แบบปุ่มแนบไฟล์ของระบบเต็ม) ไม่ระบุ = อัปโหลดไว้ก่อน
-export async function upload(file, attach = null) {
+// is_public = ไฟล์สาธารณะ (/files/ เช่น โลโก้หัวกระดาษสัญญา) ค่าเริ่มต้นเป็นไฟล์ส่วนตัว
+export async function upload(file, attach = null, { is_public = false } = {}) {
 	const blob = await shrink_image(file);
 	const form = new FormData();
 	form.append("file", blob, file.name || `photo-${Date.now()}.jpg`);
-	form.append("is_private", "1");
+	form.append("is_private", is_public ? "0" : "1");
 	form.append("folder", "Home/Attachments");
 	if (attach) {
 		form.append("doctype", attach.doctype);
@@ -216,6 +218,12 @@ export function toast(message, type = "info", timeout = 3200) {
 		const index = state.toasts.findIndex((t) => t.id === id);
 		if (index >= 0) state.toasts.splice(index, 1);
 	}, timeout);
+}
+
+// กล่องยืนยันของแอปแทน window.confirm: if (!(await ask("ลบรายการนี้?", { danger: true, ok: "ลบ" }))) return;
+// title = หัวข้อสั้น (ไม่ใส่ก็ได้), note = แถบเตือนสีเหลืองใต้ข้อความ, ok/cancel = ข้อความปุ่ม
+export function ask(message, { title = "", note = "", ok = "ตกลง", cancel = "ยกเลิก", danger = false } = {}) {
+	return new Promise((resolve) => state.asks.push({ message, title, note, ok, cancel, danger, resolve }));
 }
 
 export function show_error(error) {
@@ -564,7 +572,11 @@ export function relative_date(value) {
 	return thai_date(value, { year: date.getFullYear() !== today.getFullYear() });
 }
 
-export const short_time = (value) => (value ? String(value).slice(0, 5) : "");
+// เวลา "HH:MM" จาก "9:00:00" (timedelta ของ Frappe ชั่วโมงหลักเดียว) หรือ "09:00:00"
+export const short_time = (value) => {
+	const m = /^(\d{1,2}):(\d{2})/.exec(String(value || ""));
+	return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "";
+};
 
 export function today() {
 	return boot.today || new Date().toISOString().slice(0, 10);

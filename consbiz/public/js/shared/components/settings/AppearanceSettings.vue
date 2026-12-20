@@ -1,4 +1,5 @@
-<!-- บัญชีของฉัน > การแสดงผล (avatar > บัญชีของฉัน, ตกลง 2026-11-18): โหมดสี ตามเครื่อง / สว่าง / มืด (shared/theme.js จำในเครื่องนี้) -->
+<!-- บัญชีของฉัน > การแสดงผล (avatar > บัญชีของฉัน, ตกลง 2026-11-18): โหมดสี ตามเครื่อง / สว่าง / มืด
+     + ความกว้างเนื้อหา พอดี / เต็มจอ (2026-12-18) ทั้งสองค่าจำในเครื่องนี้ (shared/theme.js) -->
 <template>
 	<div class="ss-settings-form">
 		<div class="ss-settings-form-inner">
@@ -27,13 +28,34 @@
 					</button>
 				</div>
 			</div>
+			<div class="as-row">
+				<div class="as-label">
+					<b>ความกว้างเนื้อหา</b>
+					<small>พอดี = ฟอร์มและเอกสารกว้างพออ่านง่ายและอยู่กลางจอ / เต็มจอ = ทุกหน้ายืดเต็มความกว้างจอ (ใช้กับจอกว้าง)</small>
+				</div>
+				<div class="as-themes" role="radiogroup" aria-label="ความกว้างเนื้อหา">
+					<button
+						v-for="w in WIDTH_OPTIONS"
+						:key="w.value"
+						type="button"
+						class="as-theme"
+						:class="{ 'is-active': width === w.value }"
+						role="radio"
+						:aria-checked="width === w.value"
+						@click="pick_width(w.value)"
+					>
+						<span class="as-swatch as-swatch--width" :class="`as-swatch--${w.value}`"><i></i></span>
+						<span>{{ w.label }}</span>
+					</button>
+				</div>
+			</div>
 		</div>
 	</div>
 </template>
 
 <script setup>
 import { ref } from "vue";
-import { get_theme, set_theme } from "../../theme.js";
+import { get_theme, get_width, set_theme, set_width } from "../../theme.js";
 
 const OPTIONS = [
 	{ value: "auto", label: "ตามเครื่อง" },
@@ -44,6 +66,16 @@ const theme = ref(get_theme());
 function pick(value) {
 	theme.value = value;
 	set_theme(value);
+}
+
+const WIDTH_OPTIONS = [
+	{ value: "fit", label: "พอดี" },
+	{ value: "full", label: "เต็มจอ" },
+];
+const width = ref(get_width());
+function pick_width(value) {
+	width.value = value;
+	set_width(value);
 }
 </script>
 
@@ -79,6 +111,21 @@ function pick(value) {
 .as-swatch--light { background: linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-light) 30%); }
 .as-swatch--dark { background: linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-dark) 30%); }
 .as-swatch--auto { background: linear-gradient(90deg, transparent 50%, var(--ss-preview-dark) 50%), linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-light) 30%); }
+/* ตัวอย่างความกว้าง: แถบบนกรมท่า + กล่องเนื้อหา (พอดี = กลางแคบ / เต็มจอ = เต็มกว้าง) */
+.as-swatch--width {
+	position: relative;
+	background: linear-gradient(var(--ss-preview-navy) 0 30%, var(--ss-preview-light) 30%);
+}
+.as-swatch--width i {
+	position: absolute;
+	top: 40%;
+	bottom: 12%;
+	border-radius: 3px;
+	background: var(--ss-brand-soft);
+	box-shadow: inset 0 0 0 1px var(--ss-border);
+}
+.as-swatch--fit i { left: 28%; right: 28%; }
+.as-swatch--full i { left: 8%; right: 8%; }
 @media (max-width: 767px) {
 	.as-row { flex-direction: column; align-items: stretch; }
 	.as-themes { justify-content: space-between; }

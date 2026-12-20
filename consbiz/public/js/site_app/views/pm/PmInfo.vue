@@ -247,6 +247,7 @@ const actions = computed(() => {
 			{
 				key: "cancel",
 				label: "ยกเลิก",
+				icon: "x",
 				tone: "soft",
 				disabled: busy.value,
 				onClick: cancel,
@@ -254,7 +255,7 @@ const actions = computed(() => {
 			{
 				key: "save",
 				label: "บันทึก",
-				icon: "check",
+				icon: "save",
 				tone: "primary",
 				disabled: !Object.keys(changes.value).length,
 				onClick: save,

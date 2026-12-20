@@ -119,6 +119,9 @@ doctype_js = {
 auto_cancel_exempted_doctypes = ["Retention Receivable", "Retention Payable"]
 
 
+# ไอคอน ConsERP / ConsOffice ใน Desktop ของ desk เห็นเฉพาะผู้ที่มีหมวดในแอปนั้น (consbiz/site_app.py)
+boot_session = ["consbiz.site_app.hide_desktop_icons"]
+
 doc_events = {
     # แจ้งเตือนขึ้นมือถือ/คอมพิวเตอร์ (Web Push, consbiz/web_push.py): ทุกรายการในกระดิ่ง
     "Notification Log": {"after_insert": "consbiz.web_push.on_notification_log"},
@@ -309,6 +312,7 @@ get_website_user_home_page = "consbiz.contractor_app.website_user_home_page"
 jinja = {
 	"methods": [
 		"consbiz.utils.thai_date",
+		"consbiz.utils.bank_account_text",
 		"consbiz.consbiz.doctype.bar_cut_plan.bar_cut_plan.shape_svg",
 		"consbiz.utils.name_with_title",
 		"consbiz.utils.thai_baht_text",

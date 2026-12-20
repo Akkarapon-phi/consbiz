@@ -12,7 +12,7 @@
 		<div v-if="!allowed" class="ss-content">
 			<Empty icon="alert" title="ไม่มีสิทธิ์ดูข้อมูลการเงิน" text="ต้องมีสิทธิ์เห็นงบต้นทุนของแผนงาน" />
 		</div>
-		<div v-else class="ss-content ss-fin">
+		<div v-else class="ss-content ss-content--full ss-fin">
 			<ListHead
 				v-if="wide"
 				v-model="tab"

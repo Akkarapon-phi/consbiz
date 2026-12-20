@@ -106,6 +106,7 @@
 import { computed, defineComponent, h, ref, useSlots } from "vue";
 import Icon from "./Icon.vue";
 import StatusTabs from "./StatusTabs.vue";
+import { action_icon } from "../form_actions.js";
 import DockMenu from "./DockMenu.vue";
 import { use_wide } from "../table.js";
 
@@ -173,7 +174,7 @@ const FormAction = defineComponent({
 				p.large ? "ss-btn--lg" : "ss-list-create",
 			];
 			const inner = [
-				a.icon ? h(Icon, { name: a.icon, size: a.tone === "primary" ? 18 : 17 }) : null,
+				h(Icon, { name: a.icon || action_icon(a.key, a.label), size: 18 }),
 				h("span", a.label),
 			];
 			if (a.href) {

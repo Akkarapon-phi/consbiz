@@ -7,7 +7,7 @@
 	<div>
 		<TopBar title="กะ" />
 
-		<div class="ss-content">
+		<div class="ss-content ss-content--full">
 			<ListHead
 				v-model="tab"
 				:tabs="TABS"

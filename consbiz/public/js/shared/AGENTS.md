@@ -40,6 +40,9 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - No desk: API via own fetch (`api.js`). A request aborted by leaving the page (e.g. switching to another bundle's section) is a silent error (`silent`),
   not "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้". Own router: `<base>/<section>/<view>/<params>`; a section's main page has no `<view>` in the URL, params follow the section.
 - CSS must be `@import`ed in the `<style>` of `AppShell.vue` (Frappe only embeds CSS that comes from .vue; importing .css directly deletes the JS file at build).
+- Never name CSS classes/ids with ad-blocker words: prefix `ad-`/`ads-`/`advert`, `banner`, `sponsor`, `promo`, `popup-ad` etc.
+  Cosmetic filters (EasyList in uBlock/AdBlock) hide them, so the page renders blank only for users with a blocker
+  (2026-12-19: the labour advance detail used `ad-*`, empty in the user's Chrome, fine in another browser; renamed `lav-*`).
 - Never put a root-level comment in `<template>` (next to the root element). Put it above `<template>` or inside the element.
   The `--production` build counts the comment as a root, so class/attrs from the parent (e.g. `ss-view`) are lost; dev builds don't show it.
   It once made the purchase/sales home wider than the screen with long project names.
@@ -51,6 +54,8 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   Money: `MoneyInput.vue` (shows 1,234.50, raw number while focused). Item rich text (Quill HTML): show with `RichText.vue`, edit with `RichEditor.vue`.
   HTML from desk must go through `sanitize_html` (api.js) before `v-html` every time (strips `span.ql-ui`; Quill 2 uses `li[data-list]` for ordered vs bullet).
 - `LiveCamera.vue` = live camera capture (getUserMedia, no file picker).
+- Confirmations = `await ask(message, { title, note, ok, cancel, danger })` from `api.js` (Promise<boolean>, `components/ConfirmDialog.vue` mounted once in AppShell,
+  queue `state.asks`, z-index 85 above sheets). Never use `window.confirm` (browser box, no app styling, shows the domain). Leave guards may return its promise.
 
 ## Shell, navigation and sections
 
@@ -81,6 +86,11 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Menu = `tab.when(boot)` (read permission `boot.can.view_*` / `boot.docs.<kind>.read`; opening by direct URL falls back to the section main page).
 - Create/send/export buttons = `boot.can.*` / `can_doc(kind, ptype)` (`site_docs.doc_permissions`); per-document buttons = `can_*` from the server.
   No permission = not shown (not disabled). The API always re-checks. New menus/buttons must be tied to a permission.
+- Sections that need a project (all site sections, office `labour`) are hidden without Project read (`site_sections` / `office_sections`);
+  `get_projects` then returns [] (never throws, every page load calls it) and the TopBar project filter hides (`boot.can.project`).
+  A section shown must open without a permission error: check every API its first page calls.
+- Desk Desktop icons "ConsERP"/"ConsOffice" (App type, Frappe only checks ERPNext access) are removed by `boot_session` →
+  `site_app.hide_desktop_icons` when the user has no section in that app (`DESKTOP_ICON_APPS`). New consbiz App icons go there too.
 - Delete in app: `components/DeleteSheet.vue` + `store_app.can_delete` / `delete_document` (draft or cancelled + delete permission). New document kinds with a view page must send `can_delete`.
 
 ## Settings (2026-12-16)
@@ -95,6 +105,8 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Never put a settings button in the TopBar or on the home page. `section.settings` / `groups[].settings` = topic opened first from ⋯.
 - Every section gets a "สิทธิ์การใช้งาน" topic automatically = `settings/PermissionSettings.vue` (`module` = "app:section") + `consbiz/app_settings.py` (wraps Frappe Custom DocPerm).
   Section documents are listed in `MODULES` there; new sections/documents must be added.
+  Switches are optimistic: flip on screen at once (client mirrors `REQUIRES`/`DEPENDENTS`), save in a queue per Role+DocType,
+  `set_role_permission` returns only that DocType's rules (`doctype_rules`); a failed save reloads the Role (`get_role_rules`). Keep both dependency maps in step.
 - Write endpoints of print formats, approvals and HR settings also require System Manager (`EDIT_ROLES`, `MANAGER_ROLES`). Labour accounts and contract templates use DocType permissions.
 - Dark mode in CSS = `:where([data-theme="dark"])`; never `@media (prefers-color-scheme: dark)`.
   In `<style scoped>` use `[data-theme="dark"] .x` (Vue puts `[data-v]` inside `:where` and nothing matches).

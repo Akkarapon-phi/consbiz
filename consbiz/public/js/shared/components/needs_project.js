@@ -6,7 +6,8 @@ import TopBar from "./TopBar.vue";
 import Empty from "./Empty.vue";
 import Icon from "./Icon.vue";
 
-export function needs_project(view, title) {
+// fallback = สิ่งที่แสดงแทนปุ่มเลือกโครงการ (เช่น ลงเวลาคนงาน: รายการรอบของทุกโครงการ)
+export function needs_project(view, title, fallback = null) {
 	return {
 		name: `NeedsProject${view.name || view.__name || ""}`,
 		setup() {
@@ -14,6 +15,8 @@ export function needs_project(view, title) {
 			return () =>
 				state.project
 					? h(view)
+					: fallback
+					? fallback()
 					: h("div", [
 							h(TopBar, { title }),
 							h("div", { class: "ss-content" }, [

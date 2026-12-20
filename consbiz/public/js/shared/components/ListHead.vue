@@ -75,18 +75,13 @@
 			<div v-if="$slots.filters" ref="filters_box" class="ss-list-filters">
 				<slot name="filters" />
 			</div>
-			<button
+			<FilterButton
 				v-if="onFilters"
-				type="button"
-				class="ss-tool ss-tool--filter"
-				:class="{ 'is-active': filter_count }"
-				aria-label="ตัวกรองทั้งหมด"
-				title="ตัวกรองทั้งหมด"
-				@click="onFilters"
-			>
-				<Icon name="sliders" :size="17" />
-				<span v-if="filter_count" class="ss-tab-count">{{ filter_count }}</span>
-			</button>
+				:count="filter_count"
+				:clearable="filter_clearable ?? true"
+				:on-clear="onClearFilters"
+				@open="onFilters"
+			/>
 		</div>
 		<slot />
 		<DockMenu
@@ -105,6 +100,7 @@ import Icon from "./Icon.vue";
 import DockMenu from "./DockMenu.vue";
 import StatusTabs from "./StatusTabs.vue";
 import ListSearch from "./ListSearch.vue";
+import FilterButton from "./FilterButton.vue";
 import { use_overflow_row } from "../table.js";
 
 // on* = ตัวจัดการ event (@refresh/@create/@filters) ประกาศเป็น prop เพื่อรู้ว่าหน้าส่งมาไหม (ไม่ส่ง = ไม่มีปุ่ม)
@@ -121,6 +117,9 @@ const props = defineProps({
 	create_disabled: Boolean,
 	create_title: String,
 	filter_count: Number,
+	// ปุ่ม × ของปุ่มตัวกรอง (ส่ง @clear-filters มา) ซ่อนได้เมื่อตัวกรองที่เหลือล้างที่ปุ่มนี้ไม่ได้
+	filter_clearable: { type: Boolean, default: null },
+	onClearFilters: Function,
 	onRefresh: Function,
 	onCreate: Function,
 	onFilters: Function,

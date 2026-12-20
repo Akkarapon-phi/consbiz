@@ -3,8 +3,8 @@
 		v-if="format"
 		:open="html_open"
 		:html="print_html"
-		:width="PRINT_W"
-		:height="1123"
+		:width="landscape ? PRINT_H : PRINT_W"
+		:height="landscape ? PRINT_W : PRINT_H"
 		:document_kind="doctype"
 		fit_height
 		:name="name"
@@ -50,6 +50,7 @@ const props = defineProps({
 	format: String,
 	pdf_url: String,
 	with_copies: { type: Boolean, default: true }, // false = แบบที่ไม่มีต้นฉบับ/สำเนา (เช่น รายงานประจำวัน)
+	landscape: Boolean, // A4 แนวนอน (print_html.landscape เช่น ใบลงเวลาคนงาน)
 });
 const pdf = ref(false);
 defineExpose({ print });
@@ -59,6 +60,7 @@ defineExpose({ print });
 // = หน้าตัวอย่าง iframe ของหน้าพิมพ์ Frappe (/printview เอกสารแบ่งหน้าเองด้วย paginate.js) ติ๊กต้นฉบับ/สำเนา PDF แชร์/ดาวน์โหลด = แบบเดียวกันผ่าน Chrome
 // แบบอื่น (Print Designer ฯลฯ) = PdfViewer ตามเดิม
 const PRINT_W = 794;
+const PRINT_H = 1123;
 function print() {
 	if (props.format) open_html();
 	else if (props.pdf_url) pdf.value = true;

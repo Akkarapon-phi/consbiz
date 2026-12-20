@@ -4,7 +4,7 @@
 	<div class="ss-boq-form" :class="{ 'no-tools': doc && !draft }">
 		<TopBar :title="title" :subtitle="doc?.customer" back_to="boq" no_project />
 
-		<div class="ss-content ss-boq-content">
+		<div class="ss-content ss-content--full ss-boq-content">
 			<FormHead
 				v-if="doc"
 				class="ss-boq-tabbar"
@@ -450,17 +450,7 @@ import PlanMenu from "../../../site_app/views/pm/planner/PlanMenu.vue";
 import BoqItemInput from "./BoqItemInput.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
-import {
-	boot,
-	call,
-	go,
-	post,
-	set_leave_guard,
-	show_error,
-	state,
-	today,
-	toast,
-} from "../../../shared/api.js";
+import { ask as ask_confirm, boot, call, go, post, set_leave_guard, show_error, state, toast, today } from "../../../shared/api.js";
 
 const API = "consbiz.boq_app";
 const EXCEL = "consbiz.consbiz.doctype.boq.boq_excel";
@@ -1150,7 +1140,7 @@ async function finish_import() {
 
 watch([doc, rows], () => (dirty.value = true), { deep: true });
 set_leave_guard(
-	async () => !dirty.value || window.confirm("ยังไม่ได้บันทึก ออกจากหน้านี้หรือไม่")
+	async () => !dirty.value || ask_confirm("การแก้ไขที่ยังไม่บันทึกจะหายไป", { title: "ออกจากหน้านี้?", ok: "ออกโดยไม่บันทึก", cancel: "อยู่ต่อ", danger: true })
 );
 // จัดลำดับ/ระดับเปลี่ยนโดยความสูงตารางไม่เปลี่ยน ResizeObserver จึงไม่พอ
 watch(

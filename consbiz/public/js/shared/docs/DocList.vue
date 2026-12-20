@@ -46,6 +46,8 @@
 				:loading="loading"
 				:create="can_create ? `สร้าง${config.label}` : ''"
 				:filter_count="filter_count"
+				:filter_clearable="active_filters.length > 0"
+				@clear-filters="clear_filters"
 				@refresh="reload"
 				@create="go_doc(kind, 'form', { name: 'new' })"
 				@filters="filter_sheet = true"
@@ -123,17 +125,11 @@
 						:placeholder="search_placeholder"
 					/>
 				</label>
-				<button
-					type="button"
-					class="ss-tool ss-tool--filter"
-					:class="{ 'is-active': active_filters.length }"
-					@click="filter_sheet = true"
-				>
-					<Icon name="sliders" :size="17" />
-					<span v-if="active_filters.length" class="ss-tab-count">{{
-						active_filters.length
-					}}</span>
-				</button>
+				<FilterButton
+					:count="active_filters.length"
+					@open="filter_sheet = true"
+					@clear="clear_filters"
+				/>
 			</div>
 
 			<!-- ตัวกรองที่ใช้อยู่ -->
@@ -464,6 +460,7 @@ import DocCard from "./DocCard.vue";
 import DocTable from "./DocTable.vue";
 import DocPreview from "./DocPreview.vue";
 import ProjectFilter from "./ProjectFilter.vue";
+import FilterButton from "../components/FilterButton.vue";
 import ListHead from "../components/ListHead.vue";
 import StatusTabs from "../components/StatusTabs.vue";
 import { use_shortcuts } from "../shortcuts.js";

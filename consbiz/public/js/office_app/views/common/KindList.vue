@@ -85,7 +85,8 @@
 				</template>
 				<template #party="{ row }">
 					<template v-if="table_pair">
-						<span class="ss-cell-main" :title="kind.party(row)">{{ kind.party(row) || "—" }}</span>
+						<span class="ss-cell-main" :title="party_text(row)">{{ party_text(row) || "—" }}</span>
+						<small v-if="table_pair.sub?.(row)">{{ table_pair.sub(row) }}</small>
 						<small v-if="table_pair.project && row.project" :title="project_text(row)">
 							{{ project_text(row) }}
 						</small>
@@ -156,7 +157,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
@@ -184,13 +185,16 @@ import {
 } from "../../../shared/api.js";
 import { LIST_KINDS } from "./kinds.js";
 
-const props = defineProps({ list_params: Object });
-const view = state.route.view;
+// kind_view = ใช้ชนิดนี้แทนชื่อหน้าใน URL (หน้าอื่นฝังรายการไว้ เช่น ลงเวลาคนงานตอนยังไม่เลือกโครงการ)
+const props = defineProps({ list_params: Object, kind_view: String });
+const view = props.kind_view || state.route.view;
 const kind = LIST_KINDS[view];
-const project_filter = view.startsWith("acc-") && (kind.table_pair?.project || ["acc-sales-tax", "acc-purchase-tax"].includes(view));
+const project_filter = kind.project_filter || view.startsWith("acc-") && (kind.table_pair?.project || ["acc-sales-tax", "acc-purchase-tax"].includes(view));
 const can_create = !!boot[kind.boot]?.[view]?.create;
 const formatted_amount = (row) => [money(row[kind.amount]), kind.amount_currency && row.currency].filter(Boolean).join(" ");
 const table_pair = kind.table_pair;
+// table_pair.party / sub = ข้อความหลัก/บรรทัดรองของคอลัมน์ตาราง (ถ้าต่างจาก kind.party ที่การ์ดมือถือใช้)
+const party_text = (row) => (table_pair?.party || kind.party)(row);
 const project_text = (row) => row.project_name || row.project;
 const doc_number = { key: "name", label: "เลขที่", sort: true, class: "col-no" };
 const date_column = { key: kind.date, label: kind.date_label, sort: true, class: "col-date is-date" };
@@ -206,8 +210,8 @@ const COLUMNS = table_pair
 			{ ...doc_number, label: "เลขที่ / สถานะ" },
 			{
 				key: "party",
-				label: table_pair.project ? `${kind.party_label} / โครงการ` : kind.party_label,
-				sort: kind.party,
+				label: table_pair.party_label || (table_pair.project ? `${kind.party_label} / โครงการ` : kind.party_label),
+				sort: table_pair.party || kind.party,
 				class: "col-flex-party",
 			},
 			...before_date,
@@ -246,8 +250,8 @@ const tabs = computed(() =>
 			label: f.label,
 			count: (rows.value || []).filter((row) => in_filter(f, row)).length,
 		}))
-		// "รอฉันอนุมัติ" แสดงเมื่อมีเท่านั้น (คนส่วนใหญ่ไม่ใช่ผู้อนุมัติ)
-		.filter((t) => t.value !== "mine" || t.count || filter.value === "mine")
+		// "รอฉันอนุมัติ" / "มอบให้ฉัน" แสดงเมื่อมีเท่านั้น (คนส่วนใหญ่ไม่ใช่ผู้อนุมัติ)
+		.filter((t) => !["mine", "assigned"].includes(t.value) || t.count || filter.value === t.value)
 );
 const shown = computed(() => {
 	const active = kind.filters.find((f) => f.value === filter.value) || kind.filters[0];
@@ -257,7 +261,12 @@ const shown = computed(() => {
 	);
 });
 
-const open = (row) => go(...kind.open(row));
+const choose_project = inject("choose_project", null);
+const open = (row) => {
+	// ชนิดที่หน้าเอกสารต้องมีโครงการ (เช่น รอบลงเวลาคนงาน): เลือกโครงการของแถวก่อนเปิด
+	if (kind.project_of && row.project && row.project !== state.project?.name) choose_project?.(kind.project_of(row));
+	go(...kind.open(row));
+};
 const create = () => go(...kind.create());
 
 let list_job = 0;
@@ -282,7 +291,7 @@ async function load() {
 
 const emit = defineEmits(["filter"]);
 watch(filter, (value) => {
-	if (!props.list_params) remember_tab(view, value, default_filter);
+	if (!props.list_params && !props.kind_view) remember_tab(view, value, default_filter);
 	emit("filter", value);
 });
 watch([scope_key, () => JSON.stringify(props.list_params)], () => {

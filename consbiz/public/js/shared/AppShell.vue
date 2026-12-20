@@ -284,6 +284,7 @@
 		</Sheet>
 
 		<SectionLauncher :open="launcher" @close="launcher = false" />
+		<ConfirmDialog />
 
 		<div class="ss-toasts" aria-live="polite">
 			<TransitionGroup name="ss-toast">
@@ -338,6 +339,7 @@ import { on_help_key, shortcut_help } from "./shortcuts.js";
 import { install_mode, start_install } from "./install.js";
 import { is_admin, module_settings_title, module_topics, personal_pages } from "./settings_pages.js";
 import SectionLauncher from "./components/SectionLauncher.vue";
+import ConfirmDialog from "./components/ConfirmDialog.vue";
 import Desktop from "./components/Desktop.vue";
 import { app, app_of, is_desktop, is_filter_section, is_tab } from "./app.js";
 import { APP_LABELS, group_of, is_company_section, module_badge, module_groups, MODULE_META } from "./modules.js";
@@ -760,6 +762,24 @@ if (!boot.guest) {
 // "?" = แผ่นคีย์ลัด (เฉพาะแอปที่เปิด app.shortcuts)
 window.addEventListener("keydown", on_help_key);
 onBeforeUnmount(() => window.removeEventListener("keydown", on_help_key));
+
+// scrollbar ของหน้าซ่อนอัตโนมัติ (CSS: html[data-scrolling] ใน style.css): แสดงขณะเลื่อน และขณะเมาส์อยู่ชิดขอบขวา (จะลากแถบได้)
+let scroll_timer = null;
+function show_scrollbar() {
+	document.documentElement.dataset.scrolling = "";
+	clearTimeout(scroll_timer);
+	scroll_timer = setTimeout(() => delete document.documentElement.dataset.scrolling, 900);
+}
+function near_scrollbar(event) {
+	if (event.clientX >= document.documentElement.clientWidth - 4) show_scrollbar();
+}
+window.addEventListener("scroll", show_scrollbar, { passive: true });
+window.addEventListener("mousemove", near_scrollbar, { passive: true });
+onBeforeUnmount(() => {
+	window.removeEventListener("scroll", show_scrollbar);
+	window.removeEventListener("mousemove", near_scrollbar);
+	clearTimeout(scroll_timer);
+});
 provide("user_menu", { open: user_menu, toggle: toggle_header_user_menu });
 // เมนูของหมวดบนแถบบน (SectionTabs.vue ใน TopBar จอ ≥768)
 provide("section_nav", { tabs, active_view, open_tab, group_members, group_label });

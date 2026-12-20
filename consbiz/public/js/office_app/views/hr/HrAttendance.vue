@@ -18,7 +18,7 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content">
+		<div class="ss-content ss-content--full">
 			<div v-if="data && data.payroll_based_on !== 'Attendance'" class="ss-banner tone-amber hr-banner">
 				<Icon name="alert" :size="20" />
 				<div>

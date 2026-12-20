@@ -1,6 +1,7 @@
 <!-- แก้ข้อความแบบ Text Editor (ตัวหนา/เอียง/ขีดเส้นใต้/ลำดับเลข/หัวข้อย่อย) ให้ข้อความจากระบบเต็มไม่เสียรูปแบบ
      doc_tools = เพิ่มปุ่มเยื้อง/ลดเยื้อง (class ql-indent-N แบบ Quill) + slot tools ต่อท้ายแถบ (เช่น แทรกตัวแปรของสัญญาจ้าง)
-     ref.insert(text) = แทรกข้อความตรงเคอร์เซอร์ล่าสุดในช่อง (ไม่มี = ท้ายข้อความ)
+     ref.insert(text) = แทรกข้อความตรงเคอร์เซอร์ล่าสุดในช่อง (ไม่มี = ท้ายข้อความ) ref.insert_html(html) = แทรก HTML (เช่น ป้ายตัวแปร)
+     to_view / from_view (ตกลง 2026-12-19) = แปลงค่าที่เก็บ ↔ HTML ในช่อง (เช่น {{ key }} ↔ ป้ายตัวแปรของสัญญา) ค่าที่ส่งออกผ่าน sanitize_html เสมอ
      ค่า = HTML ที่ผ่าน sanitize_html แล้ว ระบบเต็ม (Quill) เปิดต่อได้ปกติ -->
 <template>
 	<div class="ss-rich-editor" :class="{ 'is-focus': focused }">
@@ -54,6 +55,8 @@ const props = defineProps({
 	placeholder: { type: String, default: "" },
 	doc_tools: Boolean,
 	disabled: Boolean,
+	to_view: { type: Function, default: null },
+	from_view: { type: Function, default: null },
 });
 const emit = defineEmits(["update:modelValue"]);
 
@@ -72,13 +75,14 @@ let last = null;
 function load(html) {
 	const clean = sanitize_html(html);
 	if (area.value && clean !== last) {
-		area.value.innerHTML = clean;
+		area.value.innerHTML = props.to_view ? props.to_view(clean) : clean;
 		last = clean;
 	}
 }
 
 function emit_value() {
-	last = sanitize_html(area.value.innerHTML);
+	const html = area.value.innerHTML;
+	last = sanitize_html(props.from_view ? props.from_view(html) : html);
 	emit("update:modelValue", last);
 }
 
@@ -145,7 +149,14 @@ function indent(step) {
 	emit_value();
 }
 
-defineExpose({ insert });
+function insert_html(html) {
+	if (props.disabled) return;
+	restore();
+	document.execCommand("insertHTML", false, html);
+	emit_value();
+}
+
+defineExpose({ insert, insert_html, area });
 
 function on_blur() {
 	focused.value = false;

@@ -68,7 +68,7 @@
 		</TopBar>
 
 		<template v-if="error">
-			<div class="ss-content">
+			<div class="ss-content ss-content--full">
 				<Empty icon="layers" :title="error" :text="readonly ? 'สร้างแผนงานก่อสร้างของโครงการในระบบเต็มก่อน' : 'แก้แผนงานได้เฉพาะผู้ที่มีสิทธิ์แก้ไขแผนงานก่อสร้าง'" />
 			</div>
 		</template>

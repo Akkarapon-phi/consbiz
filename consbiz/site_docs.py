@@ -1761,13 +1761,15 @@ def item_uoms(item_code):
 def print_html_of(doctype):
 	"""แบบพิมพ์ที่ใช้ในแอปเป็น HTML ของ ConsERP ที่แบ่งหน้าเอง (print_settings.COPIES_FORMATS) = ปุ่มพิมพ์เปิดหน้าตัวอย่าง iframe
 	(คม เร็ว ติ๊กต้นฉบับ/สำเนา) ไม่ใช่ = None (ปุ่มพิมพ์เปิด PdfViewer ตามเดิม)"""
-	from consbiz.print_settings import COPIES_FORMATS, HTML_FORMATS
+	from consbiz.print_settings import COPIES_FORMATS, HTML_FORMATS, LANDSCAPE_FORMATS
 	from consbiz.site_app import print_options
 
 	print_format, _generator = print_options(doctype)
 	if print_format in COPIES_FORMATS:
 		return {"format": print_format, "copies": 1}
-	return {"format": print_format, "copies": 0} if print_format in HTML_FORMATS else None
+	if print_format not in HTML_FORMATS:
+		return None
+	return {"format": print_format, "copies": 0, "landscape": int(print_format in LANDSCAPE_FORMATS)}
 
 
 @frappe.whitelist()
@@ -1775,7 +1777,7 @@ def html_format_pdf(doctype, name):
 	"""PDF ของเอกสารที่ใช้แบบพิมพ์ HTML (print_settings.HTML_FORMATS เช่น Daily Report) ปุ่มแชร์/โหลดของหน้าตัวอย่าง
 	HTML ไม่มีไฟล์จากเว็บ จึงไม่รอ Chromium โหลดฟอนต์ (ทางของ download_pdf ใช้ ~60 วินาที ถ้า URL ไซต์เข้าไม่ถึง)"""
 	from consbiz.consbiz.doctype.construction_management.print_pdf import render_pdf
-	from consbiz.print_settings import HTML_FORMATS, standalone_html
+	from consbiz.print_settings import HTML_FORMATS, LANDSCAPE_FORMATS, standalone_html
 
 	print_format = (print_html_of(doctype) or {}).get("format")
 	if print_format not in HTML_FORMATS:
@@ -1783,7 +1785,8 @@ def html_format_pdf(doctype, name):
 	frappe.has_permission(doctype, "read", name, throw=True)
 	frappe.local.response.filename = f"{name}.pdf"
 	# ขอบ 0: แผ่น A4 ของ paginate.js มีขอบในตัวแล้ว ใส่ซ้ำ = Chromium ย่อทั้งแผ่น ไม่ตรงหน้าตัวอย่าง
-	frappe.local.response.filecontent = render_pdf(standalone_html(doctype, name, print_format), 210, 297, 0)
+	width, height = (297, 210) if print_format in LANDSCAPE_FORMATS else (210, 297)
+	frappe.local.response.filecontent = render_pdf(standalone_html(doctype, name, print_format), width, height, 0)
 	frappe.local.response.type = "pdf"
 
 
