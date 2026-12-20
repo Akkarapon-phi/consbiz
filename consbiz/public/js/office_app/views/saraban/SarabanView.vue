@@ -1,39 +1,35 @@
 <!-- ดูเอกสารสารบรรณ (kinds.js) ต้นแบบ = หน้าดูเอกสารโครงการ (ProjectDocView.vue): หัวเอกสาร + ข้อมูล + แถบปุ่มล่าง
      ร่าง = แก้/Submit/ลบ, Submit แล้ว: หนังสือเข้า = เสนออนุมัติ/พิจารณา/ถอนเรื่อง/เปลี่ยนผู้อนุมัติ,
      หนังสือออก = บันทึกสถานะ, ใบนำส่ง = บันทึกการส่ง/รับ + สร้างใบปะหน้า, ใบปะหน้า = พิมพ์ตามขนาดซอง
-     แก้ฉบับ (amend) และไฟล์แนบใช้ระบบเต็ม -->
+     หนังสือเข้า/ออก: ไฟล์แนบสำหรับตรวจสอบแสดงในหน้า (SarabanFiles.vue) → เสร็จสิ้น = ปิดเรื่องและลบไฟล์แนบ
+     แก้ฉบับ (amend) ใช้ระบบเต็ม -->
 <template>
 	<div>
-		<TopBar :title="kind.label" :subtitle="params.name" :back_to="params.kind" />
+		<TopBar :title="kind.label" :subtitle="params.name" :back_to="params.kind">
+			<template #status>
+				<span v-if="doc" class="ss-tag" :class="`tone-${doc.status_tone}`">{{ doc.status_label }}</span>
+				<span v-if="due" class="ss-tag" :class="`tone-${due.tone}`">{{ due.text }}</span>
+				<span v-if="age" class="ss-tag tone-gray">{{ age.text }}</span>
+			</template>
+		</TopBar>
 
-		<div class="ss-content">
-			<FormHead
-				v-if="view"
-				model-value="main"
-				:tabs="[{ value: 'main', label: kind.label }]"
-				:actions="actions"
-				:menu="menu"
-				:busy="busy"
-				:on-print="view.pdf_url ? () => open_pdf(view.pdf_url) : null"
-			/>
-			<Skeleton v-if="!view" :rows="4" />
-			<div v-else class="ss-split">
-				<div class="ss-split-main">
-					<div class="ss-doc-head">
-						<div class="ss-doc-head-top">
-							<span class="ss-tag" :class="`tone-${doc.status_tone}`">{{
-								doc.status_label
-							}}</span>
-							<span class="ss-doc-date">{{ doc.name }}</span>
-						</div>
-						<h2 class="ss-section-title">{{ heading }}</h2>
-						<div class="ss-facts ss-facts--grid">
-							<div v-for="f in facts" :key="f.label" class="ss-fact">
-								<span>{{ f.label }}</span
-								><b>{{ f.value }}</b>
-							</div>
-						</div>
-					</div>
+		<div class="ss-content ss-docview">
+			<div class="ss-doc-frame">
+				<div v-if="view" class="ss-doc-stick">
+					<FormHead
+						model-value="main"
+						:tabs="[{ value: 'main', label: kind.label }]"
+						:actions="actions"
+						:menu="menu"
+						:busy="busy"
+						:on-print="view.pdf_url ? () => open_pdf(view.pdf_url) : null"
+					/>
+				</div>
+				<Skeleton v-if="!view" :rows="4" />
+				<div v-else class="ss-doc-sheet ss-doc-sheet--flat">
+					<MiniSteps :steps="steps" />
+					<div :class="tracked ? 'ss-split' : 'ss-split-main'">
+					<div class="ss-split-main">
 
 					<div v-if="waiting_me" class="ss-banner tone-amber">
 						<Icon name="alert" :size="22" />
@@ -43,91 +39,105 @@
 						</div>
 					</div>
 
-					<div v-for="b in notes" :key="b.label">
-						<h2 class="ss-section-title">{{ b.label }}</h2>
-						<p class="ss-note-line ss-pre">{{ b.text }}</p>
+					<div class="ss-doc-cards">
+						<section class="ss-doc-card">
+							<h2 class="ss-doc-card-title"><Icon :name="kind.icon" :size="18" /> ข้อมูลเอกสาร</h2>
+							<dl class="ss-doc-fields ss-doc-fields--flow">
+								<div class="is-wide">
+									<dt>{{ params.kind === "envelopes" ? "ถึง" : "เรื่อง" }}</dt>
+									<dd>{{ heading }}</dd>
+								</div>
+								<div v-for="f in facts" :key="f.label" :class="{ 'is-grow': f.wide }">
+									<dt>{{ f.label }}</dt>
+									<dd :class="{ 'is-empty': f.value === '–' }">{{ f.value }}</dd>
+								</div>
+								<div v-for="b in inline_notes" :key="b.label" class="is-wide">
+									<dt>{{ b.label }}</dt>
+									<dd class="ss-pre">{{ b.text }}</dd>
+								</div>
+							</dl>
+						</section>
+
+						<section v-if="card_notes.length || view.prints?.length || view.envelopes?.length" class="ss-doc-card">
+							<h2 class="ss-doc-card-title"><Icon name="file" :size="18" /> รายละเอียด</h2>
+							<dl class="ss-doc-fields">
+								<div v-for="b in card_notes" :key="b.label" class="is-wide">
+									<dt>{{ b.label }}</dt>
+									<dd class="ss-pre">{{ b.text }}</dd>
+								</div>
+								<div v-if="view.prints?.length" class="is-wide">
+									<dt>พิมพ์</dt>
+									<dd class="ss-chips">
+										<button
+											v-for="p in view.prints"
+											:key="p.format"
+											type="button"
+											class="ss-btn ss-btn--soft"
+											@click="open_pdf(p.url, p.format)"
+										>
+											<Icon name="printer" :size="16" /> {{ p.format }}
+										</button>
+									</dd>
+								</div>
+								<div v-if="view.envelopes?.length" class="is-wide">
+									<dt>ใบปะหน้าซอง</dt>
+									<dd class="ss-chips">
+										<button
+											v-for="e in view.envelopes"
+											:key="e.name"
+											type="button"
+											class="ss-chip ss-link"
+											@click="go('saraban-doc', { kind: 'envelopes', name: e.name })"
+										>
+											<Icon name="mail" :size="12" /> {{ e.name }}
+										</button>
+									</dd>
+								</div>
+							</dl>
+						</section>
 					</div>
 
-					<!-- ใบปะหน้า: พิมพ์ตามขนาดซอง -->
-					<template v-if="view.prints?.length">
-						<h2 class="ss-section-title">พิมพ์</h2>
-						<div class="ss-chips">
-							<button
-								v-for="p in view.prints"
-								:key="p.format"
-								type="button"
-								class="ss-btn ss-btn--soft"
-								@click="open_pdf(p.url, p.format)"
-							>
-								<Icon name="printer" :size="16" /> {{ p.format }}
-							</button>
-						</div>
-					</template>
+					<SarabanFiles
+						v-if="tracked && doc.docstatus < 2"
+						:kind="params.kind"
+						:name="params.name"
+						:files="view.files || []"
+						:can-attach="!!view.can_attach"
+						:done="is_done"
+						@reload="load"
+						@updated="(v) => (view = v)"
+					/>
 
-					<!-- ใบนำส่ง: ใบปะหน้าที่สร้างจากใบนี้ -->
-					<template v-if="view.envelopes?.length">
-						<h2 class="ss-section-title">ใบปะหน้าซอง</h2>
-						<div class="ss-chips">
-							<button
-								v-for="e in view.envelopes"
-								:key="e.name"
-								type="button"
-								class="ss-chip ss-link"
-								@click="go('saraban-doc', { kind: 'envelopes', name: e.name })"
-							>
-								<Icon name="mail" :size="12" /> {{ e.name }}
-							</button>
-						</div>
-					</template>
-				</div>
-
-				<aside v-if="doc.items" class="ss-split-side">
-					<h2 class="ss-section-title">รายการเอกสาร ({{ doc.items.length }})</h2>
-					<Empty v-if="!doc.items.length" icon="file" title="ไม่มีรายการ" />
-					<div v-else class="ss-list">
-						<div
-							v-for="(row, i) in doc.items"
-							:key="row.name"
-							class="ss-card"
-							:style="{ '--i': i }"
-						>
-							<div class="ss-card-head">
-								<span class="ss-card-main">
-									<span class="ss-card-title">{{
-										row.description || row.document_no || row.reference_name
-									}}</span>
-									<span class="ss-card-meta">
-										{{
-											SOURCE_LABELS[row.reference_doctype] ||
-											row.reference_doctype ||
-											"พิมพ์เอง"
-										}}
-										{{ row.document_no ? `· ${row.document_no}` : "" }}
-									</span>
-								</span>
-								<span v-if="row.amount" class="ss-qty"
-									><b>{{ money(row.amount) }}</b></span
-								>
-							</div>
-							<div class="ss-chips">
-								<span v-if="row.date" class="ss-chip"
-									><Icon name="calendar" :size="12" />
-									{{ thai_date(row.date, { year: true }) }}</span
-								>
-								<span v-if="row.qty" class="ss-chip"
-									>{{ num(row.qty) }} {{ row.unit || "" }}</span
-								>
-								<span v-if="row.remark" class="ss-chip">{{ row.remark }}</span>
-							</div>
-						</div>
+					<section v-if="doc.items" class="ss-doc-card">
+						<h2 class="ss-doc-card-title">
+							<Icon name="layers" :size="18" /> รายการเอกสาร ({{ doc.items.length }})
+						</h2>
+						<Empty v-if="!doc.items.length" icon="file" title="ไม่มีรายการ" />
+						<DataTable v-else :rows="doc.items" :columns="ITEM_COLUMNS" row_key="name">
+							<template #description="{ row }">
+								<span class="ss-cell-main">{{ row.description || row.reference_name || "—" }}</span>
+								<small>{{
+									[SOURCE_LABELS[row.reference_doctype] || (row.reference_doctype ? "" : "พิมพ์เอง"), row.document_no]
+										.filter(Boolean)
+										.join(" · ")
+								}}</small>
+							</template>
+							<template #date="{ row }">{{ row.date ? thai_date(row.date, { year: true }) : "—" }}</template>
+							<template #qty="{ row }">{{ row.qty ? `${num(row.qty)} ${row.unit || ""}` : "—" }}</template>
+							<template #amount="{ row }">{{ row.amount ? money(row.amount) : "—" }}</template>
+						</DataTable>
 						<div v-if="items_total" class="ss-fact">
 							<span>ยอดรวม</span><b>{{ money(items_total) }}</b>
 						</div>
+					</section>
 					</div>
-				</aside>
+					<aside v-if="tracked" class="ss-split-side">
+						<SarabanFollow ref="follow" :kind="params.kind" :name="params.name" :due_date="doc.due_date" />
+					</aside>
+					</div>
+				</div>
 			</div>
 		</div>
-
 
 		<DeleteSheet
 			:open="deleting"
@@ -238,18 +248,24 @@
 		<!-- แก้หลัง Submit: สถานะหนังสือออก / การส่งของใบนำส่ง -->
 		<Sheet
 			:open="!!updating"
-			:title="params.kind === 'transmittals' ? 'บันทึกการส่ง' : 'บันทึกสถานะ'"
+			:title="update_title"
 			@close="updating = null"
 		>
 			<div v-if="updating" class="ss-form">
-				<div v-if="params.kind === 'letters-out'" class="ss-field">
-					<span class="ss-field-label">สถานะเอกสาร</span>
-					<SelectBox
-						v-model="updating.document_status"
-						label="สถานะเอกสาร"
-						:options="LETTER_OUT_STATUS"
-					/>
-				</div>
+				<template v-if="tracked">
+					<div v-if="params.kind === 'letters-out'" class="ss-field">
+						<span class="ss-field-label">สถานะเอกสาร</span>
+						<SelectBox
+							v-model="updating.document_status"
+							label="สถานะเอกสาร"
+							:options="LETTER_OUT_STATUS"
+						/>
+					</div>
+					<label class="ss-field">
+						<span class="ss-field-label">กำหนดตอบกลับ</span>
+						<DateInput v-model="updating.due_date" label="กำหนดตอบกลับ" clearable />
+					</label>
+				</template>
 				<template v-else>
 					<label class="ss-field">
 						<span class="ss-field-label">วันที่ส่ง</span>
@@ -290,9 +306,13 @@
 </template>
 
 <script setup>
+import SarabanFiles from "./SarabanFiles.vue";
+import SarabanFollow from "./SarabanFollow.vue";
+import DataTable from "../../../shared/components/DataTable.vue";
+import MiniSteps from "../../../shared/components/MiniSteps.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
-import { computed, inject, ref } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Empty from "../../../shared/components/Empty.vue";
@@ -319,6 +339,7 @@ import {
 } from "../../../shared/api.js";
 import {
 	API,
+	DONE,
 	LETTER_OUT_STATUS,
 	LI,
 	SARABAN_KINDS,
@@ -330,6 +351,13 @@ const reload_summary = inject("reload_summary");
 const params = state.route.params;
 const kind = SARABAN_KINDS[params.kind];
 
+const ITEM_COLUMNS = [
+	{ key: "description", label: "รายการ", class: "col-flex-party" },
+	{ key: "date", label: "วันที่", class: "is-date col-nowrap" },
+	{ key: "qty", label: "จำนวน", class: "col-nowrap" },
+	{ key: "amount", label: "จำนวนเงิน", class: "is-num col-nowrap" },
+];
+
 const view = ref(null);
 const doc = computed(() => view.value?.doc);
 const busy = ref(false);
@@ -340,6 +368,9 @@ const approver = ref(null);
 const deciding = ref(null);
 const updating = ref(null);
 const pdf = ref(null);
+const follow = ref(null);
+// ขั้นอนุมัติ/ไฟล์แนบลงประวัติ: โหลดคอลัมน์ติดตามใหม่ทุกครั้งที่ข้อมูลเอกสารเปลี่ยน (ครั้งแรกคอลัมน์โหลดเอง)
+watch(view, (now, before) => before && follow.value?.reload());
 
 const date = (value) => (value ? thai_date(value, { year: true }) : "–");
 const label = (field) => doc.value.labels?.[field] || doc.value[field] || "–";
@@ -354,11 +385,13 @@ const facts = computed(() => {
 			["เลขที่หนังสือ", d.document_no || "–"],
 			["ลงวันที่", date(d.document_date)],
 			["ลงรับวันที่", date(d.receive_date)],
+			["กำหนดตอบกลับ", date(d.due_date)],
 			["ผู้รับ", d.receiver_name || d.receiver || "–"],
 			["บริษัท", d.company || "–"],
 			["โครงการ", label("project")],
 			...(d.approver ? [["ผู้อนุมัติ", d.approver_name || d.approver]] : []),
 			...(d.approve_date ? [["วันที่พิจารณา", date(d.approve_date)]] : []),
+			...(d.complete_date ? [["วันที่เสร็จสิ้น", date(d.complete_date)]] : []),
 		],
 		"letters-out": [
 			["ลงวันที่", date(d.document_date)],
@@ -366,8 +399,10 @@ const facts = computed(() => {
 			["ผู้ส่ง", d.sender_name || d.sender || "–"],
 			["ผู้รับ", d.receiver || "–"],
 			["วันที่รับ", date(d.receive_date)],
+			["กำหนดตอบกลับ", date(d.due_date)],
 			["บริษัท", d.company || "–"],
 			["โครงการ", label("project")],
+			...(d.complete_date ? [["วันที่เสร็จสิ้น", date(d.complete_date)]] : []),
 		],
 		transmittals: [
 			["วันที่", date(d.date)],
@@ -393,7 +428,8 @@ const facts = computed(() => {
 			...(d.reference_name ? [["อ้างอิง", d.reference_name]] : []),
 		],
 	};
-	return list[params.kind].map(([l, value]) => ({ label: l, value }));
+	const wide = ["โครงการ", "ผู้รับ", "ผู้รับ (ผู้ติดต่อ)", "อ้างอิง"];
+	return list[params.kind].map(([l, value]) => ({ label: l, value, wide: wide.includes(l) }));
 });
 
 const notes = computed(() => {
@@ -414,6 +450,9 @@ const notes = computed(() => {
 		},
 	].filter((b) => b.text);
 });
+// หนังสือเข้ามีแค่หมายเหตุผู้อนุมัติ: รวมไว้ในการ์ดข้อมูลเอกสาร (ไม่แยกการ์ดรายละเอียด)
+const inline_notes = computed(() => (params.kind === "letters-in" ? notes.value : []));
+const card_notes = computed(() => (params.kind === "letters-in" ? [] : notes.value));
 // ที่อยู่จาก get_address_display เป็น HTML (<br>) แสดงเป็นข้อความหลายบรรทัด
 function strip(html) {
 	if (!html) return "";
@@ -421,6 +460,65 @@ function strip(html) {
 	box.innerHTML = html.replace(/<br\s*\/?>/gi, "\n");
 	return box.textContent.trim();
 }
+
+// แถบขั้นตอน (ร่าง = ขั้นแรก ยกเลิก = ขั้นปัจจุบันเป็น error)
+function track(labels, current, cancelled) {
+	return labels.map((label, i) => ({
+		label,
+		state: cancelled && i === current ? "error" : i < current ? "done" : i === current ? "current" : "todo",
+	}));
+}
+const steps = computed(() => {
+	const d = doc.value;
+	if (!d) return [];
+	const cancelled = d.docstatus === 2;
+	if (params.kind === "letters-in") {
+		const at = { [LI.PROPOSE]: 2, [LI.APPROVED]: 4, [LI.REJECTED]: 4, [LI.DONE]: 5 }[d.status] ?? 1;
+		const list = ["ร่าง", "ลงรับ", "รออนุมัติ", d.status === LI.REJECTED ? "ไม่อนุมัติ" : "อนุมัติ", "เสร็จสิ้น"];
+		const out = track(list, d.docstatus === 0 ? 0 : at, cancelled);
+		if (d.status === LI.REJECTED && !cancelled) out[3].state = "error";
+		return out;
+	}
+	if (params.kind === "letters-out") {
+		const answered = ["อนุมัติ", "ไม่อนุมัติ"].includes(d.document_status);
+		const done = d.document_status === DONE;
+		const at = d.docstatus === 0 ? 0 : done ? 5 : answered ? 4 : d.document_status === "พิจารณา" ? 2 : 1;
+		return track(["ร่าง", "ส่งแล้ว", "พิจารณา", answered ? d.document_status : "ได้คำตอบ", "เสร็จสิ้น"], at, cancelled);
+	}
+	if (params.kind === "transmittals") {
+		const at = d.docstatus === 0 ? 0 : d.received_date ? 3 : d.sent_date ? 2 : 1;
+		return track(["ร่าง", "รอส่ง", "ส่งแล้ว", "รับแล้ว"], at, cancelled);
+	}
+	return track(["ร่าง", "ส่งแล้ว"], d.docstatus === 0 ? 0 : 1, cancelled);
+});
+
+const tracked = computed(() => ["letters-in", "letters-out"].includes(params.kind));
+// เสร็จสิ้นแล้ว (หนังสือเข้า status / หนังสือออก document_status) ไฟล์แนบถูกลบแล้ว
+const is_done = computed(() => (params.kind === "letters-in" ? doc.value?.status : doc.value?.document_status) === DONE);
+// กำหนดตอบกลับ (due_left จาก server: ลบ = เลยกำหนด) เหลือ ≤3 วันเป็นสีส้ม เลยกำหนดเป็นสีแดง
+const due = computed(() => {
+	const left = doc.value?.due_left;
+	if (left == null) return null;
+	if (left < 0) return { text: `เลยกำหนด ${-left} วัน`, tone: "rose" };
+	if (left === 0) return { text: "ครบกำหนดวันนี้", tone: "amber" };
+	return { text: `เหลือ ${left} วัน`, tone: left <= 3 ? "amber" : "gray" };
+});
+
+// อายุของเรื่องที่ยังค้าง: หนังสือเข้าที่ยังไม่อนุมัติ นับจากวันลงรับ / หนังสือออกที่ยังไม่ได้คำตอบ นับจากวันส่ง / ใบนำส่งที่ส่งแล้วยังไม่ได้รับ
+const age = computed(() => {
+	const d = doc.value;
+	if (!d || d.docstatus !== 1 || d.due_left != null) return null;
+	const since = {
+		"letters-in": [LI.APPROVED, LI.REJECTED, LI.DONE].includes(d.status) ? null : d.receive_date,
+		"letters-out": ["อนุมัติ", "ไม่อนุมัติ", DONE].includes(d.document_status) ? null : d.sent_date,
+		transmittals: d.received_date ? null : d.sent_date,
+	}[params.kind];
+	if (!since) return null;
+	const days = Math.floor((new Date(today()) - new Date(since)) / 86400000);
+	if (days < 0) return null;
+	const what = { "letters-in": "ค้างมา", "letters-out": "รอคำตอบมา", transmittals: "ส่งแล้วรอรับมา" }[params.kind];
+	return { text: days ? `${what} ${days} วัน` : `${what} วันนี้`, late: days >= 7 };
+});
 
 const items_total = computed(() =>
 	(doc.value.items || []).reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
@@ -480,8 +578,9 @@ const actions = computed(() => {
 		},
 		next: [
 			v.can_propose && { label: LABELS.send, icon: "send", run: () => choose("propose") },
+			v.can_complete && { label: "เสร็จสิ้น", icon: "check", run: ask_complete },
 			v.can_update && {
-				label: params.kind === "transmittals" ? "บันทึกการส่ง" : "บันทึกสถานะ",
+				label: update_title.value,
 				run: open_update,
 			},
 			v.can_envelope && {
@@ -529,6 +628,16 @@ const menu = computed(() => {
 function ask(options) {
 	confirm.value = options;
 }
+function ask_complete() {
+	const count = view.value.files?.length || 0;
+	ask({
+		title: "ดำเนินการเสร็จสิ้น",
+		text: `บันทึกว่าดำเนินการหนังสือนี้เรียบร้อยแล้ว${count ? ` ไฟล์แนบ ${count} ไฟล์จะถูกลบ (กู้คืนไม่ได้)` : ""}`,
+		button: "บันทึกเสร็จสิ้น",
+		danger: count > 0,
+		run: () => run(() => post(`${API}.complete`, { kind: params.kind, name: params.name }), "ดำเนินการเสร็จสิ้นแล้ว"),
+	});
+}
 function choose(mode) {
 	approver.value = null;
 	choosing.value = mode;
@@ -536,6 +645,9 @@ function choose(mode) {
 function open_pdf(url, title) {
 	pdf.value = { url, title: title || kind.label };
 }
+const update_title = computed(() =>
+	params.kind === "transmittals" ? "บันทึกการส่ง" : params.kind === "letters-in" ? "แก้กำหนดตอบกลับ" : "บันทึกสถานะ"
+);
 function open_update() {
 	const d = doc.value;
 	updating.value =
@@ -545,7 +657,9 @@ function open_update() {
 					received_by: d.received_by,
 					received_date: d.received_date,
 			  }
-			: { document_status: d.document_status };
+			: params.kind === "letters-out"
+			? { document_status: d.document_status, due_date: d.due_date }
+			: { due_date: d.due_date };
 }
 
 async function run(task, message) {

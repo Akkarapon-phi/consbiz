@@ -2,7 +2,12 @@
 // kind เป็นชื่อหน้ารายการด้วย เพราะหน้าดู/ฟอร์มไฮไลต์เมนูตาม params.kind (kind_pages ของ office_app.bundle.js)
 // สถานะในแถว: status_label / status_tone มาจาก server (saraban.status_of)
 
+import { thai_date } from "../../../shared/api.js";
+
 export const API = "consbiz.saraban";
+
+// 2026-12-19: รายการใช้ table_pair (สถานะอยู่ใต้เลขที่ เหมือนรายการบัญชี) คอลัมน์กว้าง = เรื่อง + บรรทัดรอง (เลขที่หนังสือ / ผู้รับ)
+const date_cell = (key, label) => ({ key, label, format: (r) => (r[key] ? thai_date(r[key], { year: true }) : "") });
 
 // สถานะของหนังสือเข้า (ค่าใน DocType เป็นภาษาไทย ตรงกับ LI_* ใน saraban.py)
 export const LI = {
@@ -10,7 +15,11 @@ export const LI = {
 	PROPOSE: "เสนออนุมัติ",
 	APPROVED: "อนุมัติ",
 	REJECTED: "ไม่อนุมัติ",
+	DONE: "เสร็จสิ้น", // ปิดเรื่องแล้ว ไฟล์แนบถูกลบ (saraban.complete)
 };
+
+// ขั้นเสร็จสิ้นของหนังสือเข้า/ออก (saraban.DONE): บันทึกด้วยปุ่ม "เสร็จสิ้น" เท่านั้น จึงไม่อยู่ใน LETTER_OUT_STATUS
+export const DONE = "เสร็จสิ้น";
 
 export const LETTER_OUT_STATUS = [
 	{ value: "ดำเนินการ", label: "ดำเนินการ" },
@@ -40,6 +49,21 @@ export const SOURCE_LABELS = {
 	"Retention Invoice": "ใบเบิกเงินประกันผลงาน",
 };
 
+// กำหนดตอบกลับ: due_left (server) = วันที่เหลือ ลบ = เลยกำหนด null = ไม่มีกำหนด/เรื่องจบแล้ว
+export function due_text(row) {
+	const left = row.due_left;
+	if (left == null) return "";
+	if (left < 0) return `เลยกำหนด ${-left} วัน`;
+	if (left === 0) return "ครบกำหนดวันนี้";
+	return left <= 3 ? `อีก ${left} วันครบกำหนด` : "";
+}
+const overdue = (row) => row.due_left != null && row.due_left < 0;
+// ข้อความใต้สถานะ: กำหนดตอบ / งานที่มอบให้เรา (ต่อท้ายด้วยข้อความเฉพาะชนิด)
+const notes = (extra) => (row) =>
+	[due_text(row), row.to_ack ? "มอบให้คุณ" : "", extra?.(row)].filter(Boolean).join(" · ") || null;
+const todo_tab = { value: "assigned", label: "มอบให้ฉัน", test: (r) => !!r.to_ack };
+const overdue_tab = { value: "overdue", label: "เลยกำหนด", test: overdue };
+
 const is = (status) => (row) => row.docstatus === 1 && row.status === status;
 const draft = (row) => row.docstatus === 0;
 
@@ -55,14 +79,23 @@ export const SARABAN_KINDS = {
 		party_label: "เลขที่หนังสือ",
 		date: "receive_date",
 		date_label: "ลงรับ",
+		table_pair: {
+			party: (r) => r.title,
+			party_label: "เรื่อง / เลขที่หนังสือ",
+			sub: (r) => r.document_no,
+			fields: [{ key: "project", label: "โครงการ" }, date_cell("document_date", "ลงวันที่")],
+			after_date: [date_cell("due_date", "กำหนดตอบ"), { key: "approver_name", label: "ผู้อนุมัติ" }],
+		},
 		search: ["name", "title", "document_no", "receiver_name", "approver_name", "project"],
 		filters: [
 			{
 				value: "todo",
 				label: "รอดำเนินการ",
 				test: (r) =>
-					draft(r) || (r.docstatus === 1 && [LI.WAIT, LI.REJECTED].includes(r.status)),
+					draft(r) || (r.docstatus === 1 && [LI.WAIT, LI.REJECTED, LI.APPROVED].includes(r.status)),
 			},
+			todo_tab,
+			overdue_tab,
 			{
 				value: "mine",
 				label: "รอฉันอนุมัติ",
@@ -70,6 +103,7 @@ export const SARABAN_KINDS = {
 			},
 			{ value: "waiting", label: "รออนุมัติ", test: is(LI.PROPOSE) },
 			{ value: "approved", label: "อนุมัติแล้ว", test: is(LI.APPROVED) },
+			{ value: "done", label: "เสร็จสิ้น", test: is(LI.DONE) },
 			{ value: "all", label: "ทั้งหมด", test: () => true },
 		],
 	},
@@ -82,14 +116,23 @@ export const SARABAN_KINDS = {
 		party_label: "ผู้รับ",
 		date: "sent_date",
 		date_label: "วันที่ส่ง",
+		table_pair: {
+			party: (r) => r.title,
+			party_label: "เรื่อง / ผู้รับ",
+			sub: (r) => r.receiver,
+			fields: [{ key: "project", label: "โครงการ" }],
+			after_date: [date_cell("due_date", "กำหนดตอบ"), { key: "sender_name", label: "ผู้ส่ง" }, date_cell("receive_date", "วันที่รับ")],
+		},
 		search: ["name", "title", "receiver", "sender_name", "project"],
 		filters: [
+			todo_tab,
+			overdue_tab,
 			{
 				value: "open",
 				label: "ดำเนินการ",
 				test: (r) =>
 					draft(r) ||
-					(r.docstatus === 1 && !["อนุมัติ", "ไม่อนุมัติ"].includes(r.document_status)),
+					(r.docstatus === 1 && r.document_status !== DONE),
 			},
 			{
 				value: "done",
@@ -97,6 +140,7 @@ export const SARABAN_KINDS = {
 				test: (r) =>
 					r.docstatus === 1 && ["อนุมัติ", "ไม่อนุมัติ"].includes(r.document_status),
 			},
+			{ value: "finished", label: "เสร็จสิ้น", test: (r) => r.docstatus === 1 && r.document_status === DONE },
 			{ value: "all", label: "ทั้งหมด", test: () => true },
 		],
 	},
@@ -109,6 +153,13 @@ export const SARABAN_KINDS = {
 		party_label: "ผู้รับ",
 		date: "date",
 		date_label: "วันที่",
+		table_pair: {
+			party: (r) => r.title,
+			party_label: "เรื่อง / ผู้รับ",
+			sub: (r) => r.recipient_name || recipient_label(r.recipient_type),
+			fields: [{ key: "project", label: "โครงการ" }],
+			after_date: [date_cell("sent_date", "วันที่ส่ง")],
+		},
 		search: ["name", "title", "recipient_name", "project"],
 		filters: [
 			{ value: "draft", label: "ร่าง", test: draft },
@@ -145,4 +196,5 @@ for (const [key, kind] of Object.entries(SARABAN_KINDS)) {
 		create: () => ["saraban-form", { kind: key, name: "new" }],
 	});
 }
-SARABAN_KINDS["letters-in"].note = (row) => (row.status === LI.PROPOSE ? row.approver_name : null);
+SARABAN_KINDS["letters-in"].status_note = notes((row) => (row.status === LI.PROPOSE ? row.approver_name : null));
+SARABAN_KINDS["letters-out"].status_note = notes();

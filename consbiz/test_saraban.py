@@ -32,7 +32,7 @@ class IntegrationTestSaraban(IntegrationTestCase):
 		return self.save(
 			"letters-in",
 			{
-				"document_no": "T-1",
+				"document_no": f"T-{frappe.generate_hash(length=8)}",
 				"title": "ทดสอบหนังสือเข้า",
 				"document_date": "2026-11-14",
 				"company": COMPANY,
@@ -112,6 +112,83 @@ class IntegrationTestSaraban(IntegrationTestCase):
 		self.assertEqual(view["doc"]["document_status"], "อนุมัติ")
 		# ช่องที่ไม่ได้อยู่ใน after ไม่ถูกแก้
 		self.assertEqual(view["doc"]["title"], "หนังสือออก")
+
+	def letter_out(self, **extra):
+		return self.save(
+			"letters-out",
+			{
+				"title": "หนังสือออกติดตาม",
+				"document_date": "2026-11-14",
+				"company": COMPANY,
+				"sender": "Administrator",
+				"sent_date": "2026-11-14",
+				"document_status": "ดำเนินการ",
+				**extra,
+			},
+			submit=1,
+		)["name"]
+
+	def test_due_date_overdue_and_closed(self):
+		name = self.letter_out(due_date="2026-11-20")
+		view = saraban.get_view("letters-out", name)
+		self.assertLess(view["doc"]["due_left"], 0)
+		row = next(r for r in saraban.get_list("letters-out") if r["name"] == name)
+		self.assertLess(row["due_left"], 0)
+		# ตอบแล้ว = ไม่นับว่าเลยกำหนด และแก้กำหนดหลัง Submit ได้
+		saraban.update_submitted("letters-out", name, json.dumps({"document_status": "อนุมัติ"}))
+		self.assertIsNone(saraban.get_view("letters-out", name)["doc"]["due_left"])
+		view = saraban.update_submitted("letters-out", name, json.dumps({"due_date": "2030-01-01"}))
+		self.assertEqual(str(view["doc"]["due_date"]), "2030-01-01")
+
+	def test_letter_in_due_date_editable_after_submit(self):
+		name = self.letter_in()
+		self.assertIsNone(saraban.get_view("letters-in", name)["doc"]["due_left"])
+		view = saraban.update_submitted("letters-in", name, json.dumps({"due_date": "2020-01-01"}))
+		self.assertLess(view["doc"]["due_left"], 0)
+		self.assertTrue(view["can_update"])
+
+	def test_assign_acknowledge(self):
+		approver = make_approver()
+		name = self.letter_in()
+		data = saraban.assign_doc("letters-in", name, approver, note="ช่วยตรวจ")
+		self.assertEqual([a["user"] for a in data["assignments"]], [approver])
+		self.assertFalse(data["assignments"][0]["done"])
+		self.assertEqual(
+			frappe.db.count("ToDo", {**saraban.todo_filters(approver), "reference_name": name}), 1
+		)
+		# ผู้ถูกมอบหมายติ๊กรับทราบ: งานปิด มีบรรทัดรับทราบในประวัติ และไม่นับเป็นงานค้าง
+		frappe.set_user(approver)
+		try:
+			data = saraban.acknowledge("letters-in", name)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertTrue(data["assignments"][0]["done"])
+		self.assertIn("ack", [t["type"] for t in data["timeline"]])
+		self.assertEqual(frappe.db.count("ToDo", saraban.todo_filters(approver)), 0)
+		self.assertRaises(frappe.ValidationError, saraban.acknowledge, "letters-in", name)
+
+	def test_approval_todo_is_not_assignment(self):
+		approver = make_approver()
+		name = self.letter_in()
+		saraban.propose(name, approver)
+		self.assertEqual(saraban.get_activity("letters-in", name)["assignments"], [])
+		self.assertEqual(frappe.db.count("ToDo", saraban.todo_filters(approver)), 0)
+
+	def test_assignee_needs_access_and_remove(self):
+		name = self.letter_out()
+		self.assertRaises(frappe.ValidationError, saraban.assign_doc, "letters-out", name, "Guest")
+		approver = make_approver()
+		data = saraban.assign_doc("letters-out", name, approver)
+		data = saraban.remove_assignment("letters-out", name, data["assignments"][0]["name"])
+		self.assertEqual(data["assignments"], [])
+
+	def test_comment(self):
+		name = self.letter_out()
+		saraban.add_comment("letters-out", name, "<p>รับเรื่องแล้ว</p>")
+		comment = next(t for t in saraban.get_activity("letters-out", name)["timeline"] if t["type"] == "comment")
+		self.assertTrue(comment["mine"])
+		data = saraban.delete_comment("letters-out", name, comment["name"])
+		self.assertFalse([t for t in data["timeline"] if t["type"] == "comment"])
 
 	def test_transmittal_and_envelope(self):
 		name = self.save(

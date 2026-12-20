@@ -19,7 +19,9 @@
   "column_break_vpgo",
   "receiver",
   "receive_date",
+  "due_date",
   "document_status",
+  "complete_date",
   "more_tab",
   "column_break_qzpt",
   "naming_series",
@@ -109,11 +111,26 @@
   },
   {
    "allow_on_submit": 1,
+   "description": "\u0e43\u0e0a\u0e49\u0e15\u0e34\u0e14\u0e15\u0e32\u0e21\u0e40\u0e23\u0e37\u0e48\u0e2d\u0e07\u0e04\u0e49\u0e32\u0e07 \u0e40\u0e25\u0e22\u0e01\u0e33\u0e2b\u0e19\u0e14\u0e41\u0e25\u0e49\u0e27\u0e02\u0e36\u0e49\u0e19\u0e2a\u0e35\u0e43\u0e19\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23",
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "label": "\u0e01\u0e33\u0e2b\u0e19\u0e14\u0e15\u0e2d\u0e1a\u0e01\u0e25\u0e31\u0e1a"
+  },
+  {
+   "allow_on_submit": 1,
    "fieldname": "document_status",
    "fieldtype": "Select",
    "in_standard_filter": 1,
    "label": "\u0e2a\u0e16\u0e32\u0e19\u0e30\u0e40\u0e2d\u0e01\u0e2a\u0e32\u0e23",
-   "options": "\u0e14\u0e33\u0e40\u0e19\u0e34\u0e19\u0e01\u0e32\u0e23\n\u0e1e\u0e34\u0e08\u0e32\u0e23\u0e13\u0e32\n\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34\n\u0e44\u0e21\u0e48\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34"
+   "options": "\u0e14\u0e33\u0e40\u0e19\u0e34\u0e19\u0e01\u0e32\u0e23\n\u0e1e\u0e34\u0e08\u0e32\u0e23\u0e13\u0e32\n\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34\n\u0e44\u0e21\u0e48\u0e2d\u0e19\u0e38\u0e21\u0e31\u0e15\u0e34\n\u0e40\u0e2a\u0e23\u0e47\u0e08\u0e2a\u0e34\u0e49\u0e19"
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "eval:doc.document_status=='\u0e40\u0e2a\u0e23\u0e47\u0e08\u0e2a\u0e34\u0e49\u0e19'",
+   "fieldname": "complete_date",
+   "fieldtype": "Date",
+   "label": "\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e40\u0e2a\u0e23\u0e47\u0e08\u0e2a\u0e34\u0e49\u0e19",
+   "read_only": 1
   },
   {
    "fieldname": "more_tab",
@@ -154,7 +171,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-22 09:07:06.535519",
+ "modified": "2026-12-19 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Letter Out",

@@ -20,92 +20,94 @@
 			<Skeleton v-if="!setup" :rows="4" />
 			<div v-else class="ss-split">
 				<div class="ss-split-main">
-					<div class="ss-form">
-						<!-- หนังสือเข้า -->
+					<div class="ss-form" :class="{ 'ss-form--grid': ['letters-in', 'letters-out'].includes(params.kind) }">
+						<!-- หนังสือเข้า / หนังสือออก: ตารางช่องกระชับ (ชื่อเรื่องเต็มแถว วันที่ช่องเล็ก 4 ช่องต่อแถว) -->
 						<template v-if="params.kind === 'letters-in'">
-							<label class="ss-field">
+							<label class="ss-field is-wide">
 								<span class="ss-field-label">ชื่อเรื่อง<em>*</em></span>
 								<input v-model="doc.title" class="ss-input" />
 							</label>
-							<div class="ss-form-row">
-								<label class="ss-field">
-									<span class="ss-field-label">เลขที่หนังสือ<em>*</em></span>
-									<input
-										v-model="doc.document_no"
-										class="ss-input"
-										placeholder="เลขที่ตามหนังสือ"
-									/>
-								</label>
-								<label class="ss-field">
-									<span class="ss-field-label">ลงวันที่<em>*</em></span>
-									<DateInput v-model="doc.document_date" label="ลงวันที่" />
-								</label>
-							</div>
-							<div class="ss-form-row">
-								<Picker
-									v-model="doc.receiver"
-									label="ผู้รับ"
-									:display_value="labels.receiver"
-									:remote_fn="(q) => search('User', q)"
-									required
-									@select="(o) => (labels.receiver = o?.label)"
+							<label class="ss-field is-half">
+								<span class="ss-field-label">เลขที่หนังสือ<em>*</em></span>
+								<input
+									v-model="doc.document_no"
+									class="ss-input"
+									placeholder="เลขที่ตามหนังสือ"
+									:aria-invalid="!!no_check?.duplicate"
 								/>
-								<label class="ss-field">
-									<span class="ss-field-label">ลงรับวันที่<em>*</em></span>
-									<DateInput v-model="doc.receive_date" label="ลงรับวันที่" />
-								</label>
-							</div>
+								<span v-if="no_check?.duplicate" class="ss-field-error" role="alert">
+									เลขนี้ซ้ำกับ {{ no_check.duplicate.name }}
+									<template v-if="no_check.duplicate.title">({{ no_check.duplicate.title }})</template>
+									<button
+										v-if="no_check.suggest"
+										type="button"
+										class="ss-link"
+										@click="doc.document_no = no_check.suggest"
+									>
+										ใช้ {{ no_check.suggest }}
+									</button>
+								</span>
+							</label>
+							<label class="ss-field">
+								<span class="ss-field-label">ลงวันที่<em>*</em></span>
+								<DateInput v-model="doc.document_date" label="ลงวันที่" />
+							</label>
+							<label class="ss-field">
+								<span class="ss-field-label">ลงรับวันที่<em>*</em></span>
+								<DateInput v-model="doc.receive_date" label="ลงรับวันที่" />
+							</label>
+							<Picker
+								v-model="doc.receiver"
+								class="is-half"
+								label="ผู้รับ"
+								:display_value="labels.receiver"
+								:remote_fn="(q) => search('User', q)"
+								required
+								@select="(o) => (labels.receiver = o?.label)"
+							/>
+							<label class="ss-field">
+								<span class="ss-field-label">กำหนดตอบกลับ</span>
+								<DateInput v-model="doc.due_date" label="กำหนดตอบกลับ" clearable />
+							</label>
 						</template>
 
-						<!-- หนังสือออก -->
 						<template v-else-if="params.kind === 'letters-out'">
-							<label class="ss-field">
+							<label class="ss-field is-wide">
 								<span class="ss-field-label">ชื่อเรื่อง<em>*</em></span>
 								<input v-model="doc.title" class="ss-input" />
 							</label>
-							<div class="ss-form-row">
-								<label class="ss-field">
-									<span class="ss-field-label">ลงวันที่<em>*</em></span>
-									<DateInput v-model="doc.document_date" label="ลงวันที่" />
-								</label>
-								<label class="ss-field">
-									<span class="ss-field-label">วันที่ส่ง<em>*</em></span>
-									<DateInput v-model="doc.sent_date" label="วันที่ส่ง" />
-								</label>
-							</div>
+							<label class="ss-field">
+								<span class="ss-field-label">ลงวันที่<em>*</em></span>
+								<DateInput v-model="doc.document_date" label="ลงวันที่" />
+							</label>
+							<label class="ss-field">
+								<span class="ss-field-label">วันที่ส่ง<em>*</em></span>
+								<DateInput v-model="doc.sent_date" label="วันที่ส่ง" />
+							</label>
+							<label class="ss-field">
+								<span class="ss-field-label">วันที่รับ</span>
+								<DateInput v-model="doc.receive_date" label="วันที่รับ" clearable />
+							</label>
+							<label class="ss-field">
+								<span class="ss-field-label">กำหนดตอบกลับ</span>
+								<DateInput v-model="doc.due_date" label="กำหนดตอบกลับ" clearable />
+							</label>
 							<Picker
 								v-model="doc.sender"
+								class="is-half"
 								label="ผู้ส่ง"
 								:display_value="labels.sender"
 								:remote_fn="(q) => search('User', q)"
 								required
 								@select="(o) => (labels.sender = o?.label)"
 							/>
-							<div class="ss-form-row">
-								<label class="ss-field">
-									<span class="ss-field-label">ผู้รับ</span>
-									<input
-										v-model="doc.receiver"
-										class="ss-input"
-										placeholder="ชื่อหน่วยงาน / บุคคล"
-									/>
-								</label>
-								<label class="ss-field">
-									<span class="ss-field-label">วันที่รับ</span>
-									<DateInput
-										v-model="doc.receive_date"
-										label="วันที่รับ"
-										clearable
-									/>
-								</label>
-							</div>
+							<label class="ss-field is-half">
+								<span class="ss-field-label">ผู้รับ</span>
+								<input v-model="doc.receiver" class="ss-input" placeholder="ชื่อหน่วยงาน / บุคคล" />
+							</label>
 							<div class="ss-field">
 								<span class="ss-field-label">สถานะเอกสาร</span>
-								<SelectBox
-									v-model="doc.document_status"
-									label="สถานะเอกสาร"
-									:options="LETTER_OUT_STATUS"
-								/>
+								<SelectBox v-model="doc.document_status" label="สถานะเอกสาร" :options="LETTER_OUT_STATUS" />
 							</div>
 						</template>
 
@@ -482,7 +484,7 @@
 <script setup>
 import FormHead from "../../../shared/components/FormHead.vue";
 import { step_actions } from "../../../shared/form_actions.js";
-import { computed, inject, reactive, ref } from "vue";
+import { computed, inject, reactive, ref, watch } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
@@ -655,10 +657,37 @@ function add_pulled() {
 	pull.value = null;
 }
 
+// ---------------------------------------------------------------- เลขที่หนังสือเข้าห้ามซ้ำ (ตรวจระหว่างพิมพ์, server ตรวจซ้ำตอนบันทึก)
+const no_check = ref(null);
+let no_timer = 0;
+watch(
+	() => [doc.document_no, doc.company],
+	() => {
+		clearTimeout(no_timer);
+		no_check.value = null;
+		if (params.kind !== "letters-in" || !doc.document_no?.trim() || !doc.company) return;
+		no_timer = setTimeout(async () => {
+			const asked = doc.document_no;
+			try {
+				const result = await call(`${API}.check_document_no`, {
+					document_no: asked,
+					company: doc.company,
+					name: doc.name || undefined,
+				});
+				if (asked === doc.document_no) no_check.value = result;
+			} catch {
+				// ตรวจไม่ได้ก็ไม่ขวาง server ตรวจตอนบันทึกอยู่แล้ว
+			}
+		}, 400);
+	}
+);
+
 // ---------------------------------------------------------------- บันทึก
 async function save(submit) {
 	if (REQUIRED[params.kind].some((f) => !doc[f]))
 		return show_error(new Error("กรอกช่องที่มีเครื่องหมาย * ให้ครบ"));
+	if (no_check.value?.duplicate)
+		return show_error(new Error(`เลขที่หนังสือซ้ำกับ ${no_check.value.duplicate.name} กรุณากำหนดเลขให้ต่างกัน`));
 	saving.value = true;
 	try {
 		const items = doc.items.map(({ _key, _new, ...r }) => r);

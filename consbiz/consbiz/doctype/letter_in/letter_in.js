@@ -21,6 +21,7 @@ const LI = {
 	S_PROPOSE: "เสนออนุมัติ",
 	S_APPROVED: "อนุมัติ",
 	S_REJECTED: "ไม่อนุมัติ",
+	S_DONE: "เสร็จสิ้น", // ปิดเรื่องแล้ว (ConsERP saraban.complete ลบไฟล์แนบ)
 	S_WITHDRAWN: "รอเสนอ", // สถานะหลังถอนเรื่อง
 	NOTIFY: true, // แจ้งเตือนผู้อนุมัติผ่าน Assign To
 	ICON_SEND: "send",
@@ -62,7 +63,7 @@ function li_render_stepper(frm) {
 
 	let current = 0; // รอเสนอ / ร่าง / ว่าง
 	if (status === LI.S_PROPOSE) current = 1;
-	else if (is_approved || is_rejected) current = steps.length; // ครบทุกขั้น
+	else if (is_approved || is_rejected || status === LI.S_DONE) current = steps.length; // ครบทุกขั้น
 
 	li_inject_stepper_css();
 
@@ -113,6 +114,7 @@ function li_stepper_note(frm, status) {
 	if (status === LI.S_PROPOSE && name) {
 		return __("รออนุมัติจาก {0}", [`<b>${name}</b>`]);
 	}
+	if (status === LI.S_DONE) return __("ดำเนินการเสร็จสิ้น");
 	if (status === LI.S_APPROVED || status === LI.S_REJECTED) {
 		let txt = `${status}${name ? ` ${__("โดย")} <b>${name}</b>` : ""}${
 			date ? ` ${__("วันที่")} ${date}` : ""
@@ -149,7 +151,7 @@ function li_setup_buttons(frm) {
 	const me = frappe.session.user;
 
 	// 1) ยังไม่เสนอ / ถอนเรื่องแล้ว / ไม่อนุมัติ -> เสนออนุมัติ (ใหม่) ได้
-	if (![LI.S_PROPOSE, LI.S_APPROVED].includes(status)) {
+	if (![LI.S_PROPOSE, LI.S_APPROVED, LI.S_DONE].includes(status)) {
 		const label = __("เสนออนุมัติ");
 		const btn = frm.add_custom_button(label, () => li_approver_dialog(frm, "propose"));
 		frm.change_custom_button_type(label, null, "primary");
