@@ -240,3 +240,24 @@ class IntegrationTestSelfAdvance(IntegrationTestCase):
 		self.assertEqual(stage(), "repaying")
 		repay = approvals.repayment_of(row.name)
 		self.assertEqual((repay["total"], repay["deducted"], repay["remaining"]), (5000, 0, 5000))
+
+	def test_company_permission_scoping(self):
+		row = self.request(4000)
+		perm = frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": APPROVER,
+				"allow": "Company",
+				"for_value": "_Test Company 1",
+			}
+		).insert(ignore_permissions=True)
+		try:
+			self.assertEqual(self.as_user(APPROVER, self_advance.allowed_companies), ["_Test Company 1"])
+			self.assertFalse(self.as_user(APPROVER, self_advance.can_access_company, COMPANY))
+			pending = self.as_user(APPROVER, self_advance.get_approvals)["advances"]
+			self.assertNotIn(row.name, [a.name for a in pending])
+			self.assertRaises(
+				frappe.PermissionError, self.as_user, APPROVER, self_advance.review_advance, row.name, 1
+			)
+		finally:
+			frappe.delete_doc("User Permission", perm.name, ignore_permissions=True, force=True)

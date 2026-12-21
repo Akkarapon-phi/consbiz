@@ -420,11 +420,33 @@ def get_claim(name):
 	return data
 
 
+def allowed_companies(user=None):
+	"""บริษัทที่ผู้ใช้เห็นได้จาก User Permission (None = ไม่จำกัดบริษัท)"""
+	user = user or frappe.session.user
+	if user == "Administrator":
+		return None
+	companies = frappe.get_all(
+		"User Permission",
+		filters={"user": user, "allow": "Company"},
+		pluck="for_value",
+	)
+	return sorted(set(companies)) if companies else None
+
+
+def can_access_company(company, user=None):
+	if not company:
+		return True
+	allowed = allowed_companies(user)
+	return allowed is None or company in allowed
+
+
 def can_view_claim(doc):
 	from consbiz import hr_attendance
 
 	mine = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
-	return doc.employee == mine or can_approve() or hr_attendance.can_manage()
+	if doc.employee == mine:
+		return True
+	return (can_approve() or hr_attendance.can_manage()) and can_access_company(doc.company)
 
 
 def receipt_url(name, idx):
@@ -507,14 +529,18 @@ def get_approvals():
 	"""ใบเบิกและใบเคลียร์/สำรองจ่ายที่รออนุมัติ"""
 	check_approver()
 	me = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+	companies = allowed_companies()
+	adv_filters = {
+		"docstatus": 0,
+		"custom_advance_type": ("in", TYPES),
+		"custom_approval_status": ("in", pending_advance_states() or [""]),
+		"employee": ("!=", me or ""),
+	}
+	if companies is not None:
+		adv_filters["company"] = ("in", companies)
 	advances = frappe.get_all(
 		"Employee Advance",
-		filters={
-			"docstatus": 0,
-			"custom_advance_type": ("in", TYPES),
-			"custom_approval_status": ("in", pending_advance_states() or [""]),
-			"employee": ("!=", me or ""),
-		},
+		filters=adv_filters,
 		fields=ADVANCE_FIELDS + ["custom_limit_amount as limit_amount", "custom_base_salary as base_salary"],
 		order_by="posting_date asc, creation asc",
 		limit_page_length=200,
@@ -522,15 +548,18 @@ def get_approvals():
 	for row in advances:
 		decorate_advance(row)
 		row.needs_executive = bool(row.over_limit and not is_executive())
+	claim_filters = {
+		"docstatus": 0,
+		"approval_status": "Draft",
+		"custom_reject_reason": ("is", "not set"),
+		"employee": ("!=", me or ""),
+	}
+	if companies is not None:
+		claim_filters["company"] = ("in", companies)
 	claims = (
 		frappe.get_all(
 			"Expense Claim",
-			filters={
-				"docstatus": 0,
-				"approval_status": "Draft",
-				"custom_reject_reason": ("is", "not set"),
-				"employee": ("!=", me or ""),
-			},
+			filters=claim_filters,
 			fields=CLAIM_FIELDS,
 			order_by="posting_date asc, creation asc",
 			limit_page_length=200,
@@ -550,6 +579,8 @@ def review_advance(name, approve, reason=None, installments=None):
 	check_approver()
 	doc = frappe.get_doc("Employee Advance", name)
 	check_not_self(doc.employee)
+	if not can_access_company(doc.company):
+		frappe.throw(_("ไม่มีสิทธิ์อนุมัติเอกสารของบริษัทนี้"), frappe.PermissionError)
 	if doc.docstatus != 0 or doc.custom_approval_status not in pending_advance_states():
 		frappe.throw(_("ใบเบิกนี้พิจารณาแล้วหรือรอผู้บริหาร"))
 	user = frappe.session.user
@@ -620,6 +651,8 @@ def review_claim(name, approve, reason=None):
 		frappe.throw(_("ไม่มีสิทธิ์อนุมัติใบเคลียร์ (ต้องมี Role {0})").format(APPROVER_ROLE), frappe.PermissionError)
 	doc = frappe.get_doc("Expense Claim", name)
 	check_not_self(doc.employee)
+	if not can_access_company(doc.company):
+		frappe.throw(_("ไม่มีสิทธิ์อนุมัติเอกสารของบริษัทนี้"), frappe.PermissionError)
 	if doc.docstatus != 0 or doc.approval_status != "Draft" or doc.custom_reject_reason:
 		frappe.throw(_("ใบนี้พิจารณาแล้ว"))
 	employee_user = frappe.db.get_value("Employee", doc.employee, "user_id")

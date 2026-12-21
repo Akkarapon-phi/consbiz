@@ -3,7 +3,6 @@
  "allow_bulk_edit": 1,
  "autoname": "naming_series:",
  "creation": "2026-09-14 21:11:37.421875",
- "default_print_format": "BOQ",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [

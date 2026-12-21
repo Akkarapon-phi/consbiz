@@ -550,3 +550,43 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		data["project"] = second
 		self.assertRaises(frappe.ValidationError, site_docs.save_doc, "po", json.dumps(data, default=str))
 		frappe.db.set_value("Project", second, "company", COMPANY)
+
+	def test_remove_attachment_requires_write_permission(self):
+		from unittest.mock import patch
+
+		po = make_po(self.project)
+		po.submit()
+		file = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": "_test_site_docs_ro.txt",
+				"content": b"test",
+				"is_private": 1,
+				"attached_to_doctype": "Purchase Order",
+				"attached_to_name": po.name,
+			}
+		).insert()
+		with patch.object(po, "check_permission", side_effect=frappe.PermissionError), patch.object(
+			site_docs, "doc_for", return_value=po
+		):
+			self.assertRaises(frappe.PermissionError, site_docs.remove_attachment, "po", po.name, file.name)
+		self.assertTrue(frappe.db.exists("File", file.name))
+
+	def test_search_users_blocks_website_user(self):
+		email = "_test_portal_user_sd@example.com"
+		if not frappe.db.exists("User", email):
+			frappe.get_doc(
+				{
+					"doctype": "User",
+					"email": email,
+					"first_name": "Portal",
+					"user_type": "Website User",
+					"send_welcome_email": 0,
+				}
+			).insert(ignore_permissions=True)
+		previous = frappe.session.user
+		frappe.set_user(email)
+		try:
+			self.assertRaises(frappe.PermissionError, site_docs.search_users, "a")
+		finally:
+			frappe.set_user(previous)

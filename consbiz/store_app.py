@@ -1021,6 +1021,8 @@ def save_concrete(project, data, submit=0):
 		frappe.throw(_("โครงการนี้ยังไม่มีแผนงาน (Construction Management)"))
 	if data.get("name"):
 		doc = frappe.get_doc("Concrete Usage", data["name"])
+		if doc.construction_management != cm:
+			frappe.throw(_("{0} ไม่ใช่เอกสารของโครงการนี้").format(doc.name), frappe.PermissionError)
 		if doc.docstatus != 0:
 			frappe.throw(_("ใบนี้ Submit แล้ว แก้ไม่ได้"))
 	else:

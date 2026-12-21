@@ -4,7 +4,6 @@
  "allow_rename": 1,
  "autoname": "naming_series:",
  "creation": "2026-07-30 00:37:09.707117",
- "default_print_format": "Employment Contract",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [

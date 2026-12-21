@@ -152,3 +152,16 @@ class IntegrationTestConcreteUsage(IntegrationTestCase):
 
 		with self.assertRaises(frappe.ValidationError):
 			store_app.concrete_month("2026-13")
+
+	def test_save_concrete_blocks_cross_project_edit(self):
+		doc = self.make_usage([{"ticket_no": "X1", "qty": 1}])
+		with (
+			patch.object(store_app, "check_project"),
+			patch.object(store_app, "construction_management_of", return_value="CM-OTHER-PROJECT"),
+		):
+			self.assertRaises(
+				frappe.PermissionError,
+				store_app.save_concrete,
+				"_Test Other Project",
+				{"name": doc.name, "tickets": [{"ticket_no": "X1", "qty": 2}]},
+			)

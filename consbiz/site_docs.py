@@ -2667,7 +2667,7 @@ def get_activity(kind, name, comments_only=0):
 		"can": {
 			"comment": True,
 			"attach": bool(frappe.has_permission(doctype, "read", doc)),
-			"remove_file": can_write or doc.docstatus == 1,
+			"remove_file": can_write and doc.docstatus != 2,
 			"assign": bool(
 				frappe.has_permission(doctype, "write", doc) or frappe.has_permission(doctype, "share", doc)
 			),
@@ -2713,7 +2713,9 @@ def remove_attachment(kind, name, file):
 	row = frappe.db.get_value("File", file, ["attached_to_doctype", "attached_to_name"], as_dict=True)
 	if not row or (row.attached_to_doctype, row.attached_to_name) != (doc.doctype, doc.name):
 		frappe.throw(_("ไม่พบไฟล์แนบ"))
-	doc.check_permission("write" if doc.docstatus == 0 else "read")
+	if doc.docstatus == 2:
+		frappe.throw(_("เอกสารถูกยกเลิกแล้ว ลบไฟล์แนบไม่ได้"), frappe.PermissionError)
+	doc.check_permission("write")
 	from frappe.utils.file_manager import remove_file
 
 	# แบบปุ่มลบไฟล์แนบของระบบเต็ม: ลบ File + บันทึก "Attachment Removed" ในความเคลื่อนไหว
@@ -2722,7 +2724,12 @@ def remove_attachment(kind, name, file):
 
 @frappe.whitelist()
 def search_users(txt=None):
-	"""ผู้ใช้ระบบสำหรับมอบหมายงาน"""
+	"""ผู้ใช้ระบบสำหรับมอบหมายงาน (เฉพาะผู้ใช้ระบบ ไม่ใช่ Website User)"""
+	if frappe.session.user == "Guest" or (
+		frappe.session.user != "Administrator"
+		and frappe.db.get_value("User", frappe.session.user, "user_type") != "System User"
+	):
+		frappe.throw(_("ไม่มีสิทธิ์ค้นหารายชื่อผู้ใช้"), frappe.PermissionError)
 	or_filters = None
 	if txt:
 		like = f"%{txt.strip()}%"

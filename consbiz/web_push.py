@@ -13,6 +13,7 @@
 
 import base64
 import json
+from urllib.parse import urlparse
 
 import frappe
 from frappe import _
@@ -23,6 +24,32 @@ SCOPE = "/conserp/"
 MAX_FAILURES = 5
 # อีเมลติดต่อของผู้ส่งตามมาตรฐาน VAPID (บริการ push ใช้ติดต่อเมื่อมีปัญหา ไม่ต้องเป็นอีเมลจริงของใคร)
 VAPID_SUB = "mailto:push@conserp.invalid"
+ALLOWED_PUSH_HOSTS = (
+	"fcm.googleapis.com",
+	"android.googleapis.com",
+	"updates.push.services.mozilla.com",
+	"push.services.mozilla.com",
+)
+ALLOWED_PUSH_HOST_SUFFIXES = (
+	".push.apple.com",
+	".notify.windows.com",
+	".push.samsungosp.com",
+)
+
+
+def is_valid_endpoint(endpoint):
+	"""อนุญาตเฉพาะ HTTPS ไปยังผู้ให้บริการ Web Push มาตรฐานของเบราว์เซอร์ (กัน SSRF)"""
+	if not isinstance(endpoint, str) or not endpoint or len(endpoint) > 2048:
+		return False
+	try:
+		parsed = urlparse(endpoint)
+		port = parsed.port
+	except ValueError:
+		return False
+	host = (parsed.hostname or "").lower().rstrip(".")
+	if parsed.scheme != "https" or not host or parsed.username or parsed.password or port not in (None, 443):
+		return False
+	return host in ALLOWED_PUSH_HOSTS or any(host.endswith(suffix) for suffix in ALLOWED_PUSH_HOST_SUFFIXES)
 
 
 # ---------------------------------------------------------------- กุญแจ VAPID
@@ -76,12 +103,17 @@ def get_config(endpoint=None):
 def subscribe(subscription, device=None):
 	"""บันทึกเครื่องนี้ (PushSubscription.toJSON() ของเบราว์เซอร์) เครื่องเดิมเปลี่ยนผู้ใช้ = ย้ายมาเป็นของผู้ใช้นี้"""
 	check_user()
-	sub = json.loads(subscription) if isinstance(subscription, str) else subscription
-	endpoint = (sub or {}).get("endpoint")
-	keys = (sub or {}).get("keys") or {}
-	if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
+	try:
+		sub = json.loads(subscription) if isinstance(subscription, str) else subscription
+	except (ValueError, TypeError):
+		frappe.throw(_("ข้อมูลการเปิดรับแจ้งเตือนไม่ถูกต้อง"))
+	if not isinstance(sub, dict):
+		frappe.throw(_("ข้อมูลการเปิดรับแจ้งเตือนไม่ถูกต้อง"))
+	endpoint = sub.get("endpoint")
+	keys = sub.get("keys") or {}
+	if not endpoint or not isinstance(keys, dict) or not keys.get("p256dh") or not keys.get("auth"):
 		frappe.throw(_("ข้อมูลการเปิดรับแจ้งเตือนไม่ครบ"))
-	if not endpoint.startswith("https://"):
+	if not is_valid_endpoint(endpoint):
 		frappe.throw(_("ข้อมูลการเปิดรับแจ้งเตือนไม่ถูกต้อง"))
 	values = {
 		"user": frappe.session.user,
@@ -185,6 +217,9 @@ def push_to_user(user, payload):
 	for sub in frappe.get_all(
 		"Push Subscription", filters={"user": user}, fields=["name", "endpoint", "p256dh", "auth", "failures"]
 	):
+		if not is_valid_endpoint(sub.endpoint):
+			frappe.db.delete("Push Subscription", {"name": sub.name})
+			continue
 		status = None
 		try:
 			webpush(
