@@ -199,7 +199,7 @@ const columns = computed(() => {
 });
 const list_columns = computed(() => [
 	...columns.value,
-	{ key: "modified", sort: "modified", class: "col-modified", aria_label: "แก้ไขล่าสุด" },
+	{ key: "modified", label: "แก้ไขล่าสุด", sort: "modified", class: "col-modified" },
 ]);
 
 const all_checked = computed(() => props.rows.length && props.rows.every((r) => props.selected.has(r.name)));

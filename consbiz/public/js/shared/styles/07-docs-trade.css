@@ -1423,9 +1423,6 @@ select.ss-tool {
 th[aria-sort] .ss-th-sort {
 	color: var(--ss-text);
 }
-.ss-table th.is-num .ss-th-sort {
-	flex-direction: row-reverse;
-}
 .ss-table .col-actions {
 	width: 84px;
 	padding-left: 0;
