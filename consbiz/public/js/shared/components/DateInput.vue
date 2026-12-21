@@ -282,9 +282,14 @@ function place() {
 	if (!box) return;
 	const height = 340;
 	const width = 296;
-	const up = window.innerHeight - box.bottom < height + 12 && box.top > height;
+	const vh = window.visualViewport?.height || window.innerHeight;
+	const below = vh - box.bottom;
+	const up = below < height + 12 && box.top > below;
+	const room = Math.max(160, (up ? box.top : below) - 16);
 	pop_style.value = {
 		left: `${Math.max(8, Math.min(box.left, window.innerWidth - width - 8))}px`,
+		maxHeight: `${Math.min(height, room)}px`,
+		overflowY: "auto",
 		...(up ? { bottom: `${window.innerHeight - box.top + 4}px` } : { top: `${box.bottom + 4}px` }),
 	};
 }

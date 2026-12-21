@@ -464,7 +464,7 @@
 /* เมนูท้าย Dock (DockMenu.vue): ขนาด/เงา/การเคลื่อนไหวตาม es-menu ของ Frappe */
 .ss-menu {
 	position: fixed;
-	z-index: 40;
+	z-index: 55; /* เหนือ .ss-backdrop(50)/.ss-sheet(51) เพื่อให้เมนูในชีตมองเห็น */
 	min-width: 160px;
 	max-width: min(320px, calc(100vw - 16px));
 	overflow-x: hidden;

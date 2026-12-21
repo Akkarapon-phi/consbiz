@@ -77,14 +77,17 @@ function place() {
 	const box = trigger.value?.getBoundingClientRect();
 	if (!box) return;
 	const height = Math.min(320, props.options.length * 40 + 12);
-	const below = window.innerHeight - box.bottom;
+	const vh = window.visualViewport?.height || window.innerHeight;
+	const below = vh - box.bottom;
 	const up = below < height + 12 && box.top > below;
+	const room = Math.max(120, (up ? box.top : below) - 16);
 	const width = Math.max(box.width, 180);
 	const left = Math.min(box.left, window.innerWidth - width - 8);
 	menu_style.value = {
 		left: `${Math.max(8, left)}px`,
 		minWidth: `${width}px`,
 		maxWidth: `${Math.max(width, 360)}px`,
+		maxHeight: `${Math.min(320, room)}px`,
 		...(up ? { bottom: `${window.innerHeight - box.top + 4}px` } : { top: `${box.bottom + 4}px` }),
 	};
 }

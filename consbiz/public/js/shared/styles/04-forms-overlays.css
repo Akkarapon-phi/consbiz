@@ -654,8 +654,8 @@
 	gap: 8px;
 	overflow-x: auto;
 	scrollbar-width: none;
-	margin: 0 -16px;
-	padding: 0 16px 2px;
+	margin: 0 calc(-1 * var(--ss-content-x));
+	padding: 0 var(--ss-content-x) 2px;
 }
 .ss-filters::-webkit-scrollbar {
 	display: none;
@@ -753,7 +753,7 @@
 	flex: 1;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	padding: 4px 16px 16px;
+	padding: 4px 16px calc(16px + var(--ss-bottom));
 }
 /* Sheet แบบฟอร์ม (prop form ของ Sheet.vue): ช่อง/กล่องในตัวห่างเท่ากัน */
 .ss-sheet-body.is-form {
@@ -913,13 +913,18 @@
 .ss-fact span {
 	color: var(--ss-muted);
 	font-size: var(--ss-fs);
-	flex-shrink: 0;
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .ss-fact b {
 	text-align: right;
 	font-weight: 600;
 	min-width: 0;
-	overflow-wrap: anywhere;
+	flex: 0 0 auto;
+	max-width: 70%;
+	overflow-wrap: break-word;
+	word-break: normal;
 }
 .ss-facts--grid {
 	display: grid;

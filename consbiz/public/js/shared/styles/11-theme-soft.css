@@ -615,4 +615,30 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 .ar-meta small { font-size: var(--ss-fs-sm); color: var(--ss-muted); }
 .ar-arrow { flex: none; color: var(--ss-muted); }
 
+/* ================================================================ มือถือ (Phase 1 audit 2026-12-21) */
+@media (max-width: 767px) {
+	/* แถบบนทึบ + เส้นบาง เนื้อหาที่เลื่อนผ่านไม่ทะลุ (เดสก์ท็อปคงเดิม) */
+	.ss-topbar { background: var(--ss-bg); border-bottom: 1px solid var(--ss-border); }
+
+	/* แถบปุ่มล่าง (fixed) และปุ่มลอย: เว้นท้ายหน้าให้แถวสุดท้ายไม่ถูกบัง (แถบ/ปุ่ม Teleport ไป #ss-layer จึงใช้ :has ที่ .ss-app)
+	   แถบ ~68px + ช่องว่าง, ปุ่มลอย 56px + ระยะ 24px */
+	.ss-app:has(.ss-bottom-bar) .ss-stage > .ss-view { padding-bottom: calc(84px + var(--ss-bottom)); }
+	.ss-app.has-nav:has(.ss-bottom-bar) .ss-stage > .ss-view { padding-bottom: calc(var(--ss-nav-h) + 84px + var(--ss-bottom)); }
+	.ss-app:has(.ss-fab) .ss-stage > .ss-view { padding-bottom: calc(96px + var(--ss-bottom)); }
+	.ss-app.has-nav:has(.ss-fab) .ss-stage > .ss-view { padding-bottom: calc(var(--ss-nav-h) + 96px + var(--ss-bottom)); }
+	/* แถบล่างที่นั่งเหนือแถบเมนู (nav สูง nav-h + safe-area แล้ว) ไม่ต้องเว้น safe-area ซ้ำ */
+	.ss-app.has-nav .ss-bottom-bar.ss-bottom-bar { padding-bottom: var(--ss-space-2); }
+}
+
+/* iOS ซูมหน้าเมื่อโฟกัสช่องที่ตัวอักษรเล็กกว่า 16px: จอสัมผัสใช้ 16px ทุกช่องกรอก */
+@media (hover: none) and (pointer: coarse) {
+	:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+	.ss-input,
+	.ss-input--sm,
+	.ss-select,
+	.ss-picker-value,
+	.ss-cell {
+		font-size: max(16px, 1em);
+	}
+}
 }
