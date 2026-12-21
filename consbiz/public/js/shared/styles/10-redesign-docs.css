@@ -943,7 +943,7 @@
 	background: #283a9d;
 	color: #fff;
 	font-family: "Noto Sans Thai", sans-serif;
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	font-weight: 600;
 	line-height: 1.6;
 	white-space: nowrap;

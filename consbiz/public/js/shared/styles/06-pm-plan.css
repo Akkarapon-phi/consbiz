@@ -1090,7 +1090,7 @@ a.ss-btn--soft {
 	display: flex;
 	align-items: flex-end;
 	padding: 0 10px 9px;
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	font-weight: 600;
 	color: var(--ss-muted);
 	white-space: nowrap;
@@ -1251,7 +1251,7 @@ a.ss-btn--soft {
 	display: flex;
 	align-items: center;
 	padding: 0 10px;
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	white-space: nowrap;
 	overflow: hidden;
 	font-variant-numeric: tabular-nums;
@@ -1284,7 +1284,7 @@ a.ss-btn--soft {
 	min-height: 28px;
 	padding: 0 6px;
 	border-radius: var(--ss-radius-sm);
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	gap: 4px;
 }
 .pl-cell .ss-date-icon {
@@ -1342,7 +1342,7 @@ a.ss-btn--soft {
 	border-radius: 999px;
 	background: var(--tone-bg);
 	color: var(--tone);
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	font-weight: 600;
 }
 .pl-track {
@@ -1490,7 +1490,7 @@ a.ss-btn--soft {
 	padding: 0 3px;
 	border-radius: 4px;
 	background: var(--ss-surface);
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	color: var(--ss-text-2, var(--ss-text));
 	white-space: nowrap;
 	pointer-events: none;
@@ -1577,7 +1577,7 @@ a.ss-btn--soft {
 	justify-content: flex-end;
 	height: 22px;
 	padding: 0 10px;
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	font-weight: 600;
 	white-space: nowrap;
 }
@@ -2316,7 +2316,7 @@ a.ss-btn--soft {
 	flex: 1;
 }
 .rb-link {
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	font-weight: 600;
 	color: var(--ss-brand);
 }
