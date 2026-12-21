@@ -189,3 +189,18 @@ class IntegrationTestStoreApp(IntegrationTestCase):
 		self.assertRaises(
 			frappe.ValidationError, store_app.quick_create_supplier, self.project, f"{name} 2", tax_id="123"
 		)
+
+	def test_get_projects_includes_project_abbreviation(self):
+		project = frappe.get_doc(
+			{
+				"doctype": "Project",
+				"project_name": frappe.generate_hash(length=10),
+				"company": COMPANY,
+				"custom_abbr": "TST",
+				"status": "Open",
+			}
+		).insert(ignore_permissions=True)
+
+		row = next(p for p in store_app.get_projects() if p.name == project.name)
+
+		self.assertEqual(row.custom_abbr, "TST")
