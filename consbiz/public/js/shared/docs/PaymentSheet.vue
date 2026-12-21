@@ -134,7 +134,7 @@
 			</div>
 			<p v-if="error" class="ss-note-line">{{ error }}</p>
 			<p v-if="!info.can_submit" class="ss-muted">
-				คุณสร้างร่างรายการได้ ผู้มีสิทธิ์ Submit Payment Entry เป็นผู้ยืนยันลงบัญชี
+				คุณสร้างร่างรายการได้ ผู้มีสิทธิ์ยืนยันใบสำคัญรับ/จ่าย (Payment Entry) เป็นผู้ยืนยันลงบัญชี
 			</p>
 		</div>
 		<template #footer>

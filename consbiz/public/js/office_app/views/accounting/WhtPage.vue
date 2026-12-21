@@ -266,7 +266,6 @@
 import { computed, inject, ref } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
-import Icon from "../../../shared/components/Icon.vue";
 import MoneyInput from "../../../shared/components/MoneyInput.vue";
 import PdfViewer from "../../../shared/components/PdfViewer.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
@@ -274,7 +273,7 @@ import Sheet from "../../../shared/components/Sheet.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
-import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
+import { doc_menu, step_actions } from "../../../shared/form_actions.js";
 import {
 	back,
 	call,
@@ -286,6 +285,7 @@ import {
 	post,
 	show_error,
 	state,
+	use_leave_guard,
 } from "../../../shared/api.js";
 import { API, FORM_LABEL } from "./kinds.js";
 
@@ -354,6 +354,7 @@ const payload = () =>
 		})),
 	});
 const dirty = computed(() => !!doc.value && (!doc.value.name || payload() !== saved.value));
+use_leave_guard(() => editable.value && !!doc.value && payload() !== saved.value);
 
 const income_label = (value) =>
 	options.value.income_types.find((o) => o.value === value)?.label || value || "—";

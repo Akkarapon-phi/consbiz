@@ -274,7 +274,7 @@
 							Type = <b>Deduction</b>, ตาราง Accounts ใส่บริษัท + บัญชีที่ใช้ลงรายการหัก แล้วบันทึก
 						</li>
 						<li>
-							เปิดฟอร์มบริษัท (<a :href="`/app/company/${encodeURIComponent(unpaid.company)}`" target="_blank" rel="noopener noreferrer">{{ unpaid.company }}</a>)
+							เปิดฟอร์มบริษัท (<a :href="desk_url('Company', unpaid.company)" target="_blank" rel="noopener noreferrer">{{ unpaid.company }}</a>)
 							หัวข้อ "Self Service: เบิกเงิน" ช่อง <b>รายการหักไม่จ่ายเวลาที่ไม่ได้ทำงาน</b> เลือกรายการจากข้อ 1 แล้วบันทึก
 						</li>
 						<li>กลับมาหน้านี้ ปิดแล้วเปิดชื่อพนักงานใหม่</li>
@@ -455,6 +455,7 @@ import { matches, use_wide } from "../../../shared/table.js";
 import {
 	ask,
 	call,
+	desk_url,
 	money,
 	num,
 	post,

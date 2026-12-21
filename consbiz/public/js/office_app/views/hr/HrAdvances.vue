@@ -40,7 +40,7 @@
 						:key="c.name"
 						:type="claim_status(c).label === 'รออนุมัติ' ? 'button' : undefined"
 						class="ss-card ss-card--row"
-						:href="claim_status(c).label === 'รออนุมัติ' ? undefined : `/app/expense-claim/${encodeURIComponent(c.name)}`"
+						:href="claim_status(c).label === 'รออนุมัติ' ? undefined : desk_url('Expense Claim', c.name)"
 						:target="claim_status(c).label === 'รออนุมัติ' ? undefined : '_blank'"
 						:rel="claim_status(c).label === 'รออนุมัติ' ? undefined : 'noopener noreferrer'"
 						@click="claim_status(c).label === 'รออนุมัติ' && review('claim', c.name)"
@@ -122,7 +122,7 @@
 				<button v-if="viewing.can_clear && can_act_on_behalf" type="button" class="ss-btn ss-btn--primary" @click="clear_for(viewing)">
 					<Icon name="file" :size="16" /><span>เคลียร์แทน</span>
 				</button>
-				<a class="ss-btn ss-btn--soft" :href="`/app/employee-advance/${encodeURIComponent(viewing.name)}`" target="_blank" rel="noopener noreferrer">เปิดในระบบเต็ม</a>
+				<a class="ss-btn ss-btn--soft" :href="desk_url('Employee Advance', viewing.name)" target="_blank" rel="noopener noreferrer">เปิดในระบบเต็ม</a>
 			</template>
 		</Sheet>
 
@@ -197,7 +197,7 @@ import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { find_pending } from "../../../shared/approvals/kinds.js";
 import { matches, use_wide } from "../../../shared/table.js";
-import { boot, call, celebrate, money, remember_tab, replace_params, show_error, state, thai_date, toast } from "../../../shared/api.js";
+import { boot, call, celebrate, desk_url, money, remember_tab, replace_params, show_error, state, thai_date, toast } from "../../../shared/api.js";
 
 const TYPE = { "Salary Advance": "เงินเดือนล่วงหน้า", "Expense Advance": "เงินทดรองจ่าย" };
 const STAGE = {

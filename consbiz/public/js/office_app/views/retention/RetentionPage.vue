@@ -382,7 +382,7 @@
 					</div>
 				</div>
 				<p v-if="!view.can_submit_je" class="ss-muted">
-					คุณสร้างร่างรายการได้ ผู้มีสิทธิ์ Submit Journal Entry เป็นผู้ยืนยันลงบัญชี
+					คุณสร้างร่างรายการได้ ผู้มีสิทธิ์ยืนยันใบสำคัญทั่วไป (Journal Entry) เป็นผู้ยืนยันลงบัญชี
 				</p>
 			</div>
 			<template #footer>
@@ -490,6 +490,7 @@ import {
 	state,
 	thai_date,
 	today,
+	use_leave_guard,
 } from "../../../shared/api.js";
 import { API, DOC_PAGES, SIDE_OF_TYPE, SIDE_TEXT, is_source } from "./kinds.js";
 
@@ -591,6 +592,7 @@ const dirty = computed(
 );
 const search = (doctype, txt) => call(`${API}.search`, { doctype, txt });
 const in_items = (name) => doc.value.items.some((r) => r.retention_reference === name);
+use_leave_guard(() => editable.value && !!doc.value && payload() !== saved.value);
 
 function apply(result) {
 	view.value = result;

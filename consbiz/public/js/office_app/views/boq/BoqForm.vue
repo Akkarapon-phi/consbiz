@@ -73,7 +73,7 @@
 				<div v-if="doc.docstatus === 1" class="ss-notice tone-blue">
 					<Icon name="alert" :size="20" />
 					<div class="ss-notice-text">
-						Submit แล้ว แก้ไม่ได้ งานเพิ่ม-ลดต่อจากนี้ให้ทำผ่าน Variation Order
+						ยืนยันแล้ว แก้ไม่ได้ งานเพิ่ม-ลดต่อจากนี้ให้ทำผ่าน Variation Order
 					</div>
 				</div>
 
@@ -446,16 +446,16 @@ import RichText from "../../../shared/components/RichText.vue";
 import PlanMenu from "../../../site_app/views/pm/planner/PlanMenu.vue";
 import BoqItemInput from "./BoqItemInput.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
-import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
+import { LABELS, doc_menu, step_actions } from "../../../shared/form_actions.js";
 import { ask as ask_confirm, boot, call, go, post, set_leave_guard, show_error, state, toast, today } from "../../../shared/api.js";
 
 const API = "consbiz.boq_app";
 const EXCEL = "consbiz.consbiz.doctype.boq.boq_excel";
 const CONFIRM = {
 	submit: {
-		title: "Submit BOQ",
-		text: "หลัง Submit จะแก้รายการและราคาไม่ได้ งานเพิ่ม-ลดต่อจากนี้ต้องทำผ่าน Variation Order",
-		action: "Submit",
+		title: "ยืนยัน BOQ",
+		text: "หลังยืนยันจะแก้รายการและราคาไม่ได้ งานเพิ่ม-ลดต่อจากนี้ต้องทำผ่าน Variation Order",
+		action: "ยืนยัน",
 	},
 	cancel: {
 		title: "ยกเลิก BOQ",

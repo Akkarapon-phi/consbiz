@@ -132,9 +132,8 @@ function cards(s) {
 const payment = (key,r) => go("acc-payment",{kind:"acc-"+key,name:r.name});
 </script>
 <style scoped>
-.recent-grid{display:grid;gap:var(--ss-space-4);grid-template-columns:repeat(3,minmax(0,1fr))}
+.recent-grid{display:grid;gap:var(--ss-space-4);grid-template-columns:repeat(2,minmax(0,1fr))}
 .summary-grid{margin-bottom:var(--ss-space-4)}
-.recent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ss-section-title small{font-size:var(--ss-fs-sm);font-weight:500;color:var(--ss-muted)}
 .aging{width:100%}
 .aging .is-zero{color:var(--ss-muted)}

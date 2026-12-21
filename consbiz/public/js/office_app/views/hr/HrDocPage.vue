@@ -514,7 +514,7 @@ import ContractPreview from "../../../shared/components/contract/ContractPreview
 import { use_wide } from "../../../shared/table.js";
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
-import { ask, back, boot, call, celebrate, desk_url, go, money, num, post, scope_args, show_error, state, thai_date, today } from "../../../shared/api.js";
+import { ask, back, boot, call, celebrate, go, money, num, post, scope_args, show_error, state, thai_date, today, use_leave_guard } from "../../../shared/api.js";
 import { API, HR_DOC_KINDS } from "./kinds.js";
 
 const PROB_DAYS = ["30", "60", "90", "119"].map((d) => ({ value: d, label: `${d} วัน` }));
@@ -656,6 +656,7 @@ const payload = () =>
 			  }),
 	});
 const dirty = computed(() => !!doc.value && (!doc.value.name || payload() !== saved.value));
+use_leave_guard(() => editable.value && !!doc.value && payload() !== saved.value);
 const search = (doctype, txt) =>
 	call(`${API}.search`, { doctype, txt, company: doc.value?.company });
 

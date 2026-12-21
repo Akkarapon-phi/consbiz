@@ -144,7 +144,7 @@
 				<a
 					v-if="item.row.material_request"
 					class="pl-res-link"
-					:href="`/app/material-request/${encodeURIComponent(item.row.material_request)}`"
+					:href="desk_url('Material Request', item.row.material_request)"
 					target="_blank"
 					rel="noopener"
 				>
@@ -199,7 +199,7 @@ import { computed, reactive, ref, watch } from "vue";
 import Icon from "../../../../shared/components/Icon.vue";
 import Picker from "../../../../shared/components/Picker.vue";
 import SelectBox from "../../../../shared/components/SelectBox.vue";
-import { call, num, post, show_error, thai_date, toast } from "../../../../shared/api.js";
+import { call, desk_url, num, post, show_error, thai_date, toast } from "../../../../shared/api.js";
 import { due_pill, material_pill } from "./resource_rows.js";
 import { book_by, from_day, material_dates, material_key, to_day } from "../../../../construction_management/schedule.js";
 

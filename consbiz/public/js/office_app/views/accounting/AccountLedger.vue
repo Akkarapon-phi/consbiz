@@ -44,7 +44,7 @@
 </template>
 <script setup>
 import {computed, ref, watch} from "vue";
-import {call,go,iso_date,money,show_error,state,thai_date} from "../../../shared/api.js";
+import {call,desk_url,go,iso_date,money,show_error,state,thai_date} from "../../../shared/api.js";
 import {use_wide} from "../../../shared/table.js";
 import TopBar from "../../../shared/components/TopBar.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -77,7 +77,7 @@ const linked=r=>r.payment_view || r.invoice_kind || r.voucher_type==="Journal En
 function open(r) {
 	if(r.payment_view) go("acc-payment",{kind:r.payment_view,name:r.voucher_no});
 	else if(r.invoice_kind) go("acc-invoice-doc",{kind:r.invoice_kind,name:r.voucher_no});
-	else window.open("/app/journal-entry/"+encodeURIComponent(r.voucher_no),"_blank","noopener");
+	else window.open(desk_url("Journal Entry", r.voucher_no),"_blank","noopener");
 }
 let latest=0;
 async function load(more=false) {

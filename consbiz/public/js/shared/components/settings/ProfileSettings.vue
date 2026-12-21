@@ -42,7 +42,7 @@
 						<input :value="profile.username || '-'" class="ss-input" disabled />
 					</label>
 				</div>
-				<a v-if="boot.desk" class="ps-link" :href="`/app/user/${encodeURIComponent(boot.user)}`"
+				<a v-if="boot.desk" class="ps-link" :href="desk_url('User', boot.user)"
 					>ข้อมูลอื่น (โทรศัพท์ ภาษา เขตเวลา) แก้ในระบบเต็ม <Icon name="external" :size="13"
 				/></a>
 			</template>
@@ -82,7 +82,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import Icon from "../Icon.vue";
 import Sheet from "../Sheet.vue";
 import Skeleton from "../Skeleton.vue";
-import { boot, call, initials, show_error, toast, tone } from "../../api.js";
+import { boot, call, desk_url, initials, show_error, toast, tone } from "../../api.js";
 
 const profile = ref(null);
 const form = ref(null);

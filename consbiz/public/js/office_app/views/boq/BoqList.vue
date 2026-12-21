@@ -118,7 +118,7 @@ import {
 const API = "consbiz.boq_app";
 const STATUS = {
 	0: { label: "ร่าง", tone: "gray" },
-	1: { label: "Submit แล้ว", tone: "green" },
+	1: { label: "ยืนยันแล้ว", tone: "green" },
 	2: { label: "ยกเลิก", tone: "rose" },
 };
 const COLUMNS = [
@@ -141,7 +141,7 @@ const filter = ref(
 const count = (status) => (rows.value || []).filter((row) => row.docstatus === status).length;
 const tabs = computed(() => [
 	{ value: "draft", label: "ร่าง", count: count(0) },
-	{ value: "submitted", label: "Submit แล้ว", count: count(1) },
+	{ value: "submitted", label: "ยืนยันแล้ว", count: count(1) },
 	{ value: "all", label: "ทั้งหมด", count: rows.value?.length || 0 },
 ]);
 const shown = computed(() =>

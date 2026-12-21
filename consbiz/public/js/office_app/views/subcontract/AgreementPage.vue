@@ -645,12 +645,12 @@
 		</Sheet>
 		<Sheet
 			:open="confirm_submit"
-			title="Submit สัญญา"
+			title="ยืนยันสัญญา"
 			:subtitle="doc?.name"
 			@close="confirm_submit = false"
 		>
 			<p class="ss-note-line">
-				Submit แล้วแก้สัญญาไม่ได้ (ต้องยกเลิกแล้วแก้ไขฉบับใหม่) จากนั้นสร้าง PO
+				ยืนยันแล้วแก้สัญญาไม่ได้ (ต้องยกเลิกแล้วแก้ไขฉบับใหม่) จากนั้นสร้าง PO
 				และใบเบิกงวดได้
 			</p>
 			<template #footer>
@@ -660,7 +660,7 @@
 					:disabled="busy"
 					@click="submit"
 				>
-					ยืนยัน Submit
+					ยืนยันสัญญา
 				</button>
 			</template>
 		</Sheet>
@@ -729,6 +729,7 @@ import {
 	thai_date,
 	toast,
 	today,
+	use_leave_guard,
 } from "../../../shared/api.js";
 import { API, BILLING_METHODS, billing_label } from "./kinds.js";
 
@@ -815,6 +816,7 @@ const milestone_percent = computed(() =>
 const pct = (a, b) => (Number(b) ? Math.round(((Number(a) || 0) / Number(b)) * 100) : 0);
 const payload = () => JSON.stringify(strip(doc.value));
 const dirty = computed(() => !!doc.value && payload() !== saved.value);
+use_leave_guard(() => editable.value && dirty.value);
 
 const tabs = computed(() => [
 	{ value: "main", label: "สัญญา" },
@@ -989,7 +991,7 @@ async function save(submit = 0) {
 async function submit() {
 	const result = await run(
 		() => post(`${API}.submit_doc`, { kind: "agreements", name: doc.value.name }),
-		"Submit แล้ว"
+		"ยืนยันแล้ว"
 	);
 	if (result) apply(result);
 	confirm_submit.value = false;
@@ -1025,7 +1027,7 @@ async function action(name) {
 	);
 	if (!result) return;
 	apply(result.view);
-	await celebrate(`สร้าง ${result.name} แล้ว (ร่าง)`, "เปิดในระบบเต็มเพื่อตรวจและ Submit");
+	await celebrate(`สร้าง ${result.name} แล้ว (ร่าง)`, "เปิดในระบบเต็มเพื่อตรวจและยืนยัน");
 	window.open(desk_url(result.doctype, result.name), "_blank", "noopener");
 }
 

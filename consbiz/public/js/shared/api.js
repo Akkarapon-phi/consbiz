@@ -1,7 +1,7 @@
 // ตัวช่วยกลางของทุกแอป (/site, /office, ...): เรียก API, อัปโหลดรูป,
 // router (<base>/<หมวด>/<หน้า>/...), สลับหมวดงาน, toast, รูปแบบตัวเลข/วันที่
 // ค่าของแต่ละแอป (หมวด/หน้า/base) อยู่ใน app.js (configure ใน bundle ของแอป)
-import { reactive } from "vue";
+import { onBeforeUnmount, reactive } from "vue";
 import { app, is_desktop, is_filter_section, is_tab, route_in, section_for, section_of } from "./app.js";
 import { is_company_section } from "./modules.js";
 
@@ -441,6 +441,20 @@ let leave_guard = null;
 let skip_popstate = false;
 export function set_leave_guard(fn) {
 	leave_guard = fn;
+}
+export function use_leave_guard(is_dirty) {
+	const guard = async () =>
+		!is_dirty() ||
+		ask("การแก้ไขที่ยังไม่บันทึกจะหายไป", {
+			title: "ออกจากหน้านี้?",
+			ok: "ออกโดยไม่บันทึก",
+			cancel: "อยู่ต่อ",
+			danger: true,
+		});
+	set_leave_guard(guard);
+	onBeforeUnmount(() => {
+		if (leave_guard === guard) set_leave_guard(null);
+	});
 }
 async function can_leave() {
 	if (!leave_guard) return true;

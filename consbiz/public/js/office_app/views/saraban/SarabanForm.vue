@@ -402,7 +402,7 @@
 		<Sheet
 			:open="!!pull"
 			title="ดึงเอกสาร"
-			subtitle="เอกสารที่ Submit แล้ว ไม่รวมที่เคยนำส่งให้ผู้รับเดียวกัน"
+			subtitle="เอกสารที่ยืนยันแล้ว ไม่รวมที่เคยนำส่งให้ผู้รับเดียวกัน"
 			wide
 			@close="pull = null"
 		>
@@ -507,6 +507,7 @@ import {
 	show_error,
 	state,
 	thai_date,
+	use_leave_guard,
 } from "../../../shared/api.js";
 import {
 	API,
@@ -683,6 +684,11 @@ watch(
 );
 
 // ---------------------------------------------------------------- บันทึก
+const saved = ref("");
+const snapshot = () =>
+	JSON.stringify({ ...doc, items: doc.items.map(({ _key, _new, ...r }) => r) });
+use_leave_guard(() => !!saved.value && snapshot() !== saved.value);
+
 async function save(submit) {
 	if (REQUIRED[params.kind].some((f) => !doc[f]))
 		return show_error(new Error("กรอกช่องที่มีเครื่องหมาย * ให้ครบ"));
@@ -697,6 +703,7 @@ async function save(submit) {
 			data: { ...doc, items },
 		});
 		reload_summary();
+		saved.value = snapshot();
 		if (submit) await celebrate("บันทึกแล้ว", result.name);
 		go("saraban-doc", { kind: params.kind, name: result.name }, { replace: true });
 	} catch (error) {
@@ -724,6 +731,7 @@ async function load() {
 		});
 		can_submit.value = form.can_submit;
 		setup.value = form.setup;
+		saved.value = snapshot();
 	} catch (error) {
 		show_error(error);
 		back(params.kind);

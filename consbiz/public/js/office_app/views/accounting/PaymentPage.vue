@@ -280,7 +280,7 @@ import Sheet from "../../../shared/components/Sheet.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
-import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
+import { LABELS, doc_menu, step_actions } from "../../../shared/form_actions.js";
 import { open_doc } from "../../../shared/docs/kinds.js";
 import {
 	back,

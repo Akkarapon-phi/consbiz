@@ -253,7 +253,7 @@ import SelectBox from "../../../shared/components/SelectBox.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
-import { LABELS, doc_menu, step_actions } from "../../../shared/form_actions.js";
+import { doc_menu, step_actions } from "../../../shared/form_actions.js";
 import {
 	back,
 	call,
@@ -265,6 +265,7 @@ import {
 	scope_args,
 	show_error,
 	state,
+	use_leave_guard,
 } from "../../../shared/api.js";
 import { API, MASTER_KINDS } from "./kinds.js";
 
@@ -354,6 +355,7 @@ const payload = () => {
 	return JSON.stringify(out);
 };
 const dirty = computed(() => !!doc.value && (!doc.value.name || payload() !== saved.value));
+use_leave_guard(() => !!view.value.can_edit && !!doc.value && payload() !== saved.value);
 
 function link_filters(f) {
 	const out = {};

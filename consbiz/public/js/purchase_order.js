@@ -106,7 +106,7 @@ function update_thai_labels(frm, paid_amount, grand_total) {
 
 // 1. โหลด Library สำหรับจัดการ PDF (pdf-lib)
 if (!window.PDFLib) {
-    $.getScript('https://unpkg.com/pdf-lib/dist/pdf-lib.min.js');
+    $.getScript('/assets/consbiz/js/lib/pdf-lib/pdf-lib.min.js');
 }
 
 frappe.ui.form.on('Purchase Order', {

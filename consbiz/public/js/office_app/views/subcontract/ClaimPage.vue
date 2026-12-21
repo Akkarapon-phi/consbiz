@@ -264,7 +264,7 @@
 			@close="confirm_cancel = false"
 		>
 			<p class="ss-note-line">
-				ร่างใบแจ้งหนี้ของใบเบิกนี้จะถูกลบ (ใบแจ้งหนี้ที่ Submit แล้วต้องยกเลิกก่อน)
+				ร่างใบแจ้งหนี้ของใบเบิกนี้จะถูกลบ (ใบแจ้งหนี้ที่ยืนยันแล้วต้องยกเลิกก่อน)
 			</p>
 			<template #footer>
 				<button
@@ -334,6 +334,7 @@ import {
 	show_error,
 	state,
 	today,
+	use_leave_guard,
 } from "../../../shared/api.js";
 import { API } from "./kinds.js";
 
@@ -416,6 +417,7 @@ const payload = () =>
 		})),
 	});
 const dirty = computed(() => !!doc.value && payload() !== saved.value);
+use_leave_guard(() => editable.value && dirty.value);
 
 const amounts = computed(() => {
 	const d = doc.value;
@@ -548,7 +550,7 @@ async function make_invoice() {
 	);
 	if (!result) return;
 	apply(result.view);
-	await celebrate(`สร้าง ${result.name} แล้ว (ร่าง)`, "ฝ่ายบัญชีตรวจ ใส่ภาษีซื้อ แล้ว Submit");
+	await celebrate(`สร้าง ${result.name} แล้ว (ร่าง)`, "ฝ่ายบัญชีตรวจ ใส่ภาษีซื้อ แล้วยืนยัน");
 	window.open(desk_url(result.doctype, result.name), "_blank", "noopener");
 }
 

@@ -298,6 +298,7 @@ import {
 	show_error,
 	state,
 	today,
+	use_leave_guard,
 } from "../../../shared/api.js";
 import { API } from "./kinds.js";
 
@@ -362,6 +363,7 @@ const payload = () =>
 		items: doc.value.items.map((r) => Object.fromEntries(ITEM.map((f) => [f, r[f] ?? null]))),
 	});
 const dirty = computed(() => !!doc.value && payload() !== saved.value);
+use_leave_guard(() => editable.value && dirty.value);
 const search = (doctype, txt) => call(`${API}.search`, { doctype, txt });
 
 const keyed = (items) => (items || []).map((r) => ({ ...r, _key: ++key }));

@@ -64,12 +64,11 @@
 <script setup>
 import { computed, ref } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
-import Icon from "../../../shared/components/Icon.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
-import { LABELS, doc_menu, step_actions } from "../../../shared/form_actions.js";
+import { doc_menu, step_actions } from "../../../shared/form_actions.js";
 import { open_doc } from "../../../shared/docs/kinds.js";
 import {
 	back,

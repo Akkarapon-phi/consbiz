@@ -87,7 +87,7 @@
 import { computed } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
-import { go, initials, money, thai_date, tone } from "../../../shared/api.js";
+import { desk_url, go, initials, money, thai_date, tone } from "../../../shared/api.js";
 
 const props = defineProps({
 	data: { type: Object, default: null },
@@ -118,7 +118,7 @@ function value_text(g, r) {
 }
 function open_doc(g, r) {
 	if (g.app_kind) return go("hr-doc", { kind: g.app_kind, name: r.name });
-	window.open(`/app/${g.slug}/${encodeURIComponent(r.name)}`, "_blank", "noopener");
+	window.open(desk_url(g.doctype, r.name), "_blank", "noopener");
 }
 </script>
 

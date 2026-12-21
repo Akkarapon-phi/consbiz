@@ -3,58 +3,54 @@
 //================================================================
 
 window.thai_baht_text = function(num) {
-    if (num === null || num === undefined || num === '') return '';
-    
-    num = parseFloat(num).toFixed(2);
-    let parts = num.split('.');
-    let baht = parseInt(parts[0]);
-    let satang = parseInt(parts[1]);
+	if (num === null || num === undefined || num === "") return "";
 
-    let result = text_num_thai(baht);
-    if (result === '') result = 'ศูนย์';
-    result += 'บาท';
+	const amount = Number(num);
+	if (!Number.isFinite(amount)) return "";
 
-    if (satang === 0) {
-        result += 'ถ้วน';
-    } else {
-        result += text_num_thai(satang) + 'สตางค์';
-    }
-    return result;
+	const total_satang = Math.round(Math.abs(amount) * 100);
+	const prefix = amount < 0 && total_satang > 0 ? "ติดลบ" : "";
+	const baht = Math.floor(total_satang / 100);
+	const satang = total_satang % 100;
+
+	let result = (text_num_thai(baht) || "ศูนย์") + "บาท";
+	result += satang ? text_num_thai(satang) + "สตางค์" : "ถ้วน";
+	return prefix + result;
 };
 
 window.text_num_thai = function(num) {
-    const thai_num = ["ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
-    const thai_unit = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน", "ล้าน"];
-    
-    let res = "";
-    let num_str = num.toString();
-    let len = num_str.length;
+	const thai_num = ["ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
+	const thai_unit = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน", "ล้าน"];
 
-    for (let i = 0; i < len; i++) {
-        let n = parseInt(num_str[i]);
-        let pos = len - i - 1;
-        let unit_pos = pos % 6;
+	let res = "";
+	let num_str = Math.floor(Math.abs(Number(num) || 0)).toString();
+	let len = num_str.length;
 
-        if (n !== 0) {
-            // Logic "เอ็ด"
-            if (unit_pos === 0 && n === 1 && i > 0) { 
-                res += 'เอ็ด'; 
-            } else if (unit_pos === 1 && n === 2) {
-                res += 'ยี่';
-            } else if (unit_pos === 1 && n === 1) {
-                // สิบ
-            } else {
-                res += thai_num[n];
-            }
-            res += thai_unit[unit_pos];
-        }
-        
-        // เติม "ล้าน"
-        if (pos > 0 && pos % 6 === 0) {
-            res += 'ล้าน';
-        }
-    }
-    return res;
+	for (let i = 0; i < len; i++) {
+		let n = parseInt(num_str[i], 10);
+		let pos = len - i - 1;
+		let unit_pos = pos % 6;
+
+		if (n !== 0) {
+			// Logic "เอ็ด"
+			if (unit_pos === 0 && n === 1 && i > 0) {
+				res += "เอ็ด";
+			} else if (unit_pos === 1 && n === 2) {
+				res += "ยี่";
+			} else if (unit_pos === 1 && n === 1) {
+				// สิบ
+			} else {
+				res += thai_num[n];
+			}
+			res += thai_unit[unit_pos];
+		}
+
+		// เติม "ล้าน"
+		if (pos > 0 && pos % 6 === 0) {
+			res += "ล้าน";
+		}
+	}
+	return res;
 };
 
 //================================================================
