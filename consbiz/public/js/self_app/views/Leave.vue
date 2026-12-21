@@ -21,20 +21,18 @@
 		<div class="ss-content">
 			<Skeleton v-if="data === null" :rows="3" />
 			<template v-else>
-				<div v-if="data.balances.length" class="ss-stats">
-					<div
-						v-for="(b, i) in data.balances"
+				<div v-if="data.balances.length" class="ss-kcards">
+					<KpiCard
+						v-for="b in data.balances"
 						:key="b.leave_type"
-						class="ss-stat tone-green"
-						:style="{ '--i': i }"
-					>
-						<span class="ss-stat-icon"><Icon name="calendar" :size="20" /></span>
-						<span class="ss-stat-value">{{ days_text(b.remaining_leaves) }}</span>
-						<span class="ss-stat-label">{{ b.leave_type }} คงเหลือ</span>
-						<span v-if="b.leaves_pending_approval" class="ss-stat-alert"
-							>รออนุมัติ {{ days_text(b.leaves_pending_approval) }} วัน</span
-						>
-					</div>
+						:label="`${b.leave_type} คงเหลือ`"
+						:value="days_text(b.remaining_leaves)"
+						unit="วัน"
+						icon="calendar"
+						tone="green"
+						:note="b.leaves_pending_approval ? `รออนุมัติ ${days_text(b.leaves_pending_approval)} วัน` : ''"
+						:zero="!b.remaining_leaves"
+					/>
 				</div>
 
 				<ListHead
@@ -189,7 +187,7 @@
 			<template v-if="viewing?.can_delete" #footer>
 				<button
 					type="button"
-					class="ss-btn ss-btn--ghost-danger ss-btn--block ss-btn--lg"
+					class="ss-btn ss-btn--danger ss-btn--block ss-btn--lg"
 					:disabled="busy"
 					@click="withdraw(viewing)"
 				>
@@ -204,6 +202,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
 import Icon from "../../shared/components/Icon.vue";
+import KpiCard from "../../shared/components/KpiCard.vue";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";

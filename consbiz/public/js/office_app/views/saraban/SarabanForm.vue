@@ -382,7 +382,7 @@
 					<button
 						v-if="!row?._new"
 						type="button"
-						class="ss-btn ss-btn--ghost-danger ss-btn--lg"
+						class="ss-btn ss-btn--danger ss-btn--lg"
 						@click="remove_row"
 					>
 						ลบ

@@ -38,10 +38,11 @@
 						:is="claim_status(c).label === 'รออนุมัติ' ? 'button' : 'a'"
 						v-for="c in claims"
 						:key="c.name"
-						type="button"
+						:type="claim_status(c).label === 'รออนุมัติ' ? 'button' : undefined"
 						class="ss-card ss-card--row"
-						:href="claim_status(c).label === 'รออนุมัติ' ? undefined : `/app/expense-claim/${c.name}`"
-						target="_blank"
+						:href="claim_status(c).label === 'รออนุมัติ' ? undefined : `/app/expense-claim/${encodeURIComponent(c.name)}`"
+						:target="claim_status(c).label === 'รออนุมัติ' ? undefined : '_blank'"
+						:rel="claim_status(c).label === 'รออนุมัติ' ? undefined : 'noopener noreferrer'"
 						@click="claim_status(c).label === 'รออนุมัติ' && review('claim', c.name)"
 					>
 						<span class="ss-card-main">
@@ -121,7 +122,7 @@
 				<button v-if="viewing.can_clear && can_act_on_behalf" type="button" class="ss-btn ss-btn--primary" @click="clear_for(viewing)">
 					<Icon name="file" :size="16" /><span>เคลียร์แทน</span>
 				</button>
-				<a class="ss-btn ss-btn--soft" :href="`/app/employee-advance/${viewing.name}`" target="_blank">เปิดในระบบเต็ม</a>
+				<a class="ss-btn ss-btn--soft" :href="`/app/employee-advance/${encodeURIComponent(viewing.name)}`" target="_blank" rel="noopener noreferrer">เปิดในระบบเต็ม</a>
 			</template>
 		</Sheet>
 

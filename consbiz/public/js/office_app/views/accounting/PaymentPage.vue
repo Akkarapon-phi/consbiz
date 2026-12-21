@@ -49,12 +49,12 @@
 						doc.docstatus === 1 &&
 						!view.certs.some((c) => c.docstatus < 2)
 					"
-					class="ss-banner tone-amber"
+					class="ss-notice tone-amber"
 				>
 					<Icon name="alert" :size="22" />
 					<div class="ss-grow">
-						<div class="ss-banner-title">ยังไม่ได้ออกหนังสือรับรองหัก ณ ที่จ่าย</div>
-						<div class="ss-banner-text">
+						<div class="ss-notice-title">ยังไม่ได้ออกหนังสือรับรองหัก ณ ที่จ่าย</div>
+						<div class="ss-notice-text">
 							หัก ณ ที่จ่าย {{ money(wht_total) }} ออกหนังสือรับรอง (50 ทวิ)
 							ให้ผู้ถูกหัก แล้วยื่น ภ.ง.ด.3 / 53 ตามเดือนที่จ่าย
 						</div>
@@ -243,7 +243,7 @@
 				<span>วันที่เช็คผ่าน</span>
 				<DateInput v-model="clearance_date" :min="earliest_clearance" label="วันที่เช็คผ่าน" />
 			</label>
-			<p v-else class="ss-note-line">วันที่เช็คผ่าน {{ thai_date(doc.clearance_date, { year: true }) }}</p>
+			<p v-else class="ss-note-line">วันที่เช็คผ่าน {{ thai_date(doc.clearance_date, { year: "full" }) }}</p>
 			<template #footer>
 				<button type="button" class="ss-btn ss-btn--primary" :disabled="busy || (!doc?.clearance_date && clearance_date < earliest_clearance)" @click="save_clearance">
 					{{ clearance_label }}
@@ -365,7 +365,7 @@ const facts = computed(() => {
 	const d = doc.value;
 	return [
 		[is_receive.value ? "ลูกค้า" : "ผู้ขาย / ผรม.", d.party_name || d.party],
-		[`วันที่${word.value}`, d.posting_date ? thai_date(d.posting_date, { year: true }) : "—"],
+		[`วันที่${word.value}`, d.posting_date ? thai_date(d.posting_date, { year: "full" }) : "—"],
 		["ตัดหนี้", money(d.total_allocated)],
 		["รายการหัก", money(d.total_deductions)],
 		[`ยอด${is_receive.value ? "รับ" : "จ่าย"}จริง`, money(d.paid_amount)],
@@ -373,8 +373,8 @@ const facts = computed(() => {
 		...(d.mode_of_payment ? [["วิธีชำระ", d.mode_of_payment]] : []),
 		...(d.is_cheque ? [
 			["เลขที่เช็ค", d.reference_no || "—"],
-			["วันที่หน้าเช็ค", d.reference_date ? thai_date(d.reference_date, { year: true }) : "—"],
-			["วันที่เช็คผ่าน", d.clearance_date ? thai_date(d.clearance_date, { year: true }) : "—"],
+			["วันที่หน้าเช็ค", d.reference_date ? thai_date(d.reference_date, { year: "full" }) : "—"],
+			["วันที่เช็คผ่าน", d.clearance_date ? thai_date(d.clearance_date, { year: "full" }) : "—"],
 		] : []),
 		...(!d.is_cheque && d.reference_no && d.reference_no !== "-"
 			? [
@@ -382,7 +382,7 @@ const facts = computed(() => {
 						"เลขที่อ้างอิง",
 						`${d.reference_no}${
 							d.reference_date
-								? ` · ${thai_date(d.reference_date, { year: true })}`
+								? ` · ${thai_date(d.reference_date, { year: "full" })}`
 								: ""
 						}`,
 					],
@@ -394,7 +394,7 @@ const facts = computed(() => {
 						"ใบกำกับภาษี",
 						`${d.tax_invoice_number}${
 							d.tax_invoice_date
-								? ` · ${thai_date(d.tax_invoice_date, { year: true })}`
+								? ` · ${thai_date(d.tax_invoice_date, { year: "full" })}`
 								: ""
 						}`,
 					],

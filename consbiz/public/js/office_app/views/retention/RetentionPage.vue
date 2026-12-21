@@ -76,7 +76,7 @@
 									<td>
 										{{
 											r.posting_date
-												? thai_date(r.posting_date, { year: true })
+												? thai_date(r.posting_date, { year: "full" })
 												: "—"
 										}}
 									</td>
@@ -124,7 +124,7 @@
 									<td>
 										{{
 											c.posting_date
-												? thai_date(c.posting_date, { year: true })
+												? thai_date(c.posting_date, { year: "full" })
 												: "—"
 										}}
 									</td>
@@ -242,7 +242,7 @@
 									<td>
 										{{
 											r.due_date
-												? thai_date(r.due_date, { year: true })
+												? thai_date(r.due_date, { year: "full" })
 												: "—"
 										}}
 									</td>
@@ -323,7 +323,7 @@
 								{{ r.project ? `· ${r.project}` : "" }}
 								{{
 									r.due_date
-										? `· ครบกำหนด ${thai_date(r.due_date, { year: true })}`
+										? `· ครบกำหนด ${thai_date(r.due_date, { year: "full" })}`
 										: ""
 								}}
 								{{ in_items(r.name) ? "· อยู่ในรายการแล้ว" : "" }}
@@ -536,7 +536,7 @@ const source_facts = computed(() =>
 		["โครงการ", doc.value.project || "—"],
 		[
 			"วันที่ถูกหัก",
-			doc.value.posting_date ? thai_date(doc.value.posting_date, { year: true }) : "—",
+			doc.value.posting_date ? thai_date(doc.value.posting_date, { year: "full" }) : "—",
 		],
 		["เงินประกัน", money(doc.value.grand_total)],
 		[`ทำใบ${text.claim_short}แล้ว`, money(doc.value.billed_amount)],
@@ -549,7 +549,7 @@ const claim_facts = computed(() =>
 	[
 		[`ยอด${text.claim_short}รวม`, money(editable.value ? total.value : doc.value.grand_total)],
 		...(doc.value.due_date && !editable.value
-			? [["ครบกำหนด", thai_date(doc.value.due_date, { year: true })]]
+			? [["ครบกำหนด", thai_date(doc.value.due_date, { year: "full" })]]
 			: []),
 		...(doc.value.bank
 			? [["บัญชีรับเงิน", `${doc.value.bank} ${doc.value.bank_account_no || ""}`]]

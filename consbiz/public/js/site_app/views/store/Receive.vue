@@ -41,7 +41,8 @@
 
 			<Transition name="ss-fade" mode="out-in">
 				<div v-if="tab === 'pending'" key="pending">
-					<Skeleton v-if="pending === null" />
+					<LoadError v-if="pending_failed" @retry="load" />
+					<Skeleton v-else-if="pending === null" />
 					<Empty
 						v-else-if="!pending.length"
 						icon="sparkles"
@@ -151,7 +152,8 @@
 				</div>
 
 				<div v-else key="done">
-					<Skeleton v-if="done === null" />
+					<LoadError v-if="done_failed" @retry="load" />
+					<Skeleton v-else-if="done === null" />
 					<Empty
 						v-else-if="!done.length"
 						icon="history"
@@ -253,6 +255,7 @@ import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -297,6 +300,8 @@ const tab = ref(state.route.params.tab === "done" || !can_receive ? "done" : "pe
 const pending = ref(null);
 const done = ref(null);
 const loading = ref(false);
+const pending_failed = ref(false);
+const done_failed = ref(false);
 const wide = use_wide();
 const txt = ref("");
 const only_overdue = ref(false);
@@ -338,14 +343,16 @@ const done_groups = computed(() => {
 async function load() {
 	loading.value = true;
 	const project = state.project.name;
+	if (tab.value === "pending") pending_failed.value = false;
+	else done_failed.value = false;
 	try {
 		if (tab.value === "pending")
 			pending.value = await call("get_pending_receipts", { project });
 		else done.value = await call("get_receipt_history", { project });
 	} catch (error) {
 		show_error(error);
-		if (tab.value === "pending") pending.value ??= [];
-		else done.value ??= [];
+		if (tab.value === "pending" && pending.value === null) pending_failed.value = true;
+		else if (tab.value !== "pending" && done.value === null) done_failed.value = true;
 	} finally {
 		loading.value = false;
 	}

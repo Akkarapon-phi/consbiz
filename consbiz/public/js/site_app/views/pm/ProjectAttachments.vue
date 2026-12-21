@@ -103,7 +103,7 @@
 					</button>
 					<button
 						type="button"
-						class="ss-btn ss-btn--ghost-danger"
+						class="ss-btn ss-btn--danger"
 						:aria-label="`ลบ ${file.title}`"
 						:disabled="busy || !!editor"
 						@click="remove(file)"

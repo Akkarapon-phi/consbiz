@@ -70,9 +70,9 @@
 					</div>
 				</div>
 
-				<div v-if="doc.docstatus === 1" class="ss-banner tone-blue">
+				<div v-if="doc.docstatus === 1" class="ss-notice tone-blue">
 					<Icon name="alert" :size="20" />
-					<div class="ss-banner-text">
+					<div class="ss-notice-text">
 						Submit แล้ว แก้ไม่ได้ งานเพิ่ม-ลดต่อจากนี้ให้ทำผ่าน Variation Order
 					</div>
 				</div>
@@ -228,10 +228,8 @@
 									/>
 								</td>
 								<td class="c-num">
-									<input
-										v-model.number="row.material_rate"
-										type="number"
-										step="any"
+									<MoneyInput
+										v-model="row.material_rate"
 										class="ss-boq-input is-num"
 										:disabled="!draft"
 									/>
@@ -239,10 +237,8 @@
 								<template v-if="!doc.combined_rate">
 									<td class="c-num c-amount">{{ amount(row_amounts(row).material) }}</td>
 									<td class="c-num">
-										<input
-											v-model.number="row.labour_rate"
-											type="number"
-											step="any"
+										<MoneyInput
+											v-model="row.labour_rate"
 											class="ss-boq-input is-num"
 											:disabled="!draft || !!row.combined_rate"
 										/>
@@ -286,7 +282,7 @@
 				<button
 					v-if="doc.name && doc.docstatus !== 1 && doc.can?.delete"
 					type="button"
-					class="ss-btn ss-btn--ghost-danger ss-boq-delete"
+					class="ss-btn ss-btn--danger ss-boq-delete"
 					:disabled="busy"
 					@click="ask('delete')"
 				>
@@ -302,7 +298,7 @@
 				<button
 					type="button"
 					class="ss-btn ss-btn--block ss-btn--lg"
-					:class="confirm === 'submit' ? 'ss-btn--primary' : 'ss-btn--ghost-danger'"
+					:class="confirm === 'submit' ? 'ss-btn--primary' : 'ss-btn--danger'"
 					:disabled="busy"
 					@click="confirmed"
 				>
@@ -318,9 +314,9 @@
 					{{ sync.reason || "แผนงานตรงกับ BOQ แล้ว" }}
 				</p>
 				<template v-else>
-					<div v-if="sync.blockers.length" class="ss-banner tone-rose">
+					<div v-if="sync.blockers.length" class="ss-notice tone-rose">
 						<Icon name="alert" :size="20" />
-						<div class="ss-banner-text">
+						<div class="ss-notice-text">
 							<div v-for="text in sync.blockers" :key="text">{{ text }}</div>
 						</div>
 					</div>
@@ -442,6 +438,7 @@ import Sheet from "../../../shared/components/Sheet.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
+import MoneyInput from "../../../shared/components/MoneyInput.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import RichEditor from "../../../shared/components/RichEditor.vue";
 import Segmented from "../../../shared/components/Segmented.vue";

@@ -74,7 +74,7 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { boot, call, go, money, show_error } from "../../../shared/api.js";
+import { boot, call, currency_unit, go, money, show_error } from "../../../shared/api.js";
 import { matches, use_wide } from "../../../shared/table.js";
 import DataTable from "../../../shared/components/DataTable.vue";
 import Empty from "../../../shared/components/Empty.vue";
@@ -118,7 +118,7 @@ const rows = computed(() =>
 	)
 );
 const amount = (row) =>
-	row.balance == null ? "—" : [money(row.balance), row.currency].filter(Boolean).join(" ");
+	row.balance == null ? "—" : [money(row.balance), currency_unit(row.currency)].filter(Boolean).join(" ");
 function open(row) {
 	form.value = false;
 	go("acc-bank-detail", { name: row.name });

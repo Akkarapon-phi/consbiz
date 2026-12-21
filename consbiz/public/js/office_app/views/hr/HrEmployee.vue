@@ -3,7 +3,8 @@
 	<div>
 		<TopBar :title="data?.info.employee_name || 'พนักงาน'" back_to="hr-employees" />
 		<div class="ss-content">
-			<section class="ss-work-card hr-emp-page">
+			<LoadError v-if="failed" @retry="load" />
+			<section v-else class="ss-work-card hr-emp-page">
 				<EmployeePanel :data="data" />
 			</section>
 		</div>
@@ -11,14 +12,24 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import TopBar from "../../../shared/components/TopBar.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import EmployeePanel from "./EmployeePanel.vue";
 import { call, show_error, state } from "../../../shared/api.js";
 
 const data = ref(null);
-call("consbiz.hr_people.get_employee", { name: state.route.params.name })
-	.then((result) => (data.value = result))
-	.catch(show_error);
+const failed = ref(false);
+async function load() {
+	failed.value = false;
+	data.value = null;
+	try {
+		data.value = await call("consbiz.hr_people.get_employee", { name: state.route.params.name });
+	} catch (error) {
+		show_error(error);
+		failed.value = true;
+	}
+}
+watch(() => state.route.params.name, load, { immediate: true });
 </script>
 

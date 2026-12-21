@@ -37,7 +37,7 @@
 						</div>
 						<div v-if="data.can_gl" class="ss-fact">
 							<span>ยอดคงเหลือ ณ วันนี้</span
-							><b class="ss-kpi-value" :class="data.balance < 0 ? 'is-danger' : 'is-brand'">{{ money(data.balance) }} {{ data.currency }}</b>
+							><b class="ss-kpi-value" :class="data.balance < 0 ? 'is-danger' : 'is-brand'">{{ money(data.balance) }} {{ currency_unit(data.currency) }}</b>
 						</div>
 					</div>
 				</section>
@@ -150,7 +150,7 @@
 						<footer class="ss-list-foot">
 							<span>ยอดปลายงวด · {{ date(data.to_date) }}</span>
 							<span class="ss-toolbar-gap"></span
-							><b>{{ money(data.closing) }} {{ data.currency }}</b>
+							><b>{{ money(data.closing) }} {{ currency_unit(data.currency) }}</b>
 						</footer>
 					</ListCard>
 				</template>
@@ -163,7 +163,7 @@
 <script setup>
 import ModifiedCell from "../../../shared/components/ModifiedCell.vue";
 import { computed, ref, watch } from "vue";
-import { call, go, iso_date, money, scope_args, show_error, state, thai_date } from "../../../shared/api.js";
+import { call, currency_unit, go, iso_date, money, scope_args, show_error, state, thai_date } from "../../../shared/api.js";
 import { use_wide } from "../../../shared/table.js";
 import DateInput from "../../../shared/components/DateInput.vue";
 import Empty from "../../../shared/components/Empty.vue";

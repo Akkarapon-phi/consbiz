@@ -31,11 +31,11 @@
 					<div :class="tracked ? 'ss-split' : 'ss-split-main'">
 					<div class="ss-split-main">
 
-					<div v-if="waiting_me" class="ss-banner tone-amber">
+					<div v-if="waiting_me" class="ss-notice tone-amber">
 						<Icon name="alert" :size="22" />
 						<div>
-							<div class="ss-banner-title">รอคุณพิจารณา</div>
-							<div class="ss-banner-text">หนังสือนี้เสนอให้คุณอนุมัติ</div>
+							<div class="ss-notice-title">รอคุณพิจารณา</div>
+							<div class="ss-notice-text">หนังสือนี้เสนอให้คุณอนุมัติ</div>
 						</div>
 					</div>
 
@@ -227,7 +227,7 @@
 				<div class="ss-sheet-actions">
 					<button
 						type="button"
-						class="ss-btn ss-btn--ghost-danger ss-btn--lg"
+						class="ss-btn ss-btn--danger ss-btn--lg"
 						:disabled="busy"
 						@click="decide(0)"
 					>
@@ -372,7 +372,7 @@ const follow = ref(null);
 // ขั้นอนุมัติ/ไฟล์แนบลงประวัติ: โหลดคอลัมน์ติดตามใหม่ทุกครั้งที่ข้อมูลเอกสารเปลี่ยน (ครั้งแรกคอลัมน์โหลดเอง)
 watch(view, (now, before) => before && follow.value?.reload());
 
-const date = (value) => (value ? thai_date(value, { year: true }) : "–");
+const date = (value) => (value ? thai_date(value, { year: "full" }) : "–");
 const label = (field) => doc.value.labels?.[field] || doc.value[field] || "–";
 
 const heading = computed(() => kind.title(doc.value) || doc.value.name);

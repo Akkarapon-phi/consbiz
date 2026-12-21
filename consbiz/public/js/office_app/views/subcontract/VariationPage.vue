@@ -70,9 +70,9 @@
 					</div>
 				</section>
 
-				<div v-if="error" class="ss-banner tone-rose">
+				<div v-if="error" class="ss-notice tone-rose">
 					<Icon name="alert" :size="22" />
-					<div class="ss-banner-text">{{ error }}</div>
+					<div class="ss-notice-text">{{ error }}</div>
 				</div>
 
 				<section class="ss-card">

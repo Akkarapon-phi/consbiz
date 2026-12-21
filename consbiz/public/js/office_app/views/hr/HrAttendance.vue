@@ -19,11 +19,11 @@
 		</TopBar>
 
 		<div class="ss-content ss-content--full">
-			<div v-if="data && data.payroll_based_on !== 'Attendance'" class="ss-banner tone-amber hr-banner">
+			<div v-if="data && data.payroll_based_on !== 'Attendance'" class="ss-notice tone-amber hr-notice">
 				<Icon name="alert" :size="20" />
 				<div>
-					<div class="ss-banner-title">ระบบเงินเดือนยังไม่หักวันขาดงานจากหน้านี้</div>
-					<div class="ss-banner-text">
+					<div class="ss-notice-title">ระบบเงินเดือนยังไม่หักวันขาดงานจากหน้านี้</div>
+					<div class="ss-notice-text">
 						ตอนนี้คิดเงินเดือนตาม{{ data.payroll_based_on === "Leave" ? "ใบลา" : data.payroll_based_on }} ต้องเปลี่ยนให้คิดตามการเข้างาน วันขาด/ครึ่งวันที่ตัดสินที่นี่จึงหักเงินเดือน
 						(ระบบเต็ม: Payroll Settings → Payroll Based On = Attendance)
 					</div>
@@ -257,7 +257,7 @@
 				<button
 					v-if="person.totals.waived"
 					type="button"
-					class="ss-btn ss-btn--ghost-danger"
+					class="ss-btn ss-btn--danger"
 					:disabled="busy"
 					@click="charge_waived"
 				>
@@ -270,11 +270,11 @@
 					<ol>
 						<li>
 							สร้าง Salary Component ใหม่
-							(<a href="/app/salary-component/new" target="_blank">เปิดฟอร์ม</a>): ชื่อ เช่น "หักเวลาที่ไม่ได้ทำงาน",
+							(<a href="/app/salary-component/new" target="_blank" rel="noopener noreferrer">เปิดฟอร์ม</a>): ชื่อ เช่น "หักเวลาที่ไม่ได้ทำงาน",
 							Type = <b>Deduction</b>, ตาราง Accounts ใส่บริษัท + บัญชีที่ใช้ลงรายการหัก แล้วบันทึก
 						</li>
 						<li>
-							เปิดฟอร์มบริษัท (<a :href="`/app/company/${encodeURIComponent(unpaid.company)}`" target="_blank">{{ unpaid.company }}</a>)
+							เปิดฟอร์มบริษัท (<a :href="`/app/company/${encodeURIComponent(unpaid.company)}`" target="_blank" rel="noopener noreferrer">{{ unpaid.company }}</a>)
 							หัวข้อ "Self Service: เบิกเงิน" ช่อง <b>รายการหักไม่จ่ายเวลาที่ไม่ได้ทำงาน</b> เลือกรายการจากข้อ 1 แล้วบันทึก
 						</li>
 						<li>กลับมาหน้านี้ ปิดแล้วเปิดชื่อพนักงานใหม่</li>
@@ -286,7 +286,7 @@
 						<span class="ss-field-label">เหตุผล</span>
 						<textarea v-model="unpaid_note" class="ss-input" rows="2"></textarea>
 					</label>
-					<button type="button" class="ss-btn ss-btn--ghost-danger" :disabled="busy || !unpaid_note.trim()" @click="set_unpaid">
+					<button type="button" class="ss-btn ss-btn--danger" :disabled="busy || !unpaid_note.trim()" @click="set_unpaid">
 						ไม่จ่ายเวลาที่ไม่ได้ทำงาน {{ money(unpaid.amount) }} บาท
 					</button>
 				</template>
@@ -370,8 +370,8 @@
 						<a
 							v-if="log.has_selfie"
 							:href="selfie_url(log.name)"
-							target="_blank"
 							class="ss-thumb"
+							@click.prevent="selfie = { image: selfie_url(log.name), caption: `${log.log_type === 'IN' ? 'เข้างาน' : 'ออกงาน'} ${time_of(log.time)} น.`, label: 'รูปถ่ายลงเวลา' }"
 						><img :src="selfie_url(log.name)" alt="รูปเซลฟี่" loading="lazy" /></a>
 						<span v-else class="ss-thumb"><Icon :name="log.manual ? 'pen' : 'clock'" :size="20" /></span>
 						<span class="ss-card-main">
@@ -431,12 +431,14 @@
 				</button>
 			</template>
 		</Sheet>
+		<ImageViewer :open="!!selfie" :images="selfie ? [selfie] : []" @close="selfie = null" />
 	</div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
+import ImageViewer from "../../../shared/components/ImageViewer.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
@@ -451,6 +453,7 @@ import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { matches, use_wide } from "../../../shared/table.js";
 import {
+	ask,
 	call,
 	money,
 	num,
@@ -465,6 +468,7 @@ import {
 } from "../../../shared/api.js";
 
 const API = "consbiz.hr_attendance";
+const selfie = ref(null);
 // glyph/สีของช่อง (tone = class is-<tone> ใน <style>) auto = ระบบคำนวณ ยังไม่บันทึก Attendance (เส้นประ)
 const LEGEND = [
 	{ tone: "green", glyph: "✓", label: "มาทำงาน (บันทึกแล้ว)" },
@@ -666,7 +670,14 @@ async function set_unpaid() {
 }
 // ขาดบ่อย/เกินเหตุ: วันที่ยกเว้นไว้ทั้งเดือนบันทึกเป็นสถานะจริง (หักเงิน)
 async function charge_waived() {
-	if (!confirm(`หักเงินวันที่ยกเว้นไว้ ${person.value.totals.waived} วันของเดือนนี้?`)) return;
+	if (
+		!(await ask(`หักเงินวันที่ยกเว้นไว้ ${person.value.totals.waived} วันของเดือนนี้?`, {
+			title: "หักเงินวันที่ยกเว้น?",
+			ok: "หักเงิน",
+			danger: true,
+		}))
+	)
+		return;
 	busy.value = true;
 	try {
 		const r = await post(`${API}.charge_waived`, { employee: person.value.employee, month: month.value });
@@ -840,7 +851,7 @@ load();
 .hr-month--mobile .ss-date {
 	flex: 1;
 }
-.hr-banner {
+.hr-notice {
 	margin: 8px 0;
 }
 .hr-grid-wrap {

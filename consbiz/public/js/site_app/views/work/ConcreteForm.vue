@@ -35,7 +35,7 @@
 						>
 							<span class="ss-card-main">
 								<span class="ss-card-title"
-									>{{ thai_date(doc.date, { year: true })
+									>{{ thai_date(doc.date, { year: "full" })
 									}}<template v-if="doc.location"> · {{ doc.location }}</template></span
 								>
 								<span class="ss-card-meta"
@@ -306,7 +306,7 @@
 					<button
 						v-if="!ticket?._new"
 						type="button"
-						class="ss-btn ss-btn--ghost-danger"
+						class="ss-btn ss-btn--danger"
 						@click="remove_ticket"
 					>
 						<Icon name="trash" :size="18" />
@@ -390,7 +390,7 @@
 					<span>งาน</span><b>{{ [doc.wbs, doc.task_name].filter(Boolean).join(" ") }}</b>
 				</div>
 				<div v-if="doc.location" class="ss-fact"><span>ตำแหน่ง</span><b>{{ doc.location }}</b></div>
-				<div class="ss-fact"><span>วันที่เท</span><b>{{ thai_date(doc.date, { year: true }) }}</b></div>
+				<div class="ss-fact"><span>วันที่เท</span><b>{{ thai_date(doc.date, { year: "full" }) }}</b></div>
 				<div class="ss-fact">
 					<span>คอนกรีต</span
 					><b

@@ -32,10 +32,10 @@
 						<h2 class="ss-section-title">{{ b.label }}</h2>
 						<p class="ss-note-line">{{ b.text }}</p>
 					</div>
-					<div v-if="view.reinspection" class="ss-banner tone-amber">
+					<div v-if="view.reinspection" class="ss-notice tone-amber">
 						<Icon name="alert" :size="22" />
 						<div>
-							<div class="ss-banner-title">มีใบขอตรวจซ้ำแล้ว</div>
+							<div class="ss-notice-title">มีใบขอตรวจซ้ำแล้ว</div>
 							<button type="button" class="ss-link" @click="go(kind.view, { kind: params.kind, name: view.reinspection })">{{ view.reinspection }}</button>
 						</div>
 					</div>
@@ -214,7 +214,7 @@ const confirming = ref(false);
 const result = ref(null);
 const editing = ref(null);
 
-const date = (value) => (value ? thai_date(value, { year: true }) : "–");
+const date = (value) => (value ? thai_date(value, { year: "full" }) : "–");
 const days = (value) => `${value || 0} วัน`;
 
 const facts = computed(() => {

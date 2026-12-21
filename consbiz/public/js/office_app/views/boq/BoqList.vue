@@ -39,7 +39,8 @@
 			/>
 			<Segmented v-else v-model="filter" :options="tabs" />
 
-			<Skeleton v-if="rows === null" />
+			<LoadError v-if="failed" @retry="load" />
+			<Skeleton v-else-if="rows === null" />
 			<Empty v-else-if="!shown.length" icon="calculator" title="ไม่มี BOQ" />
 			<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open">
 				<template #name="{ row }">
@@ -98,6 +99,7 @@ import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -129,6 +131,7 @@ const FILTERS = ["draft", "submitted", "all"];
 
 const wide = use_wide();
 const rows = ref(null);
+const failed = ref(false);
 const loading = ref(false);
 const txt = ref("");
 const filter = ref(
@@ -153,11 +156,12 @@ const open = (row) => go("boq-form", { name: row.name });
 
 async function load() {
 	loading.value = true;
+	failed.value = false;
 	try {
 		rows.value = await call(`${API}.get_boqs`, { company: state.company || undefined });
 	} catch (error) {
 		show_error(error);
-		rows.value ??= [];
+		if (rows.value === null) failed.value = true;
 	} finally {
 		loading.value = false;
 	}

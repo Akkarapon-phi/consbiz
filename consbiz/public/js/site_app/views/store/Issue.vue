@@ -36,7 +36,8 @@
 							<Icon name="x" :size="16" />
 						</button>
 					</div>
-					<Skeleton v-if="stock === null" />
+					<LoadError v-if="stock_failed" @retry="load" />
+					<Skeleton v-else-if="stock === null" />
 					<Empty
 						v-else-if="!available.length"
 						icon="warehouse"
@@ -113,7 +114,8 @@
 				</div>
 
 				<div v-else key="history">
-					<Skeleton v-if="history_rows === null" />
+					<LoadError v-if="history_failed" @retry="load" />
+					<Skeleton v-else-if="history_rows === null" />
 					<Empty
 						v-else-if="!history_rows.length"
 						icon="history"
@@ -255,7 +257,7 @@
 					<button
 						v-if="in_cart(editing)"
 						type="button"
-						class="ss-btn ss-btn--ghost-danger"
+						class="ss-btn ss-btn--danger"
 						@click="remove(editing)"
 					>
 						<Icon name="trash" :size="18" />
@@ -333,6 +335,7 @@ import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import Stepper from "../../../shared/components/Stepper.vue";
@@ -385,6 +388,8 @@ const stock = ref(null);
 const history_rows = ref(null);
 const wbs_options = ref([]);
 const loading = ref(false);
+const stock_failed = ref(false);
+const history_failed = ref(false);
 const txt = ref("");
 const limit = ref(60);
 
@@ -445,7 +450,10 @@ function remove(item) {
 
 async function load() {
 	loading.value = true;
+	loading.value = true;
 	const project = state.project.name;
+	if (tab.value === "new") stock_failed.value = false;
+	else history_failed.value = false;
 	try {
 		if (tab.value === "new") {
 			const [data, options] = await Promise.all([
@@ -459,8 +467,8 @@ async function load() {
 		}
 	} catch (error) {
 		show_error(error);
-		if (tab.value === "new") stock.value ??= [];
-		else history_rows.value ??= [];
+		if (tab.value === "new" && stock.value === null) stock_failed.value = true;
+		else if (tab.value !== "new" && history_rows.value === null) history_failed.value = true;
 	} finally {
 		loading.value = false;
 	}

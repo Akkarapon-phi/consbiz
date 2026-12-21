@@ -18,18 +18,18 @@
 			</FormHead>
 			<Skeleton v-if="!doc" :rows="6" />
 			<template v-else>
-				<div v-if="doc.status === 'Returned'" class="ss-banner tone-rose">
+				<div v-if="doc.status === 'Returned'" class="ss-notice tone-rose">
 					<Icon name="alert" :size="22" />
 					<div>
-						<div class="ss-banner-title">ส่งกลับให้แก้</div>
-						<div class="ss-banner-text">{{ doc.return_reason }}</div>
+						<div class="ss-notice-title">ส่งกลับให้แก้</div>
+						<div class="ss-notice-text">{{ doc.return_reason }}</div>
 					</div>
 				</div>
-				<div v-else-if="doc.status === 'Pending Review'" class="ss-banner tone-amber">
+				<div v-else-if="doc.status === 'Pending Review'" class="ss-notice tone-amber">
 					<Icon name="clock" :size="22" />
 					<div>
-						<div class="ss-banner-title">ส่งให้ตรวจแล้ว รอเจ้าหน้าที่ตรวจ</div>
-						<div class="ss-banner-text">
+						<div class="ss-notice-title">ส่งให้ตรวจแล้ว รอเจ้าหน้าที่ตรวจ</div>
+						<div class="ss-notice-text">
 							เจ้าหน้าที่อาจปรับปริมาณตามที่ตรวจจริง ต้องการแก้เองให้กด "ดึงกลับ"
 						</div>
 					</div>
@@ -93,9 +93,9 @@
 					</label>
 				</section>
 
-				<div v-if="error" class="ss-banner tone-rose">
+				<div v-if="error" class="ss-notice tone-rose">
 					<Icon name="alert" :size="22" />
-					<div class="ss-banner-text">{{ error }}</div>
+					<div class="ss-notice-text">{{ error }}</div>
 				</div>
 
 				<h2 class="ss-section-title">ผลงานงวดนี้</h2>
@@ -137,8 +137,10 @@
 						:key="f.name"
 						class="ss-photo"
 						:href="file_url(f)"
-						target="_blank"
+						:target="f.is_image ? undefined : '_blank'"
+						:rel="f.is_image ? undefined : 'noopener noreferrer'"
 						:title="f.file_name"
+						@click="open_file($event, f)"
 					>
 						<img v-if="f.is_image" :src="file_url(f)" alt="" loading="lazy" />
 						<span v-else class="ss-photo-doc"
@@ -206,19 +208,12 @@
 				</button>
 			</template>
 		</Sheet>
-		<Sheet :open="deleting" title="ลบใบเบิก" :subtitle="doc?.name" @close="deleting = false">
-			<p class="ss-note-line">ลบใบเบิกและไฟล์แนบทั้งหมด กู้คืนไม่ได้</p>
-			<template #footer>
-				<button
-					type="button"
-					class="ss-btn ss-btn--danger ss-btn--block ss-btn--lg"
-					:disabled="busy"
-					@click="remove"
-				>
-					ยืนยันลบ
-				</button>
-			</template>
-		</Sheet>
+		<ImageViewer
+			:open="viewer.open"
+			:images="image_files"
+			v-model:index="viewer.index"
+			@close="viewer.open = false"
+		/>
 	</div>
 </template>
 
@@ -226,6 +221,7 @@
 import { computed, inject, ref } from "vue";
 import DateInput from "../../shared/components/DateInput.vue";
 import Icon from "../../shared/components/Icon.vue";
+import ImageViewer from "../../shared/components/ImageViewer.vue";
 import FormHead from "../../shared/components/FormHead.vue";
 import { LABELS, doc_menu, step_actions } from "../../shared/form_actions.js";
 import SelectBox from "../../shared/components/SelectBox.vue";
@@ -233,7 +229,7 @@ import Sheet from "../../shared/components/Sheet.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Stepper from "../../shared/components/Stepper.vue";
 import TopBar from "../../shared/components/TopBar.vue";
-import { back, celebrate, go, money, num, show_error, state, today } from "../../shared/api.js";
+import { ask, back, celebrate, go, money, num, show_error, state, today } from "../../shared/api.js";
 import { capi, cpost, file_url as claim_file_url, upload_claim_file } from "../api.js";
 
 const reload_summary = inject("reload_summary");
@@ -244,7 +240,7 @@ const saved = ref("");
 const error = ref(null);
 const busy = ref(false);
 const confirm_send = ref(false);
-const deleting = ref(false);
+const viewer = ref({ open: false, index: 0 });
 const uploading = ref([]);
 let upload_seq = 0;
 
@@ -295,6 +291,28 @@ const payload = () =>
 	});
 const dirty = computed(() => !!doc.value && payload() !== saved.value);
 const file_url = (f) => claim_file_url(doc.value.name, f.name);
+const image_files = computed(() =>
+	(view.value?.files || [])
+		.filter((f) => f.is_image)
+		.map((f) => ({ image: file_url(f), caption: f.file_name, label: "หลักฐานใบเบิก" }))
+);
+function open_file(event, f) {
+	if (!f.is_image) return;
+	event.preventDefault();
+	const idx = (view.value?.files || []).filter((x) => x.is_image).findIndex((x) => x.name === f.name);
+	viewer.value = { open: true, index: Math.max(0, idx) };
+}
+async function confirm_delete() {
+	if (
+		!(await ask("ลบใบเบิกและไฟล์แนบทั้งหมด กู้คืนไม่ได้", {
+			title: `ลบใบเบิก ${doc.value?.name || ""}?`,
+			ok: "ยืนยันลบ",
+			danger: true,
+		}))
+	)
+		return;
+	remove();
+}
 
 // หัวฟอร์ม: ร่าง/ส่งกลับแก้ → บันทึก → ส่งอนุมัติ (ส่งให้ตรวจ) → รอตรวจ: ดึงกลับ
 const actions = computed(() => {
@@ -316,7 +334,7 @@ const actions = computed(() => {
 const menu = computed(() =>
 	doc_menu({
 		refresh: doc.value.name && load,
-		remove: view.value.can_delete && (() => (deleting.value = true)),
+		remove: view.value.can_delete && confirm_delete,
 	})
 );
 
@@ -383,7 +401,6 @@ async function withdraw() {
 
 async function remove() {
 	const result = await run(() => cpost("delete_claim", { name: doc.value.name }).then(() => true));
-	deleting.value = false;
 	if (result) go("contractor-claims", {}, { replace: true });
 }
 

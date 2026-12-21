@@ -19,7 +19,8 @@
 		</TopBar>
 
 		<div class="ss-content">
-			<Skeleton v-if="data === null" :rows="4" />
+			<LoadError v-if="failed" @retry="load" />
+			<Skeleton v-else-if="data === null" :rows="4" />
 			<Empty
 				v-else-if="data === false"
 				icon="layers"
@@ -91,6 +92,7 @@
 					</div>
 				</template>
 
+				<LoadError v-else-if="rows_failed" @retry="load_rows" />
 				<Skeleton v-else-if="rows === null" />
 				<Empty
 					v-else-if="!rows.length"
@@ -173,6 +175,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -333,6 +336,8 @@ const PLANS = "plans";
 const wide = use_wide();
 const data = ref(null);
 const rows = ref(null);
+const failed = ref(false);
+const rows_failed = ref(false);
 const loading = ref(false);
 const txt = ref("");
 const tab = ref(state.route.params.tab || "");
@@ -399,6 +404,7 @@ async function load_rows() {
 	const doctype = active.value?.doctype;
 	const id = ++request_id;
 	if (!doctype) return;
+	rows_failed.value = false;
 	try {
 		const result = await call("consbiz.site_app.get_pm_document_rows", {
 			project: state.project.name,
@@ -407,12 +413,13 @@ async function load_rows() {
 		if (id === request_id) rows.value = result;
 	} catch (error) {
 		show_error(error);
-		if (id === request_id) rows.value ??= [];
+		if (id === request_id && rows.value === null) rows_failed.value = true;
 	}
 }
 
 async function load() {
 	loading.value = true;
+	failed.value = false;
 	try {
 		data.value = (await call("consbiz.site_app.get_pm_documents", { project: state.project.name })) || false;
 		// tab ที่จำไว้ไม่มีสิทธิ์/ไม่มีแล้ว: ไป tab แรก (watch โหลดรายการให้)
@@ -424,7 +431,7 @@ async function load() {
 		}
 	} catch (error) {
 		show_error(error);
-		data.value ??= false;
+		if (data.value === null) failed.value = true;
 	} finally {
 		loading.value = false;
 	}

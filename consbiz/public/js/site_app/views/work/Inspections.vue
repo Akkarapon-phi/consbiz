@@ -29,7 +29,8 @@
 			/>
 			<Segmented v-else v-model="tab" :options="tabs" />
 
-			<Skeleton v-if="rows === null" />
+			<LoadError v-if="failed" @retry="load" />
+			<Skeleton v-else-if="rows === null" />
 			<Empty
 				v-else-if="!rows.length"
 				:icon="tab === 'inspection' ? 'search-check' : 'list-checks'"
@@ -158,6 +159,7 @@ import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -192,6 +194,7 @@ const PUNCH_COLUMNS = [
 const tab = ref((state.route.params.tab === "punch" && boot.can.punch_list) || !boot.can.inspection ? "punch" : "inspection");
 const rows = ref(null);
 const loading = ref(false);
+const failed = ref(false);
 const wide = use_wide();
 const txt = ref("");
 const tabs = computed(() => [
@@ -219,6 +222,7 @@ let request_id = 0;
 async function load() {
 	const id = ++request_id;
 	loading.value = true;
+	failed.value = false;
 	try {
 		const result = await call("consbiz.site_app.get_inspections", {
 			project: state.project.name,
@@ -227,7 +231,7 @@ async function load() {
 		if (id === request_id) rows.value = result;
 	} catch (error) {
 		show_error(error);
-		rows.value ??= [];
+		if (id === request_id && rows.value === null) failed.value = true;
 	} finally {
 		if (id === request_id) loading.value = false;
 	}

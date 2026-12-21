@@ -174,6 +174,7 @@ import { matches, use_wide } from "../../../shared/table.js";
 import {
 	boot,
 	call,
+	currency_unit,
 	go,
 	money,
 	remember_tab,
@@ -191,7 +192,7 @@ const view = props.kind_view || state.route.view;
 const kind = LIST_KINDS[view];
 const project_filter = kind.project_filter || view.startsWith("acc-") && (kind.table_pair?.project || ["acc-sales-tax", "acc-purchase-tax"].includes(view));
 const can_create = !!boot[kind.boot]?.[view]?.create;
-const formatted_amount = (row) => [money(row[kind.amount]), kind.amount_currency && row.currency].filter(Boolean).join(" ");
+const formatted_amount = (row) => [money(row[kind.amount]), kind.amount_currency && currency_unit(row.currency)].filter(Boolean).join(" ");
 const table_pair = kind.table_pair;
 // table_pair.party / sub = ข้อความหลัก/บรรทัดรองของคอลัมน์ตาราง (ถ้าต่างจาก kind.party ที่การ์ดมือถือใช้)
 const party_text = (row) => (table_pair?.party || kind.party)(row);

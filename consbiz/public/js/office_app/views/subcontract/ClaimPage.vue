@@ -97,17 +97,17 @@
 					</label>
 				</section>
 
-				<div v-if="doc.from_contractor && doc.docstatus === 0" class="ss-banner" :class="`tone-${view.contractor_busy ? 'gray' : 'amber'}`">
+				<div v-if="doc.from_contractor && doc.docstatus === 0" class="ss-notice" :class="`tone-${view.contractor_busy ? 'gray' : 'amber'}`">
 					<Icon name="user" :size="22" />
 					<div>
-						<div class="ss-banner-title">
+						<div class="ss-notice-title">
 							{{
 								view.contractor_busy
 									? `${doc.prepared_by_name || "ผู้รับเหมา"} กำลังร่าง/แก้ใบเบิกนี้ในแอปผู้รับเหมา`
 									: `${doc.prepared_by_name || "ผู้รับเหมา"} ส่งใบเบิกนี้ให้ตรวจ`
 							}}
 						</div>
-						<div class="ss-banner-text">
+						<div class="ss-notice-text">
 							<template v-if="view.contractor_busy && doc.return_reason"
 								>ส่งกลับแก้แล้ว: {{ doc.return_reason }}</template
 							>
@@ -121,15 +121,15 @@
 						</div>
 					</div>
 				</div>
-				<div v-if="error" class="ss-banner tone-rose">
+				<div v-if="error" class="ss-notice tone-rose">
 					<Icon name="alert" :size="22" />
-					<div class="ss-banner-text">{{ error }}</div>
+					<div class="ss-notice-text">{{ error }}</div>
 				</div>
-				<div v-else-if="over.length" class="ss-banner tone-amber">
+				<div v-else-if="over.length" class="ss-notice tone-amber">
 					<Icon name="alert" :size="22" />
 					<div>
-						<div class="ss-banner-title">เบิกเกินความคืบหน้าจริงในแผนงาน</div>
-						<div class="ss-banner-text">{{ over.join(", ") }}</div>
+						<div class="ss-notice-title">เบิกเกินความคืบหน้าจริงในแผนงาน</div>
+						<div class="ss-notice-text">{{ over.join(", ") }}</div>
 					</div>
 				</div>
 
@@ -549,7 +549,7 @@ async function make_invoice() {
 	if (!result) return;
 	apply(result.view);
 	await celebrate(`สร้าง ${result.name} แล้ว (ร่าง)`, "ฝ่ายบัญชีตรวจ ใส่ภาษีซื้อ แล้ว Submit");
-	window.open(desk_url(result.doctype, result.name), "_blank");
+	window.open(desk_url(result.doctype, result.name), "_blank", "noopener");
 }
 
 async function load() {

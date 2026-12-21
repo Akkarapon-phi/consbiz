@@ -103,9 +103,9 @@
 						text="เพิ่มเหล็กที่ต้องตัดแล้วกด “คำนวณและบันทึก”"
 					/>
 					<template v-else>
-						<div v-if="dirty" class="ss-banner tone-amber">
+						<div v-if="dirty" class="ss-notice tone-amber">
 							<Icon name="alert" :size="22" />
-							<div class="ss-banner-text">
+							<div class="ss-notice-text">
 								ผลนี้มาจากข้อมูลที่บันทึกล่าสุด กด “คำนวณและบันทึก” เพื่อคิดใหม่
 							</div>
 						</div>
@@ -241,7 +241,7 @@
 							<button
 								v-if="!readonly"
 								type="button"
-								class="ss-btn ss-btn--ghost-danger"
+								class="ss-btn ss-btn--danger"
 								@click="doc.stock = doc.stock.filter((x) => x !== s)"
 							>
 								<Icon name="trash" :size="16" /> ลบ
@@ -446,7 +446,7 @@
 					<button
 						v-if="!item?._new"
 						type="button"
-						class="ss-btn ss-btn--ghost-danger"
+						class="ss-btn ss-btn--danger"
 						@click="remove_item"
 					>
 						<Icon name="trash" :size="18" />

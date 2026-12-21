@@ -18,17 +18,17 @@
 			<template v-else>
 				<div class="ss-split">
 					<div class="ss-split-main">
-						<div class="ss-banner" :class="source.employer ? 'tone-violet' : 'tone-blue'">
+						<div class="ss-notice" :class="source.employer ? 'tone-violet' : 'tone-blue'">
 							<Icon :name="source.employer ? 'building' : 'file'" :size="20" />
 							<div>
-								<div class="ss-banner-title">
+								<div class="ss-notice-title">
 									{{ source.employer ? "วัสดุผู้ว่าจ้างจัดหา" : "รับตามใบสั่งซื้อ" }}
 								</div>
-								<div class="ss-banner-text">
-									สั่งวันที่ {{ thai_date(source.date, { year: true }) }}
+								<div class="ss-notice-text">
+									สั่งวันที่ {{ thai_date(source.date, { year: "full" }) }}
 									<template v-if="source.schedule_date">
 										· กำหนดส่ง
-										{{ thai_date(source.schedule_date, { year: true }) }}</template
+										{{ thai_date(source.schedule_date, { year: "full" }) }}</template
 									>
 								</div>
 							</div>

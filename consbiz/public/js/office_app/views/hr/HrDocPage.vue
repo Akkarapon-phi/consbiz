@@ -156,7 +156,7 @@
 						</label>
 						<div v-if="doc.previous?.length" class="ss-facts">
 							<div v-for="p in doc.previous" :key="p.name" class="ss-fact">
-								<span>เตือนแล้ว {{ thai_date(p.date, { year: true }) }} · {{ p.name }}</span>
+								<span>เตือนแล้ว {{ thai_date(p.date, { year: "full" }) }} · {{ p.name }}</span>
 								<b>{{ LEVEL_LABEL[p.level] || p.level }} · {{ CATEGORY_LABEL[p.category] || p.category }}</b>
 							</div>
 						</div>

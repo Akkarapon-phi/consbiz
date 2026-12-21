@@ -52,20 +52,20 @@
 				<Transition :name="`ss-step-${direction}`" mode="out-in">
 					<!-- 1. ทั่วไป -->
 					<div v-if="current === 'general'" key="general" class="ss-step-body">
-						<div v-if="doc.status === 'Rejected'" class="ss-banner tone-rose">
+						<div v-if="doc.status === 'Rejected'" class="ss-notice tone-rose">
 							<Icon name="ban" :size="22" />
 							<div>
-								<div class="ss-banner-title">ไม่อนุมัติ: แก้ไขแล้วส่งใหม่</div>
-								<div class="ss-banner-text">{{ doc.rejection_reason }}</div>
+								<div class="ss-notice-title">ไม่อนุมัติ: แก้ไขแล้วส่งใหม่</div>
+								<div class="ss-notice-text">{{ doc.rejection_reason }}</div>
 							</div>
 						</div>
-						<div v-if="same_day.length" class="ss-banner tone-blue">
+						<div v-if="same_day.length" class="ss-notice tone-blue">
 							<Icon name="info" :size="22" />
 							<div>
-								<div class="ss-banner-title">
+								<div class="ss-notice-title">
 									วันนี้มีเอกสารแล้ว {{ same_day.length }} ฉบับ
 								</div>
-								<div class="ss-banner-text">
+								<div class="ss-notice-text">
 									{{ same_day.map((d) => `${d.name} (${d.owner_name})`).join(", ") }}
 									· แบ่งกันลงได้หลายฉบับ
 								</div>

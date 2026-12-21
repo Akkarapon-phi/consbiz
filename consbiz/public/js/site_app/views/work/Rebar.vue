@@ -18,24 +18,33 @@
 		</TopBar>
 
 		<div class="ss-content">
-			<Skeleton v-if="rows === null" />
+			<LoadError v-if="failed" @retry="load" />
+			<Skeleton v-else-if="rows === null" />
 			<template v-else>
-				<div class="ss-stats ss-stats--3">
-					<div class="ss-stat tone-orange" style="--i: 0">
-						<span class="ss-stat-icon"><Icon name="list-ordered" :size="20" /></span>
-						<span class="ss-stat-value">{{ num(rows.length) }}</span>
-						<span class="ss-stat-label">แผนตัด</span>
-					</div>
-					<div class="ss-stat tone-orange" style="--i: 1">
-						<span class="ss-stat-icon"><Icon name="package" :size="20" /></span>
-						<span class="ss-stat-value">{{ num(Math.round(total_weight)) }}</span>
-						<span class="ss-stat-label">เหล็กที่ใช้ (กก.)</span>
-					</div>
-					<div class="ss-stat tone-orange" style="--i: 2">
-						<span class="ss-stat-icon"><Icon name="trash" :size="20" /></span>
-						<span class="ss-stat-value">{{ loss.toFixed(1) }}%</span>
-						<span class="ss-stat-label">เศษทิ้งเฉลี่ย</span>
-					</div>
+				<div class="ss-kcards">
+					<KpiCard
+						label="แผนตัด"
+						:value="num(rows.length)"
+						unit="แผน"
+						icon="list-ordered"
+						tone="blue"
+						:zero="!rows.length"
+					/>
+					<KpiCard
+						label="เหล็กที่ใช้"
+						:value="num(Math.round(total_weight))"
+						unit="กก."
+						icon="package"
+						tone="amber"
+						:zero="!total_weight"
+					/>
+					<KpiCard
+						label="เศษทิ้งเฉลี่ย"
+						:value="`${loss.toFixed(1)}%`"
+						icon="trash"
+						tone="rose"
+						:zero="!loss"
+					/>
 				</div>
 
 				<ListHead
@@ -139,6 +148,8 @@ import { computed, ref } from "vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -166,6 +177,7 @@ const COLUMNS = [
 const wide = use_wide();
 const rows = ref(null);
 const loading = ref(false);
+const failed = ref(false);
 const txt = ref("");
 
 const shown = computed(() =>
@@ -189,11 +201,12 @@ const create = () => go("rebar-plan", { name: "new" });
 
 async function load() {
 	loading.value = true;
+	failed.value = false;
 	try {
 		rows.value = await call(`${API}.get_plans`, { project: state.project.name });
 	} catch (error) {
 		show_error(error);
-		rows.value ??= [];
+		if (rows.value === null) failed.value = true;
 	} finally {
 		loading.value = false;
 	}

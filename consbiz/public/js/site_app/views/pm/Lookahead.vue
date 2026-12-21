@@ -16,7 +16,8 @@
 		</TopBar>
 
 		<div class="ss-content ss-content--full">
-			<Skeleton v-if="data === null" :rows="4" />
+			<LoadError v-if="failed" @retry="load" />
+			<Skeleton v-else-if="data === null" :rows="4" />
 			<Empty
 				v-else-if="data === false"
 				icon="layers"
@@ -239,6 +240,7 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import HtmlPreview from "../../../shared/components/HtmlPreview.vue";
@@ -265,6 +267,7 @@ const STATUS_TONE = {
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 
 const data = ref(null);
+const failed = ref(false);
 const loading = ref(false);
 const week = ref(state.route.params.week || null); // วันจันทร์ของสัปดาห์ที่เลือก หรือ "all" (จอใหญ่: ทั้งช่วง)
 const ref_date = ref(null); // ณ วันที่ (ว่าง = วันนี้ของ server ได้ค่าจริงหลังโหลด)
@@ -493,6 +496,7 @@ function print() {
 
 async function load() {
 	loading.value = true;
+	failed.value = false;
 	try {
 		const result = await call("consbiz.site_app.get_lookahead", {
 			project: state.project.name,
@@ -503,7 +507,7 @@ async function load() {
 		if (result) ref_date.value = String(result.date);
 	} catch (error) {
 		show_error(error);
-		data.value ??= false;
+		if (data.value === null) failed.value = true;
 	} finally {
 		loading.value = false;
 	}

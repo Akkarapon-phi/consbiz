@@ -44,22 +44,29 @@
 				</div>
 
 				<h2 class="ss-section-title">สะสมปี {{ data.year + 543 }}</h2>
-				<div class="ss-stats ss-stats--3">
-					<div class="ss-stat tone-green" style="--i: 0">
-						<span class="ss-stat-icon"><Icon name="wallet" :size="20" /></span>
-						<span class="ss-stat-value">{{ amount(data.ytd.gross, true) }}</span>
-						<span class="ss-stat-label">เงินได้สะสม ({{ data.ytd.slips }} งวด)</span>
-					</div>
-					<div class="ss-stat tone-green" style="--i: 1">
-						<span class="ss-stat-icon"><Icon name="receive" :size="20" /></span>
-						<span class="ss-stat-value">{{ amount(data.ytd.net, true) }}</span>
-						<span class="ss-stat-label">รับสุทธิสะสม</span>
-					</div>
-					<div class="ss-stat tone-green" style="--i: 2">
-						<span class="ss-stat-icon"><Icon name="shield" :size="20" /></span>
-						<span class="ss-stat-value">{{ amount(data.ytd.sso, true) }}</span>
-						<span class="ss-stat-label">ประกันสังคมสะสม</span>
-					</div>
+				<div class="ss-kcards">
+					<KpiCard
+						label="เงินได้สะสม"
+						:value="amount(data.ytd.gross, true)"
+						icon="wallet"
+						tone="green"
+						:note="`${data.ytd.slips} งวด`"
+						:zero="!data.ytd.gross"
+					/>
+					<KpiCard
+						label="รับสุทธิสะสม"
+						:value="amount(data.ytd.net, true)"
+						icon="receive"
+						tone="green"
+						:zero="!data.ytd.net"
+					/>
+					<KpiCard
+						label="ประกันสังคมสะสม"
+						:value="amount(data.ytd.sso, true)"
+						icon="shield"
+						tone="teal"
+						:zero="!data.ytd.sso"
+					/>
 				</div>
 				<p class="ss-note">
 					ประกันสังคมที่หักในระบบทั้งหมด {{ amount(data.sso_total) }} บาท
@@ -143,6 +150,7 @@
 <script setup>
 import { ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
+import KpiCard from "../../shared/components/KpiCard.vue";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";

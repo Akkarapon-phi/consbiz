@@ -88,43 +88,55 @@
 				</ol>
 
 				<p v-if="queued" class="ss-note">ระบบกำลังทำรายการในคิว (พนักงานเกิน 30 คน) รอสักครู่แล้วกดโหลดใหม่</p>
-				<div v-if="data.entry?.error_message" class="ss-banner tone-rose hr-banner">
+				<div v-if="data.entry?.error_message" class="ss-notice tone-rose hr-notice">
 					<Icon name="alert" :size="20" />
 					<div>
-						<div class="ss-banner-title">ทำรายการไม่สำเร็จ</div>
-						<RichText class="ss-banner-text" :html="data.entry.error_message" />
+						<div class="ss-notice-title">ทำรายการไม่สำเร็จ</div>
+						<RichText class="ss-notice-text" :html="data.entry.error_message" />
 					</div>
 				</div>
-				<div v-if="data.no_structure.length" class="ss-banner tone-amber hr-banner">
+				<div v-if="data.no_structure.length" class="ss-notice tone-amber hr-notice">
 					<Icon name="alert" :size="20" />
 					<div>
-						<div class="ss-banner-title">ไม่มีโครงสร้างเงินเดือน {{ data.no_structure.length }} คน (ไม่อยู่ในงวดนี้)</div>
-						<div class="ss-banner-text">{{ data.no_structure.map((e) => e.employee_name).join(", ") }}</div>
+						<div class="ss-notice-title">ไม่มีโครงสร้างเงินเดือน {{ data.no_structure.length }} คน (ไม่อยู่ในงวดนี้)</div>
+						<div class="ss-notice-text">{{ data.no_structure.map((e) => e.employee_name).join(", ") }}</div>
 					</div>
 				</div>
 
 				<template v-if="data.slips.length">
-					<div class="ss-stats">
-						<div class="ss-stat" style="--i: 0">
-							<span class="ss-stat-icon"><Icon name="users" :size="20" /></span>
-							<span class="ss-stat-value">{{ data.slips.length }}</span>
-							<span class="ss-stat-label">สลิป</span>
-						</div>
-						<div class="ss-stat" style="--i: 1">
-							<span class="ss-stat-icon"><Icon name="trending" :size="20" /></span>
-							<span class="ss-stat-value ss-stat-value--money">{{ money(data.totals.gross_pay) }}</span>
-							<span class="ss-stat-label">รวมรายได้</span>
-						</div>
-						<div class="ss-stat" style="--i: 2">
-							<span class="ss-stat-icon"><Icon name="minus" :size="20" /></span>
-							<span class="ss-stat-value ss-stat-value--money">{{ money(data.totals.total_deduction) }}</span>
-							<span class="ss-stat-label">รวมรายการหัก</span>
-						</div>
-						<div class="ss-stat" style="--i: 3">
-							<span class="ss-stat-icon"><Icon name="receive" :size="20" /></span>
-							<span class="ss-stat-value ss-stat-value--money">{{ money(data.totals.net_pay) }}</span>
-							<span class="ss-stat-label">สุทธิที่ต้องจ่าย</span>
-						</div>
+					<div class="ss-kcards">
+						<KpiCard
+							label="สลิป"
+							:value="data.slips.length"
+							unit="ใบ"
+							icon="users"
+							tone="blue"
+							:zero="!data.slips.length"
+						/>
+						<KpiCard
+							label="รวมรายได้"
+							:value="money(data.totals.gross_pay)"
+							unit="บาท"
+							icon="trending"
+							tone="teal"
+							:zero="!data.totals.gross_pay"
+						/>
+						<KpiCard
+							label="รวมรายการหัก"
+							:value="money(data.totals.total_deduction)"
+							unit="บาท"
+							icon="minus"
+							tone="amber"
+							:zero="!data.totals.total_deduction"
+						/>
+						<KpiCard
+							label="สุทธิที่ต้องจ่าย"
+							:value="money(data.totals.net_pay)"
+							unit="บาท"
+							icon="receive"
+							tone="green"
+							:zero="!data.totals.net_pay"
+						/>
 					</div>
 
 					<DataTable v-if="wide" :rows="data.slips" :columns="COLUMNS" @open="open_slip">
@@ -162,7 +174,7 @@
 
 				<div v-if="step === 3" class="hr-actions">
 					<button type="button" class="ss-btn ss-btn--soft" :disabled="busy" @click="recalc">คำนวณสลิปใหม่</button>
-					<button type="button" class="ss-btn ss-btn--ghost-danger" :disabled="busy" @click="cancel">ยกเลิกงวดนี้</button>
+					<button type="button" class="ss-btn ss-btn--danger" :disabled="busy" @click="cancel">ยกเลิกงวดนี้</button>
 				</div>
 			</template>
 		</div>
@@ -205,7 +217,7 @@
 				</div>
 			</template>
 			<template v-if="slip?.pdf" #footer>
-				<a class="ss-btn ss-btn--soft" :href="slip.pdf" target="_blank">พิมพ์สลิป</a>
+				<a class="ss-btn ss-btn--soft" :href="slip.pdf" target="_blank" rel="noopener noreferrer">พิมพ์สลิป</a>
 			</template>
 		</Sheet>
 	</div>
@@ -214,6 +226,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
@@ -223,7 +236,7 @@ import DateInput from "../../../shared/components/DateInput.vue";
 import RichText from "../../../shared/components/RichText.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import { use_wide } from "../../../shared/table.js";
-import { call, go, money, post, replace_params, show_error, state, thai_date, toast } from "../../../shared/api.js";
+import { ask, call, go, money, post, replace_params, show_error, state, thai_date, toast } from "../../../shared/api.js";
 
 const API = "consbiz.hr_payroll";
 const SLIP = {
@@ -298,14 +311,28 @@ const create = () =>
 		r.status === "Queued" ? `กำลังสร้างสลิป ${r.employees} คนในคิว` : `สร้างสลิป ${r.employees} คนแล้ว ตรวจก่อนยืนยัน`
 	);
 const recalc = () => run("recalculate", { payroll_entry: data.value.entry.name }, (r) => `คำนวณใหม่ ${r.count} ใบแล้ว`);
-function submit() {
-	if (!confirm(`ยืนยันสลิป ${data.value.slips.length} ใบ? ยืนยันแล้วแก้ไม่ได้ ระบบจะลงบัญชีเงินเดือนค้างจ่าย`)) return;
+async function submit() {
+	if (
+		!(await ask(`ยืนยันสลิป ${data.value.slips.length} ใบ?`, {
+			title: "ยืนยันสลิปเงินเดือน?",
+			note: "ยืนยันแล้วแก้ไม่ได้ ระบบจะลงบัญชีเงินเดือนค้างจ่าย",
+			ok: "ยืนยันสลิป",
+		}))
+	)
+		return;
 	run("submit_slips", { payroll_entry: data.value.entry.name }, (r) =>
 		r.status === "Queued" ? "กำลังยืนยันสลิปในคิว" : "ยืนยันสลิปแล้ว แจ้งฝ่ายบัญชีบันทึกจ่ายเงิน"
 	);
 }
-function cancel() {
-	if (!confirm("ยกเลิกงวดนี้และลบสลิปร่างทั้งหมด?")) return;
+async function cancel() {
+	if (
+		!(await ask("ยกเลิกงวดนี้และลบสลิปร่างทั้งหมด?", {
+			title: "ยกเลิกงวดเงินเดือน?",
+			ok: "ยกเลิกงวด",
+			danger: true,
+		}))
+	)
+		return;
 	run("cancel_payroll", { payroll_entry: data.value.entry.name }, "ยกเลิกงวดแล้ว");
 }
 
@@ -336,7 +363,7 @@ load();
 	gap: 4px;
 	padding: 0 6px;
 }
-.hr-banner {
+.hr-notice {
 	margin: 8px 0;
 }
 .hr-steps {

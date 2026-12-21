@@ -457,7 +457,7 @@
 				<button
 					type="button"
 					class="ss-btn ss-btn--block ss-btn--lg"
-					:class="structure_needs_name ? 'ss-btn--primary' : 'ss-btn--ghost-danger'"
+					:class="structure_needs_name ? 'ss-btn--primary' : 'ss-btn--danger'"
 					:disabled="p.saving || (structure_needs_name && !structure_name.trim())"
 					@click="confirm_structure"
 				>
@@ -471,14 +471,6 @@
 		</Sheet>
 
 		<PlanMenu :menu="menu" @close="menu = null" />
-
-		<Sheet :open="!!leaving" title="ยังไม่ได้บันทึก" @close="answer(false)">
-			<p class="ss-muted">แผนงานมีการแก้ไขที่ยังไม่ได้บันทึก ออกจากหน้านี้แล้วการแก้ไขจะหาย</p>
-			<div class="ss-sheet-actions pl-leave">
-				<button type="button" class="ss-btn ss-btn--ghost" @click="answer(false)">อยู่ต่อ</button>
-				<button type="button" class="ss-btn ss-btn--ghost-danger" @click="answer(true)">ทิ้งการแก้ไข</button>
-			</div>
-		</Sheet>
 	</div>
 </template>
 
@@ -509,7 +501,7 @@ import {
 	view_curves,
 	view_summary,
 } from "./planner/planner.js";
-import { call, go, money, set_leave_guard, show_error, state, thai_date } from "../../../shared/api.js";
+import { ask, call, go, money, set_leave_guard, show_error, state, thai_date } from "../../../shared/api.js";
 import { from_day, today } from "../../../construction_management/schedule.js";
 
 const props = defineProps({
@@ -555,7 +547,6 @@ const selected = ref(null);
 const inspector_open = ref(false);
 const inspector_tab = ref("main");
 const menu = ref(null);
-const leaving = ref(null);
 
 function saved_settings() {
 	try {
@@ -955,17 +946,13 @@ function on_key(event) {
 }
 
 // ---------- ออกจากหน้า ----------
-let resolve_leave = null;
-function answer(ok) {
-	leaving.value = null;
-	resolve_leave?.(ok);
-	resolve_leave = null;
-}
 async function guard() {
 	if (await p.flush()) return true;
-	return new Promise((resolve) => {
-		resolve_leave = resolve;
-		leaving.value = true;
+	return ask("แผนงานมีการแก้ไขที่ยังไม่ได้บันทึก ออกจากหน้านี้แล้วการแก้ไขจะหาย", {
+		title: "ยังไม่ได้บันทึก",
+		ok: "ทิ้งการแก้ไข",
+		cancel: "อยู่ต่อ",
+		danger: true,
 	});
 }
 function on_beforeunload(event) {

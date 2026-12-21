@@ -62,7 +62,7 @@
 						<div class="hr-emp-doc-head">
 							<b>{{ g.label }}</b>
 							<span class="ss-tag tone-gray">{{ g.count }}</span>
-							<a v-if="g.count" class="ss-link" :href="`/app/${g.slug}?employee=${encodeURIComponent(info.name)}`" target="_blank">ทั้งหมด</a>
+							<a v-if="g.count" class="ss-link" :href="`/app/${g.slug}?employee=${encodeURIComponent(info.name)}`" target="_blank" rel="noopener noreferrer">ทั้งหมด</a>
 						</div>
 						<button
 							v-for="r in g.rows.slice(0, compact ? 2 : 6)"
@@ -118,7 +118,7 @@ function value_text(g, r) {
 }
 function open_doc(g, r) {
 	if (g.app_kind) return go("hr-doc", { kind: g.app_kind, name: r.name });
-	window.open(`/app/${g.slug}/${encodeURIComponent(r.name)}`, "_blank");
+	window.open(`/app/${g.slug}/${encodeURIComponent(r.name)}`, "_blank", "noopener");
 }
 </script>
 
@@ -132,7 +132,6 @@ function open_doc(g, r) {
 .hr-emp-title p { margin: 2px 0 6px; color: var(--ss-muted); font-size: var(--ss-fs); }
 .hr-emp-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .hr-emp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.hr-emp-actions .ss-btn { height: 32px; padding: 0 12px; border-radius: 999px; gap: 4px; }
 .hr-emp-facts {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));

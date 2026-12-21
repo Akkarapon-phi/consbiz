@@ -348,7 +348,7 @@
 									<td>
 										{{
 											m.target_date
-												? thai_date(m.target_date, { year: true })
+												? thai_date(m.target_date, { year: "full" })
 												: "—"
 										}}
 									</td>
@@ -416,7 +416,7 @@
 									>
 									<span class="ss-card-meta"
 										>{{ v.name }} ·
-										{{ thai_date(v.posting_date, { year: true }) }}</span
+										{{ thai_date(v.posting_date, { year: "full" }) }}</span
 									>
 								</span>
 								<span class="ss-qty"
@@ -446,7 +446,7 @@
 									<span class="ss-card-title">งวดที่ {{ c.claim_no }}</span>
 									<span class="ss-card-meta"
 										>{{ c.name }} ·
-										{{ thai_date(c.posting_date, { year: true }) }}</span
+										{{ thai_date(c.posting_date, { year: "full" }) }}</span
 									>
 								</span>
 								<span class="ss-qty"
@@ -543,7 +543,7 @@
 					<button
 						v-if="!row?._new"
 						type="button"
-						class="ss-btn ss-btn--ghost-danger ss-btn--lg"
+						class="ss-btn ss-btn--danger ss-btn--lg"
 						@click="remove_row"
 					>
 						ลบ
@@ -572,7 +572,7 @@
 				<button
 					v-if="link?.can_reset"
 					type="button"
-					class="ss-btn ss-btn--ghost-danger ss-btn--lg"
+					class="ss-btn ss-btn--danger ss-btn--lg"
 					:disabled="busy"
 					@click="reset_link"
 				>
@@ -852,10 +852,10 @@ const facts = computed(() => {
 			: []),
 		...(d.status === "Closed"
 			? [
-					["ปิดสัญญาเมื่อ", thai_date(d.closed_on, { year: true })],
+					["ปิดสัญญาเมื่อ", thai_date(d.closed_on, { year: "full" })],
 					["เหตุผลที่ปิด", d.close_reason],
 					...(d.warranty_end
-						? [["สิ้นสุดรับประกันผลงาน", thai_date(d.warranty_end, { year: true })]]
+						? [["สิ้นสุดรับประกันผลงาน", thai_date(d.warranty_end, { year: "full" })]]
 						: []),
 			  ]
 			: []),
@@ -1026,7 +1026,7 @@ async function action(name) {
 	if (!result) return;
 	apply(result.view);
 	await celebrate(`สร้าง ${result.name} แล้ว (ร่าง)`, "เปิดในระบบเต็มเพื่อตรวจและ Submit");
-	window.open(desk_url(result.doctype, result.name), "_blank");
+	window.open(desk_url(result.doctype, result.name), "_blank", "noopener");
 }
 
 async function load() {

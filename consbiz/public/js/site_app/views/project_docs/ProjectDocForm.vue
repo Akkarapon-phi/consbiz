@@ -16,11 +16,11 @@
 			<div v-else class="ss-split">
 				<div class="ss-split-main">
 					<div class="ss-form">
-						<div v-if="doc.reinspection_of" class="ss-banner tone-amber">
+						<div v-if="doc.reinspection_of" class="ss-notice tone-amber">
 							<Icon name="alert" :size="22" />
 							<div>
-								<div class="ss-banner-title">ขอตรวจซ้ำ</div>
-								<div class="ss-banner-text">อ้างใบ {{ doc.reinspection_of }} ที่ตรวจไม่ผ่าน</div>
+								<div class="ss-notice-title">ขอตรวจซ้ำ</div>
+								<div class="ss-notice-text">อ้างใบ {{ doc.reinspection_of }} ที่ตรวจไม่ผ่าน</div>
 							</div>
 						</div>
 						<label class="ss-field">
@@ -82,11 +82,11 @@
 								<span class="ss-field-label">จำนวนวันที่ขอ<em>*</em></span>
 								<input v-model.number="doc.requested_days" class="ss-input" type="number" inputmode="numeric" min="1" />
 							</label>
-							<div v-if="late_notice" class="ss-banner tone-amber">
+							<div v-if="late_notice" class="ss-notice tone-amber">
 								<Icon name="alert" :size="22" />
 								<div>
-									<div class="ss-banner-title">แจ้งหลังกำหนด</div>
-									<div class="ss-banner-text">ต้องแจ้งภายใน 15 วันนับจากเหตุสิ้นสุด ผู้ว่าจ้างอาจไม่พิจารณา</div>
+									<div class="ss-notice-title">แจ้งหลังกำหนด</div>
+									<div class="ss-notice-text">ต้องแจ้งภายใน 15 วันนับจากเหตุสิ้นสุด ผู้ว่าจ้างอาจไม่พิจารณา</div>
 								</div>
 							</div>
 						</template>
@@ -214,7 +214,7 @@
 			</div>
 			<template #footer>
 				<div class="ss-sheet-actions">
-					<button v-if="!row?._new" type="button" class="ss-btn ss-btn--ghost-danger" aria-label="ลบรายการ" @click="remove_row"><Icon name="trash" :size="18" /></button>
+					<button v-if="!row?._new" type="button" class="ss-btn ss-btn--danger" aria-label="ลบรายการ" @click="remove_row"><Icon name="trash" :size="18" /></button>
 					<button type="button" class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg" :disabled="row?._photos?.some((p) => p.uploading)" @click="save_row">{{ row?._new ? "เพิ่ม" : "บันทึก" }}</button>
 				</div>
 			</template>

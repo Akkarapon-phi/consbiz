@@ -23,22 +23,34 @@
 			<Skeleton v-if="data === null" />
 			<LoadError v-else-if="failed && !data.rows.length" @retry="load" />
 			<template v-else>
-				<div class="ss-stats ss-stats--3">
-					<div class="ss-stat lav-tone" style="--i: 0">
-						<span class="ss-stat-icon"><Icon name="calculator" :size="20" /></span>
-						<span class="ss-stat-value">{{ money(outstanding) }}</span>
-						<span class="ss-stat-label">ค้างหักคืน · {{ owing }} คน</span>
-					</div>
-					<div class="ss-stat lav-tone" style="--i: 1">
-						<span class="ss-stat-icon"><Icon name="clock" :size="20" /></span>
-						<span class="ss-stat-value">{{ counts.pending }}</span>
-						<span class="ss-stat-label">รออนุมัติ · {{ money(sum_of("pending")) }} บาท</span>
-					</div>
-					<div class="ss-stat lav-tone" style="--i: 2">
-						<span class="ss-stat-icon"><Icon name="wallet" :size="20" /></span>
-						<span class="ss-stat-value">{{ counts.approved }}</span>
-						<span class="ss-stat-label">รอจ่าย · {{ money(sum_of("approved")) }} บาท</span>
-					</div>
+				<div class="ss-kcards">
+					<KpiCard
+						label="ค้างหักคืน"
+						:value="money(outstanding)"
+						unit="บาท"
+						icon="calculator"
+						tone="amber"
+						:note="`${owing} คน`"
+						:zero="!outstanding"
+					/>
+					<KpiCard
+						label="รออนุมัติ"
+						:value="counts.pending"
+						unit="รายการ"
+						icon="clock"
+						tone="blue"
+						:note="`${money(sum_of('pending'))} บาท`"
+						:zero="!counts.pending"
+					/>
+					<KpiCard
+						label="รอจ่าย"
+						:value="counts.approved"
+						unit="รายการ"
+						icon="wallet"
+						tone="green"
+						:note="`${money(sum_of('approved'))} บาท`"
+						:zero="!counts.approved"
+					/>
 				</div>
 
 				<ListHead
@@ -360,7 +372,7 @@
 						<Icon name="printer" :size="18" /> พิมพ์
 					</button>
 					<template v-if="detail.can_review">
-						<button type="button" class="ss-btn ss-btn--ghost-danger ss-btn--lg" :disabled="busy || !note.trim()" @click="review(false)">
+						<button type="button" class="ss-btn ss-btn--danger ss-btn--lg" :disabled="busy || !note.trim()" @click="review(false)">
 							<Icon name="x" :size="18" /> ไม่อนุมัติ
 						</button>
 						<button
@@ -375,7 +387,7 @@
 					<template v-else-if="detail.can_pay">
 						<button
 							type="button"
-							class="ss-btn ss-btn--ghost-danger ss-btn--lg"
+							class="ss-btn ss-btn--danger ss-btn--lg"
 							:disabled="busy || (returning && !note.trim())"
 							@click="returning ? withdraw() : (returning = true)"
 						>
@@ -385,20 +397,20 @@
 							<Icon name="wallet" :size="18" /> จ่ายเงิน
 						</button>
 					</template>
-					<button v-else-if="detail.can_withdraw" type="button" class="ss-btn ss-btn--ghost-danger ss-btn--lg ss-grow" :disabled="busy" @click="withdraw">
+					<button v-else-if="detail.can_withdraw" type="button" class="ss-btn ss-btn--danger ss-btn--lg ss-grow" :disabled="busy" @click="withdraw">
 						<Icon name="undo" :size="18" /> ถอนคำขอ
 					</button>
 					<button
 						v-else-if="detail.can_cancel && !detail.blocking_sheets.length"
 						type="button"
-						class="ss-btn ss-btn--ghost-danger ss-btn--lg ss-grow"
+						class="ss-btn ss-btn--danger ss-btn--lg ss-grow"
 						:disabled="busy"
 						@click="cancel"
 					>
 						<Icon name="ban" :size="18" /> ยกเลิกการจ่าย
 					</button>
 					<template v-else-if="legacy_draft">
-						<button type="button" class="ss-btn ss-btn--ghost-danger ss-btn--lg" :disabled="busy" @click="cancel">
+						<button type="button" class="ss-btn ss-btn--danger ss-btn--lg" :disabled="busy" @click="cancel">
 							<Icon name="trash" :size="18" /> ลบร่างเดิม
 						</button>
 						<button type="button" class="ss-btn ss-btn--primary ss-btn--lg ss-grow" :disabled="busy" @click="send_legacy">
@@ -455,6 +467,7 @@
 <script setup>
 import { computed, nextTick, reactive, ref } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";

@@ -18,7 +18,7 @@
 				<div class="ss-split">
 					<div class="ss-split-main">
 						<div
-							class="ss-banner"
+							class="ss-notice"
 							:class="
 								doc.overdue
 									? 'tone-rose'
@@ -32,11 +32,11 @@
 								:size="20"
 							/>
 							<div>
-								<div class="ss-banner-title">{{ STATUS[doc.status] || doc.status }}</div>
-								<div class="ss-banner-text">
-									ยืม {{ thai_date(doc.date, { year: true }) }}
+								<div class="ss-notice-title">{{ STATUS[doc.status] || doc.status }}</div>
+								<div class="ss-notice-text">
+									ยืม {{ thai_date(doc.date, { year: "full" }) }}
 									<template v-if="doc.due_date">
-										· กำหนดคืน {{ thai_date(doc.due_date, { year: true }) }}</template
+										· กำหนดคืน {{ thai_date(doc.due_date, { year: "full" }) }}</template
 									>
 								</div>
 							</div>

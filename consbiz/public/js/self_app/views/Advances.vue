@@ -21,23 +21,33 @@
 		<div class="ss-content">
 			<Skeleton v-if="data === null" :rows="3" />
 			<template v-else>
-				<div class="ss-stats ss-stats--3">
-					<div class="ss-stat tone-green" style="--i: 0">
-						<span class="ss-stat-icon"><Icon name="calculator" :size="20" /></span>
-						<span class="ss-stat-value">{{ money(data.salary.available, { short: true }) }}</span>
-						<span class="ss-stat-label">วงเงินเบิกล่วงหน้าคงเหลือ</span>
-					</div>
-					<div class="ss-stat tone-green" style="--i: 1">
-						<span class="ss-stat-icon"><Icon name="receive" :size="20" /></span>
-						<span class="ss-stat-value">{{ money(to_clear, { short: true }) }}</span>
-						<span class="ss-stat-label">เงินทดรองจ่ายรอเคลียร์</span>
-						<span v-if="overdue_count" class="ss-stat-alert">เลยกำหนด {{ overdue_count }}</span>
-					</div>
-					<div class="ss-stat tone-green" style="--i: 2">
-						<span class="ss-stat-icon"><Icon name="clock" :size="20" /></span>
-						<span class="ss-stat-value">{{ pending_count }}</span>
-						<span class="ss-stat-label">รออนุมัติ</span>
-					</div>
+				<div class="ss-kcards">
+					<KpiCard
+						label="วงเงินเบิกล่วงหน้าคงเหลือ"
+						:value="money(data.salary.available, { short: true })"
+						unit="บาท"
+						icon="calculator"
+						tone="green"
+						:zero="!data.salary.available"
+					/>
+					<KpiCard
+						label="เงินทดรองจ่ายรอเคลียร์"
+						:value="money(to_clear, { short: true })"
+						unit="บาท"
+						icon="receive"
+						:tone="overdue_count ? 'rose' : 'amber'"
+						:note="overdue_count ? `เลยกำหนด ${overdue_count}` : ''"
+						:alert="!!overdue_count"
+						:zero="!to_clear"
+					/>
+					<KpiCard
+						label="รออนุมัติ"
+						:value="pending_count"
+						unit="รายการ"
+						icon="clock"
+						tone="blue"
+						:zero="!pending_count"
+					/>
 				</div>
 
 				<ListHead
@@ -170,7 +180,7 @@
 				<button
 					v-else
 					type="button"
-					class="ss-btn ss-btn--ghost-danger ss-btn--block ss-btn--lg"
+					class="ss-btn ss-btn--danger ss-btn--block ss-btn--lg"
 					:disabled="busy"
 					@click="withdraw_advance(viewing)"
 				>
@@ -186,7 +196,12 @@
 			<template v-else-if="claim_view">
 				<div class="ss-list">
 					<div v-for="(r, i) in claim_view.expenses" :key="i" class="ss-card ss-card--row">
-						<a v-if="r.receipt" :href="r.receipt" target="_blank" class="ss-thumb"><img :src="r.receipt" alt="" loading="lazy" /></a>
+						<a
+							v-if="r.receipt"
+							:href="r.receipt"
+							class="ss-thumb"
+							@click.prevent="photo = { image: r.receipt, caption: r.description || r.expense_type || 'รูปใบเสร็จ', label: 'รูปใบเสร็จ' }"
+						><img :src="r.receipt" alt="" loading="lazy" /></a>
 						<span v-else class="ss-thumb"><Icon name="file" :size="20" /></span>
 						<span class="ss-card-main">
 							<span class="ss-card-title">{{ r.expense_type }}</span>
@@ -204,17 +219,20 @@
 				</div>
 			</template>
 			<template v-if="claim_view?.can_delete" #footer>
-				<button type="button" class="ss-btn ss-btn--ghost-danger ss-btn--block ss-btn--lg" :disabled="busy" @click="withdraw_claim(claim_view)">
+				<button type="button" class="ss-btn ss-btn--danger ss-btn--block ss-btn--lg" :disabled="busy" @click="withdraw_claim(claim_view)">
 					<Icon name="trash" :size="18" /><span>ถอนใบ</span>
 				</button>
 			</template>
 		</Sheet>
+		<ImageViewer :open="!!photo" :images="photo ? [photo] : []" @close="photo = null" />
 	</div>
 </template>
 
 <script setup>
 import { computed, inject, ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
+import ImageViewer from "../../shared/components/ImageViewer.vue";
+import KpiCard from "../../shared/components/KpiCard.vue";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";
@@ -227,6 +245,7 @@ import { advance_status, claim_status, TYPE } from "../../shared/approvals/statu
 
 const API = "consbiz.self_advance.";
 const reload_summary = inject("reload_summary");
+const photo = ref(null);
 
 const data = ref(null);
 const loading = ref(false);

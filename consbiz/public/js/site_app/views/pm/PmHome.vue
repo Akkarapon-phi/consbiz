@@ -31,7 +31,8 @@
 				</div>
 			</header>
 
-			<div v-if="!loaded" class="ss-plan ss-plan--loading">
+			<LoadError v-if="failed" @retry="retry" />
+			<div v-else-if="!loaded" class="ss-plan ss-plan--loading">
 				<span class="ss-sk ss-sk-number"></span>
 				<span class="ss-sk ss-sk-line"></span>
 			</div>
@@ -145,6 +146,7 @@
 import { computed, inject, onMounted } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import PlanPanels from "../../../shared/components/PlanPanels.vue";
 import SCurve from "../../../shared/components/SCurve.vue";
@@ -155,6 +157,11 @@ defineEmits(["pick-project"]);
 const reload_summary = inject("reload_summary");
 const loaded = computed(() => state.summaries.pm !== undefined);
 const d = computed(() => state.summaries.pm);
+const failed = computed(() => !d.value && state.summary_failed.pm);
+function retry() {
+	delete state.summary_failed.pm;
+	reload_summary();
+}
 const project_name = computed(() => d.value?.project_name || state.project?.project_name || state.project?.name);
 
 const number = (value) => (Number(value) || 0).toLocaleString("th-TH");

@@ -11,25 +11,10 @@
 		/>
 
 		<div class="ss-content">
-			<Skeleton v-if="!doc" :rows="5" />
+			<LoadError v-if="failed" @retry="load" />
+			<Skeleton v-else-if="!doc" :rows="5" />
 			<template v-else>
-				<ListHead
-					v-model="tab"
-					:tabs="TABS"
-					:create="view.can_claim ? 'สร้างใบเบิกงวด' : ''"
-					@create="go('contractor-claim', { name: 'new', agreement: doc.name })"
-				>
-					<template #tools>
-						<button
-							v-if="view.open_claim"
-							type="button"
-							class="ss-btn ss-btn--soft ss-list-create"
-							@click="go('contractor-claim', { name: view.open_claim })"
-						>
-							ใบเบิกที่ค้างอยู่
-						</button>
-					</template>
-				</ListHead>
+				<FormHead v-model="tab" :tabs="TABS" :actions="head_actions" />
 
 				<section v-if="tab === 'summary'" class="ss-card">
 					<div class="ss-doc-head-top">
@@ -46,7 +31,7 @@
 						</div>
 					</div>
 					<p v-if="doc.status === 'Closed' && doc.close_reason" class="ss-muted">
-						ปิดสัญญา {{ thai_date(doc.closed_on, { year: true }) }}: {{ doc.close_reason }}
+						ปิดสัญญา {{ thai_date(doc.closed_on, { year: "full" }) }}: {{ doc.close_reason }}
 					</p>
 				</section>
 
@@ -72,7 +57,7 @@
 								<span
 									>{{ m.description }} ({{ num(m.percent) }}%)
 									<small v-if="m.target_date"
-										><br />กำหนด {{ thai_date(m.target_date, { year: true }) }}</small
+										><br />กำหนด {{ thai_date(m.target_date, { year: "full" }) }}</small
 									></span
 								>
 								<b>{{ money(m.amount) }}</b>
@@ -94,7 +79,7 @@
 							<span class="ss-card-main">
 								<span class="ss-card-title">งวดที่ {{ c.claim_no }}</span>
 								<span class="ss-card-meta"
-									>{{ thai_date(c.posting_date, { year: true }) }} ·
+									>{{ thai_date(c.posting_date, { year: "full" }) }} ·
 									<span class="ss-tag" :class="`tone-${c.status_tone}`">{{
 										c.status_label
 									}}</span></span
@@ -108,7 +93,7 @@
 						<div class="ss-facts">
 							<div v-for="v in view.variations" :key="v.name" class="ss-fact">
 								<span
-									>ครั้งที่ {{ v.revision_no }} · {{ thai_date(v.posting_date, { year: true }) }}
+									>ครั้งที่ {{ v.revision_no }} · {{ thai_date(v.posting_date, { year: "full" }) }}
 									<small v-if="v.reason"><br />{{ v.reason }}</small></span
 								>
 								<b>+{{ money(v.addition_amount) }}</b>
@@ -124,9 +109,10 @@
 <script setup>
 import { computed, ref } from "vue";
 import Empty from "../../shared/components/Empty.vue";
+import LoadError from "../../shared/components/LoadError.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import TopBar from "../../shared/components/TopBar.vue";
-import ListHead from "../../shared/components/ListHead.vue";
+import FormHead from "../../shared/components/FormHead.vue";
 import { back, boot, go, money, num, show_error, state, thai_date } from "../../shared/api.js";
 import { capi } from "../api.js";
 
@@ -137,7 +123,30 @@ const TABS = [
 ];
 const tab = ref("summary");
 const view = ref({});
+const failed = ref(false);
 const doc = computed(() => view.value.doc);
+const head_actions = computed(() => {
+	const out = [];
+	if (view.value.open_claim) {
+		out.push({
+			key: "open-claim",
+			label: "ใบเบิกที่ค้างอยู่",
+			icon: "file",
+			tone: "soft",
+			onClick: () => go("contractor-claim", { name: view.value.open_claim }),
+		});
+	}
+	if (view.value.can_claim) {
+		out.push({
+			key: "create-claim",
+			label: "สร้างใบเบิกงวด",
+			icon: "plus",
+			tone: "primary",
+			onClick: () => go("contractor-claim", { name: "new", agreement: doc.value.name }),
+		});
+	}
+	return out;
+});
 
 const groups = computed(() => {
 	const out = [{ key: "main", label: null, rows: [] }];
@@ -166,7 +175,7 @@ const facts = computed(() => {
 		["เบิกแล้ว", money(d.claimed_amount)],
 		["คงเหลือ", money((d.total_amount || 0) - (d.claimed_amount || 0))],
 		["วิธีเบิก", d.billing_method === "Milestone" ? "ตามงวดงาน" : "ตามปริมาณงานจริง"],
-		["ระยะสัญญา", `${thai_date(d.start_date, { year: true })} – ${thai_date(d.end_date, { year: true })}`],
+		["ระยะสัญญา", `${thai_date(d.start_date, { year: "full" })} – ${thai_date(d.end_date, { year: "full" })}`],
 		[
 			`เงินประกันผลงาน ${num(d.retention_percent)}%${
 				d.retention_cap_percent ? ` (เพดาน ${num(d.retention_cap_percent)}%)` : ""
@@ -188,13 +197,15 @@ const facts = computed(() => {
 });
 
 async function load() {
+	failed.value = false;
 	try {
 		view.value = await capi("get_agreement", {
 			name: state.route.params.name || boot.agreement,
 		});
 	} catch (error) {
 		show_error(error);
-		back("contractor");
+		if (boot.agreement) failed.value = true;
+		else back("contractor");
 	}
 }
 load();

@@ -151,7 +151,7 @@ const props = defineProps({ summary: { type: Object, required: true } });
 const schedule = computed(() => props.summary.schedule);
 const number = (value) => Number(value).toLocaleString("th-TH", { maximumFractionDigits: 1 });
 const baht = (value) =>
-	`฿${(Number(value) || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`;
+	`${(Number(value) || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })} บาท`;
 const clamp = (value) => Math.max(0, Math.min(100, value));
 const full_date = (value) => thai_date(value, { year: "full" });
 const days = (value) => (value === null ? "–" : `${number(Math.abs(value))} วัน`);

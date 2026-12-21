@@ -3,6 +3,8 @@
 		<Hero />
 
 		<div v-if="state.project" class="ss-content">
+			<LoadError v-if="failed" @retry="retry" />
+			<template v-else>
 			<div class="ss-stats">
 				<button
 					v-for="(s, i) in stats"
@@ -73,6 +75,7 @@
 					</button>
 				</div>
 			</template>
+			</template>
 		</div>
 
 		<div v-else class="ss-content">
@@ -89,6 +92,7 @@
 import { computed, inject, onMounted } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import LoadError from "../../../shared/components/LoadError.vue";
 import Hero from "../../../shared/components/Hero.vue";
 import { boot, go, initials, num, relative_date, state, toast, tone } from "../../../shared/api.js";
 
@@ -96,7 +100,12 @@ defineEmits(["pick-project"]);
 const reload_summary = inject("reload_summary");
 
 const summary = computed(() => state.summary);
-const loading = computed(() => !state.summary);
+const failed = computed(() => !summary.value && state.summary_failed.store);
+const loading = computed(() => !state.summary && !failed.value);
+function retry() {
+	delete state.summary_failed.store;
+	reload_summary();
+}
 
 const stats = computed(() => {
 	const s = summary.value || {};

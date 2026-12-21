@@ -12,22 +12,31 @@
 
 		<div class="ss-content">
 			<!-- ตัวเลขสรุปอยู่เหนือหัวรายการ (หัวรายการต้องติดกับการ์ดตาราง) -->
-			<div v-if="data" class="ss-stats ss-stats--3">
-				<div class="ss-stat" style="--i: 0">
-					<span class="ss-stat-icon"><Icon name="list" :size="20" /></span>
-					<span class="ss-stat-value">{{ data.rows.length }}</span>
-					<span class="ss-stat-label">รายการ</span>
-				</div>
-				<div class="ss-stat" style="--i: 1">
-					<span class="ss-stat-icon"><Icon name="plus" :size="20" /></span>
-					<span class="ss-stat-value ss-stat-value--money">{{ money(data.totals.earning) }}</span>
-					<span class="ss-stat-label">รายได้เพิ่ม</span>
-				</div>
-				<div class="ss-stat" style="--i: 2">
-					<span class="ss-stat-icon"><Icon name="minus" :size="20" /></span>
-					<span class="ss-stat-value ss-stat-value--money">{{ money(data.totals.deduction) }}</span>
-					<span class="ss-stat-label">รายการหัก</span>
-				</div>
+			<div v-if="data" class="ss-kcards">
+				<KpiCard
+					label="รายการ"
+					:value="data.rows.length"
+					unit="รายการ"
+					icon="list"
+					tone="blue"
+					:zero="!data.rows.length"
+				/>
+				<KpiCard
+					label="รายได้เพิ่ม"
+					:value="money(data.totals.earning)"
+					unit="บาท"
+					icon="plus"
+					tone="green"
+					:zero="!data.totals.earning"
+				/>
+				<KpiCard
+					label="รายการหัก"
+					:value="money(data.totals.deduction)"
+					unit="บาท"
+					icon="minus"
+					tone="rose"
+					:zero="!data.totals.deduction"
+				/>
 			</div>
 
 			<!-- จอเล็ก: เลือกเดือนอย่างเดียว (ลงรายการอยู่บนแถบบน) -->
@@ -116,7 +125,7 @@
 			<p v-if="viewing?.managed" class="ss-note">รายการนี้ระบบสร้างจากหน้าอื่น (หักคืนเงินเบิก / หักเวลาที่ไม่ได้ทำงาน) ยกเลิกที่หน้าต้นทาง</p>
 			<p v-else-if="viewing?.locked" class="ss-note">ยืนยันสลิปเดือนนี้แล้ว ยกเลิกไม่ได้</p>
 			<template v-if="viewing && !viewing.managed && !viewing.locked" #footer>
-				<button type="button" class="ss-btn ss-btn--ghost-danger" :disabled="busy" @click="cancel">ยกเลิกรายการ</button>
+				<button type="button" class="ss-btn ss-btn--danger" :disabled="busy" @click="cancel">ยกเลิกรายการ</button>
 			</template>
 		</Sheet>
 	</div>
@@ -125,6 +134,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
@@ -137,7 +147,7 @@ import DateInput from "../../../shared/components/DateInput.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { matches, use_wide } from "../../../shared/table.js";
-import { call, money, post, replace_params, show_error, state, strip_html, thai_date, toast } from "../../../shared/api.js";
+import { ask, call, money, post, replace_params, show_error, state, strip_html, thai_date, toast } from "../../../shared/api.js";
 
 const API = "consbiz.hr_salary";
 const COLUMNS = [
@@ -207,7 +217,7 @@ async function save(keep_open) {
 }
 
 async function cancel() {
-	if (!confirm("ยกเลิกรายการนี้?")) return;
+	if (!(await ask("ยกเลิกรายการนี้?", { title: "ยกเลิกรายการปรับปรุง?", ok: "ยกเลิกรายการ", danger: true }))) return;
 	busy.value = true;
 	try {
 		await post(`${API}.cancel_adjustment`, { name: viewing.value.name });

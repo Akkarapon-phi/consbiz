@@ -247,7 +247,7 @@ const actions = computed(() => {
 			{
 				key: "cancel",
 				label: "ยกเลิก",
-				icon: "x",
+				icon: "ban",
 				tone: "soft",
 				disabled: busy.value,
 				onClick: cancel,

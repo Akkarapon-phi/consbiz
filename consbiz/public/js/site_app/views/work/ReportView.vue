@@ -68,11 +68,11 @@
 								>
 							</div>
 						</div>
-						<div v-if="doc.status === 'Rejected'" class="ss-banner tone-rose">
+						<div v-if="doc.status === 'Rejected'" class="ss-notice tone-rose">
 							<Icon name="ban" :size="22" />
 							<div>
-								<div class="ss-banner-title">ไม่อนุมัติ</div>
-								<div class="ss-banner-text">{{ doc.rejection_reason }}</div>
+								<div class="ss-notice-title">ไม่อนุมัติ</div>
+								<div class="ss-notice-text">{{ doc.rejection_reason }}</div>
 							</div>
 						</div>
 					</div>

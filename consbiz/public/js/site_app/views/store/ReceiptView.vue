@@ -25,7 +25,7 @@
 					<div class="ss-receipt-stamp"><Icon name="check" :size="28" :stroke="3" /></div>
 					<div class="ss-receipt-title">รับเข้าคลังแล้ว</div>
 					<div class="ss-receipt-sub">
-						{{ thai_date(data.date, { year: true }) }} · {{ short_time(data.time) }} น. ·
+						{{ thai_date(data.date, { year: "full" }) }} · {{ short_time(data.time) }} น. ·
 						{{ data.owner }}
 					</div>
 				</div>
@@ -80,11 +80,10 @@
 					<h2 class="ss-section-title">รูปถ่าย</h2>
 					<div class="ss-gallery">
 						<a
-							v-for="f in data.files"
+							v-for="(f, i) in data.files"
 							:key="f.file_url"
 							:href="f.file_url"
-							target="_blank"
-							rel="noopener"
+							@click.prevent="viewer = { open: true, index: i }"
 						>
 							<img :src="f.file_url" :alt="f.file_name" loading="lazy" />
 						</a>
@@ -92,12 +91,19 @@
 				</template>
 			</template>
 		</div>
+		<ImageViewer
+			:open="viewer.open"
+			:images="viewer_images"
+			v-model:index="viewer.index"
+			@close="viewer.open = false"
+		/>
 	</div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
+import ImageViewer from "../../../shared/components/ImageViewer.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import {
@@ -114,6 +120,14 @@ import {
 
 const params = state.route.params;
 const data = ref(null);
+const viewer = ref({ open: false, index: 0 });
+const viewer_images = computed(() =>
+	(data.value?.files || []).map((f) => ({
+		image: f.file_url,
+		caption: f.file_name,
+		label: "รูปถ่ายรับของ",
+	}))
+);
 
 call("get_receipt", { doctype: params.doctype, name: params.name })
 	.then((value) => (data.value = value))

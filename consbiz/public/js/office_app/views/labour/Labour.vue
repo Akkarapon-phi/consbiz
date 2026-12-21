@@ -26,22 +26,33 @@
 		<div class="ss-content">
 			<Skeleton v-if="data === null" :rows="6" />
 			<template v-else>
-				<div class="ss-stats ss-stats--3">
-					<div class="ss-stat lb-tone" style="--i: 0">
-						<span class="ss-stat-icon"><Icon name="users" :size="20" /></span>
-						<span class="ss-stat-value">{{ fmt(totals.days) }}</span>
-						<span class="ss-stat-label">แรง (คน-วัน)</span>
-					</div>
-					<div class="ss-stat lb-tone" style="--i: 1">
-						<span class="ss-stat-icon"><Icon name="clock" :size="20" /></span>
-						<span class="ss-stat-value">{{ fmt(totals.ot) }}</span>
-						<span class="ss-stat-label">OT (ชม.)</span>
-					</div>
-					<div class="ss-stat lb-tone" style="--i: 2" :class="{ 'lb-stale': dirty_count }">
-						<span class="ss-stat-icon"><Icon name="calculator" :size="20" /></span>
-						<span class="ss-stat-value">{{ money(data.totals.gross) }}</span>
-						<span class="ss-stat-label">{{ dirty_count ? "ค่าแรง (บันทึกแล้วจะคำนวณใหม่)" : "ค่าแรงรวม" }}</span>
-					</div>
+				<div class="ss-kcards">
+					<KpiCard
+						label="แรง"
+						:value="fmt(totals.days)"
+						unit="คน-วัน"
+						icon="users"
+						tone="blue"
+						:zero="!totals.days"
+					/>
+					<KpiCard
+						label="OT"
+						:value="fmt(totals.ot)"
+						unit="ชม."
+						icon="clock"
+						tone="amber"
+						:zero="!totals.ot"
+					/>
+					<KpiCard
+						:class="{ 'lb-stale': dirty_count }"
+						label="ค่าแรงรวม"
+						:value="money(data.totals.gross)"
+						unit="บาท"
+						icon="calculator"
+						tone="green"
+						:note="dirty_count ? 'บันทึกแล้วจะคำนวณใหม่' : ''"
+						:zero="!data.totals.gross"
+					/>
 				</div>
 
 				<ListHead
@@ -548,6 +559,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
+import KpiCard from "../../../shared/components/KpiCard.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";

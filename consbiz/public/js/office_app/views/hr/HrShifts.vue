@@ -611,7 +611,6 @@ button.hr-shift-cell {
 .hr-type-facts dd { margin: 0; font-weight: 600; }
 .hr-type-warn { margin: 0; color: var(--tone-amber); font-size: var(--ss-fs-sm); }
 .hr-type-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
-.hr-type-actions .ss-btn { height: 32px; padding: 0 12px; border-radius: 999px; gap: 4px; }
 .hr-loc-new { margin-bottom: 12px; gap: 4px; }
 .hr-loc-users { margin: 0; color: var(--ss-muted); font-size: var(--ss-fs-sm); }
 </style>
