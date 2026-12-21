@@ -168,7 +168,7 @@ load();
 	font-size: var(--ss-fs-sm);
 }
 .aps-chip button { display: inline-flex; padding: 2px; border: 0; background: none; color: var(--ss-muted); cursor: pointer; }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
 	.aps-row { flex-direction: column; align-items: stretch; }
 	.aps-roles { width: auto; }
 }

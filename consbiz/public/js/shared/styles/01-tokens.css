@@ -88,8 +88,11 @@
 	--ss-error-ring: inset 0 0 0 2px var(--ss-danger);
 	--ss-top: env(safe-area-inset-top, 0px);
 	--ss-bottom: env(safe-area-inset-bottom, 0px);
+	--ss-left: env(safe-area-inset-left, 0px);
+	--ss-right: env(safe-area-inset-right, 0px);
 	--ss-head-h: calc(48px + var(--ss-top));
 	--ss-nav-h: 52px;
+	--ss-hit: 44px; /* พื้นที่แตะขั้นต่ำบนจอสัมผัส (ขนาดที่เห็นไม่เปลี่ยน ดู 11-theme-soft.css) */
 	--ss-side: 0px;
 	--ss-field-h: 36px;
 	--ss-cell-h: 28px;

@@ -404,7 +404,7 @@ a.ss-btn--soft {
 }
 .pl-tools .ss-select--tool {
 	display: grid;
-	grid-template-columns: 1fr auto 1fr;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	grid-template-rows: 18px auto;
 	column-gap: 3px;
 	max-width: 150px;
@@ -1816,7 +1816,7 @@ a.ss-btn--soft {
 }
 .pl-insp-grid {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	gap: 10px;
 }
 .pl-insp-grid label {
@@ -2006,7 +2006,7 @@ a.ss-btn--soft {
 }
 .pl-insp-pcts {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 8px;
 	margin-top: 10px;
 }
@@ -2103,7 +2103,7 @@ a.ss-btn--soft {
 }
 .pl-insp-dl {
 	display: grid;
-	grid-template-columns: auto 1fr;
+	grid-template-columns: auto minmax(0, 1fr);
 	gap: 6px 14px;
 	margin: 0;
 	font-size: var(--ss-fs);

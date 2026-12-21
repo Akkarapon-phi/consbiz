@@ -3002,6 +3002,7 @@ div.ss-line-del {
 	flex-direction: column;
 	gap: 14px;
 	max-height: calc(100vh - 190px);
+	max-height: calc(100dvh - 190px);
 	overflow-y: auto;
 	padding: 16px;
 	border-radius: var(--ss-radius);
@@ -3196,6 +3197,7 @@ div.ss-line-del {
 	display: flex;
 	flex-direction: column;
 	max-height: calc(100vh - 110px);
+	max-height: calc(100dvh - 110px);
 	border-radius: var(--ss-radius);
 	background: var(--ss-surface);
 	box-shadow: var(--ss-shadow-md);
@@ -3426,6 +3428,7 @@ div.ss-line-del {
 /* สูงไม่เกินพื้นที่ใต้แถบเครื่องมือ (แผงเริ่มที่ ~190px) ปุ่มล่างเห็นเสมอ เนื้อหาเลื่อนในแผงเมื่อจอเตี้ย */
 .ss-preview {
 	max-height: calc(100vh - 206px - var(--ss-bottom));
+	max-height: calc(100dvh - 206px - var(--ss-bottom));
 }
 .ss-preview-head {
 	padding: 10px 12px 10px 16px;
@@ -3463,6 +3466,7 @@ div.ss-line-del {
 		position: sticky;
 		top: calc(84px + var(--ss-top));
 		max-height: calc(100vh - 110px);
+		max-height: calc(100dvh - 110px);
 		overflow-y: auto;
 		scrollbar-width: thin;
 	}
@@ -3675,6 +3679,7 @@ div.ss-line-del {
 	/* เว้นแถบปุ่มล่างของหน้า (ss-bottom-bar) แผงไม่ถูกบัง */
 	.ss-has-bar .ss-dv-side {
 		max-height: calc(100vh - 190px - var(--ss-bottom));
+		max-height: calc(100dvh - 190px - var(--ss-bottom));
 	}
 }
 

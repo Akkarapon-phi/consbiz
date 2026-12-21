@@ -258,6 +258,11 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 10px;
 }
+@media (max-width: 479px) {
+	.ss-form-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
 .ss-field {
 	display: flex;
 	flex-direction: column;
@@ -489,7 +494,7 @@
 }
 .ss-gallery {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 8px;
 }
 .ss-gallery img {
@@ -569,7 +574,7 @@
 }
 .ss-search--sticky {
 	position: sticky;
-	top: calc(64px + var(--ss-top));
+	top: var(--ss-head-h);
 	z-index: 5;
 }
 .ss-search input {
@@ -1037,7 +1042,7 @@
 
 .ss-conditions {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 6px;
 	flex: 1;
 	min-width: 180px;
@@ -1282,9 +1287,9 @@
 .ss-toasts {
 	position: fixed;
 	z-index: 80;
-	right: 12px;
+	right: calc(12px + var(--ss-right));
 	bottom: calc(12px + var(--ss-bottom));
-	left: 12px;
+	left: calc(12px + var(--ss-left));
 	display: flex;
 	flex-direction: column;
 	gap: 8px;

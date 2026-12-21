@@ -1,12 +1,13 @@
 <!-- active = แถวที่เปิดแผงตัวอย่างอยู่ (ไฮไลต์)
      ตารางแบบรายการเอกสารจัดซื้อ สำหรับข้อมูลที่โหลดมาครบแล้ว (เรียง/แบ่งหน้าในเครื่อง)
      columns: [{key, label, class?, sort?}] sort = true (เรียงตาม row[key]) หรือฟังก์ชันคืนค่าที่ใช้เรียง
+     มือถือ (<768) แสดงเป็นการ์ดต่อแถว: label จาก columns[].label, primary: true = หัวการ์ด (stack = false ปิด)
      ช่องที่ต้องจัดรูปแบบใช้ slot ชื่อเดียวกับ key (ได้ { row }) class ใช้ชุดเดียวกับ DocTable (col-wide = ซ่อนเมื่อจอ < 1180)
      selectable + v-model:selected (Set ของ row_key) = มีช่องติ๊ก ติ๊กหัวตาราง = ทุกแถวของ rows (รวมหน้าอื่น) -->
 <template>
 	<div class="ss-data-table">
 		<div class="ss-table-wrap">
-			<table class="ss-table ss-table--list">
+			<table class="ss-table ss-table--list" :class="{ 'ss-table--stack': stack }">
 				<thead>
 					<tr>
 						<th v-if="selectable" class="col-check" scope="col">
@@ -79,10 +80,15 @@
 								@change="toggle(row[row_key])"
 							/>
 						</td>
-						<td v-for="c in columns" :key="c.key" :class="c.class">
+						<td
+							v-for="c in columns"
+							:key="c.key"
+							:class="[c.class, { 'is-primary': c.primary }]"
+							:data-label="c.label || undefined"
+						>
 							<slot :name="c.key" :row="row">{{ row[c.key] }}</slot>
 						</td>
-						<ModifiedCell :value="row.modified" :row="row" />
+						<ModifiedCell :value="row.modified" :row="row" data-label="แก้ไขล่าสุด" />
 					</tr>
 				</tbody>
 			</table>
@@ -135,6 +141,8 @@ const props = defineProps({
 	selected: { type: Set, default: () => new Set() },
 	// แถวที่เปิดตัวอย่างอยู่ (แผงขวาของ ListCard) ไฮไลต์แบบ DocTable
 	active: { type: String, default: null },
+	// มือถือ (<768): แต่ละแถวเป็นการ์ด label: value (ดู .ss-table--stack) columns: primary: true = ช่องชื่อเรื่องของการ์ด
+	stack: { type: Boolean, default: true },
 });
 const emit = defineEmits(["open", "update:selected"]);
 

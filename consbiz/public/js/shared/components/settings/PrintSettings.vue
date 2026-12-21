@@ -102,7 +102,7 @@ load();
 .prs-label small { color: var(--ss-muted); font-size: var(--ss-fs-sm); line-height: 1.6; }
 .prs-label .ss-tag { margin-left: 4px; }
 .prs-control { flex: none; width: 300px; }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
 	.prs-row { flex-direction: column; align-items: stretch; }
 	.prs-control { width: auto; }
 }
