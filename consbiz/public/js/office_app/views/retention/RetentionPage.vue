@@ -55,7 +55,7 @@
 				<section class="ss-card">
 					<h2 class="ss-section-title">ที่มา ({{ text.invoice }})</h2>
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list ss-table--stack">
+						<table class="ss-table ss-table--list">
 							<thead>
 								<tr>
 									<th>ใบแจ้งหนี้</th>
@@ -67,22 +67,22 @@
 							</thead>
 							<tbody>
 								<tr v-for="(r, i) in doc.items" :key="i" class="is-static">
-									<td class="is-primary" data-label="ใบแจ้งหนี้">
+									<td>
 										<span class="ss-cell-main">{{
 											r.invoice || r.reference_no || "—"
 										}}</span>
 										<small v-if="r.description">{{ r.description }}</small>
 									</td>
-									<td data-label="วันที่">
+									<td>
 										{{
 											r.posting_date
 												? thai_date(r.posting_date, { year: "full" })
 												: "—"
 										}}
 									</td>
-									<td class="is-num" data-label="ยอดก่อนภาษี">{{ money(r.base_amount) }}</td>
-									<td class="is-num" data-label="%">{{ num(r.retention_percent) }}</td>
-									<td class="is-num" data-label="เงินประกัน">
+									<td class="is-num">{{ money(r.base_amount) }}</td>
+									<td class="is-num">{{ num(r.retention_percent) }}</td>
+									<td class="is-num">
 										<b>{{ money(r.amount) }}</b>
 									</td>
 								</tr>
@@ -99,7 +99,7 @@
 						:title="`ยังไม่มี${text.claim}`"
 					/>
 					<div v-else class="ss-table-wrap">
-						<table class="ss-table ss-table--list ss-table--stack">
+						<table class="ss-table ss-table--list">
 							<thead>
 								<tr>
 									<th>{{ accounting_list ? "เลขที่ / สถานะ" : "เลขที่" }}</th>
@@ -115,28 +115,28 @@
 									:key="c.name"
 									@click="go(page, { type: c.type, name: c.name })"
 								>
-									<td class="is-primary">
+									<td>
 										<span class="ss-doc-no">{{ c.name }}</span>
 										<small v-if="accounting_list && c.status_label">
 											<span class="ss-tag" :class="`tone-${c.status_tone}`">{{ c.status_label }}</span>
 										</small>
 									</td>
-									<td data-label="วันที่">
+									<td>
 										{{
 											c.posting_date
 												? thai_date(c.posting_date, { year: "full" })
 												: "—"
 										}}
 									</td>
-									<td class="is-num" data-label="ยอด">
+									<td class="is-num">
 										<b>{{ money(c.amount) }}</b>
 									</td>
-									<td v-if="!accounting_list" data-label="สถานะ">
+									<td v-if="!accounting_list">
 										<span class="ss-tag" :class="`tone-${c.status_tone}`">{{
 											c.status_label
 										}}</span>
 									</td>
-									<ModifiedCell data-label="แก้ไขล่าสุด" :value="c.modified" :row="c" />
+									<ModifiedCell :value="c.modified" :row="c" />
 								</tr>
 							</tbody>
 						</table>
@@ -216,7 +216,7 @@
 
 				<section class="ss-card">
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list ss-table--stack">
+						<table class="ss-table ss-table--list">
 							<thead>
 								<tr>
 									<th>เงินประกัน</th>
@@ -233,24 +233,24 @@
 									:key="r.retention_reference"
 									class="is-static"
 								>
-									<td class="is-primary" data-label="เงินประกัน">
+									<td>
 										<span class="ss-cell-main">{{
 											r.retention_reference
 										}}</span>
 										<small v-if="r.invoice_no">{{ r.invoice_no }}</small>
 									</td>
-									<td data-label="ครบกำหนด">
+									<td>
 										{{
 											r.due_date
 												? thai_date(r.due_date, { year: "full" })
 												: "—"
 										}}
 									</td>
-									<td class="is-num" data-label="เงินประกัน">{{ money(r.retention_amount) }}</td>
-									<td v-if="editable" class="is-num" data-label="คงเหลือ">
+									<td class="is-num">{{ money(r.retention_amount) }}</td>
+									<td v-if="editable" class="is-num">
 										{{ money(r.outstanding_amount) }}
 									</td>
-									<td class="is-num" :data-label="`ยอด${text.claim_short}`">
+									<td class="is-num">
 										<MoneyInput
 											v-if="editable"
 											v-model="r.amount"
@@ -258,7 +258,7 @@
 										/>
 										<b v-else>{{ money(r.amount) }}</b>
 									</td>
-									<td v-if="editable" class="col-nowrap col-actions">
+									<td v-if="editable" class="col-nowrap">
 										<button
 											type="button"
 											class="ss-icon-btn"

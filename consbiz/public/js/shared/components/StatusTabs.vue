@@ -1,7 +1,6 @@
 <!-- แท็บสถานะของหัวรายการ (.ss-list-head แท็บเล็ต/จอใหญ่) หน้าตาเดียวกับแท็บของหน้าแก้แผนงาน (.pl-tabs)
      แท็บไม่พอกับความกว้างแถบ: แท็บที่ล้นซ่อน แล้วรวมไว้ที่ปุ่ม "…" ท้ายแถว (เมนูลง DockMenu placement below)
-     แท็บที่เลือกอยู่แสดงเสมอ (แทนที่แท็บท้ายสุดที่พอ) วัดความกว้างจากแถวเงา .ss-list-tabs-measure ที่มองไม่เห็น
-     มือถือ (<768): แสดงสูงสุด phone_max แท็บ (ค่าเริ่มต้น 5) ที่เหลือรวมไว้ที่ "…" (ตกลง 2026-12-21) -->
+     แท็บที่เลือกอยู่แสดงเสมอ (แทนที่แท็บท้ายสุดที่พอ) วัดความกว้างจากแถวเงา .ss-list-tabs-measure ที่มองไม่เห็น -->
 <template>
 	<div ref="root" class="ss-list-tabs" role="tablist" aria-label="สถานะ">
 		<button
@@ -53,7 +52,6 @@ import DockMenu from "./DockMenu.vue";
 const props = defineProps({
 	modelValue: String,
 	options: { type: Array, required: true }, // [{value, label, count?, alert? (จุดแดง: true หรือข้อความ tooltip)}]
-	phone_max: { type: Number, default: 5 }, // จำนวนแท็บสูงสุดบนมือถือ (ที่เหลืออยู่ใน "…")
 });
 const emit = defineEmits(["update:modelValue"]);
 
@@ -91,9 +89,7 @@ function relayout() {
 	const widths = [...row.children].map((c) => c.getBoundingClientRect().width);
 	const more_w = widths.pop();
 	const total = widths.reduce((a, w) => a + w, 0) + gap * Math.max(widths.length - 1, 0);
-	// มือถือ: แท็บเกิน phone_max รวมที่ "…" แม้ความกว้างจะพอ (เหลือที่ให้ปุ่ม "…" เสมอเพราะแท็บที่ซ่อนอย่างน้อย 1 แท็บกว้างกว่า)
-	const cap = window.matchMedia("(max-width: 767px)").matches ? props.phone_max : Infinity;
-	if (total <= room + 0.5 && props.options.length <= cap) {
+	if (total <= room + 0.5) {
 		fit.value = Infinity;
 		return;
 	}
@@ -106,7 +102,7 @@ function relayout() {
 	};
 	let n = 0;
 	while (n < widths.length && width_of(n + 1) <= room) n++;
-	fit.value = Math.min(n, cap);
+	fit.value = n;
 }
 
 let observer;

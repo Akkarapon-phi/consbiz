@@ -3,15 +3,12 @@
 		<TopBar title="ภาษีถูกหัก ณ ที่จ่าย" />
 		<div class="ss-content">
 			<ListHead
+				v-if="wide"
 				v-model="tab"
 				:tabs="tabs"
 				v-model:search="search"
 				search_placeholder="ค้นหาเลขที่ ลูกค้า โครงการ"
-				:filter_count="filter_count"
-				:loading="!data && !failed"
 				@refresh="load"
-				:on-filters="wide ? null : open_filters"
-				@clear-filters="clear_filters"
 			>
 				<template #tools>
 					<button
@@ -31,26 +28,40 @@
 					><TaxReportFilters
 						v-model:month="month"
 						v-model:address="address"
-						:addresses="addresses" /><ProjectFilter
+						:addresses="addresses"
+						@shift="shift" /><ProjectFilter
 				/></template>
 			</ListHead>
-			<!-- มือถือ: ตัวกรองทั้งหมด (เดือน สาขา โครงการ) อยู่ในแผ่นตัวกรอง (slot filters ซ่อนบนมือถือ) -->
-			<Sheet :open="filter_sheet" title="ตัวกรอง" @close="filter_sheet = false">
-				<div class="ss-form">
+			<template v-else>
+				<div class="mobile-tools">
+					<label class="ss-search"
+						><Icon name="search" :size="16" /><input
+							v-model="search"
+							type="search"
+							placeholder="ค้นหาเลขที่ ลูกค้า โครงการ"
+					/></label>
+					<button
+						class="ss-icon-btn"
+						:disabled="!data"
+						aria-label="พิมพ์รายงาน"
+						@click="preview"
+					>
+						<Icon name="printer" :size="17" />
+					</button>
+					<a class="ss-icon-btn" :href="excel" aria-label="Excel"
+						><Icon name="file" :size="17"
+					/></a>
+				</div>
+				<StatusTabs v-model="tab" :options="tabs" />
+				<div class="mobile-tools filters">
 					<TaxReportFilters
 						v-model:month="month"
 						v-model:address="address"
 						:addresses="addresses"
-					/>
-					<ProjectFilter />
+						@shift="shift"
+					/><ProjectFilter />
 				</div>
-				<template #footer>
-					<button type="button" class="ss-btn ss-btn--ghost" @click="clear_filters">ล้าง</button>
-					<button type="button" class="ss-btn ss-btn--primary ss-grow" @click="filter_sheet = false">
-						ดู {{ shown.length }} รายการ
-					</button>
-				</template>
-			</Sheet>
+			</template>
 			<ListCard :on="wide">
 				<Empty v-if="failed" title="โหลดรายการไม่สำเร็จ" icon="alert" />
 				<Skeleton v-else-if="!data" />
@@ -138,11 +149,11 @@
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { go, money, replace_params, state, thai_date } from "../../../shared/api.js";
 import { use_wide, matches } from "../../../shared/table.js";
 import TopBar from "../../../shared/components/TopBar.vue";
-import Sheet from "../../../shared/components/Sheet.vue";
+import StatusTabs from "../../../shared/components/StatusTabs.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
@@ -162,15 +173,7 @@ import RowSocial from "../../../shared/components/RowSocial.vue";
 const wide = use_wide();
 const title = "รายงานภาษีถูกหัก ณ ที่จ่าย";
 const date = (value) => thai_date(value, { year: true });
-const { month, address, addresses, period } = use_tax_period();
-const choose_project = inject("choose_project", null);
-const filter_sheet = ref(false);
-const filter_count = computed(() => (address.value ? 1 : 0) + (state.project ? 1 : 0));
-const open_filters = () => (filter_sheet.value = true);
-function clear_filters() {
-	address.value = null;
-	choose_project?.(null);
-}
+const { month, address, addresses, period, shift } = use_tax_period();
 const tab = ref(
 	TAX_STATUS_FILTERS.some((filter) => filter.value === state.route.params.tab)
 		? state.route.params.tab
@@ -244,3 +247,19 @@ watch([tab, month, address], () => {
 });
 const open = (r) => go("acc-payment", { kind: "acc-wht-received", name: r.name });
 </script>
+
+<style scoped>
+.mobile-tools {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.mobile-tools .ss-search {
+	flex: 1;
+	min-width: 0;
+}
+.filters {
+	flex-wrap: wrap;
+}
+</style>

@@ -3,14 +3,42 @@
      บันทึกจ่ายเงิน (Bank Entry) เป็นงานบัญชี ทำในระบบเต็ม -->
 <template>
 	<div>
-		<TopBar title="เงินเดือน" />
+		<TopBar title="เงินเดือน">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content ss-content--full">
-			<ListHead :loading="loading" :on-refresh="load">
+			<ListHead :loading="loading" :on-refresh="wide ? load : undefined">
 				<template #lead>
-					<MonthNav v-model="month" :max="this_month" class="hr-month" />
+					<div class="hr-month">
+						<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" title="เดือนก่อน" @click="shift(-1)">
+							<Icon name="chevron-left" :size="17" />
+						</button>
+						<DateInput v-model="month" picker="month" variant="tool" :max="this_month" label="เลือกเดือน" />
+						<button
+							type="button"
+							class="ss-icon-btn"
+							aria-label="เดือนถัดไป"
+							title="เดือนถัดไป"
+							:disabled="month >= this_month"
+							@click="shift(1)"
+						>
+							<Icon name="chevron-right" :size="17" />
+						</button>
+					</div>
 				</template>
-				<template v-if="step === 2 || step === 3" #primary>
+				<template v-if="wide && (step === 2 || step === 3)" #primary>
 					<button
 						v-if="step === 2"
 						type="button"
@@ -151,6 +179,20 @@
 			</template>
 		</div>
 
+		<Teleport to="#ss-layer">
+			<div v-if="!wide && (step === 2 || step === 3)" class="ss-bottom-bar">
+				<button
+					type="button"
+					class="ss-btn ss-btn--primary ss-btn--lg"
+					:disabled="busy || !ready || (step === 3 && !data.slips.length)"
+					@click="step === 2 ? create() : submit()"
+				>
+					<span v-if="busy" class="ss-spinner"></span>
+					<span>{{ step === 2 ? "สร้างสลิปเงินเดือน" : `ยืนยันสลิป ${data.slips.length} ใบ` }}</span>
+				</button>
+			</div>
+		</Teleport>
+
 		<Sheet :open="!!slip" :title="slip?.employee_name" :subtitle="slip ? `${slip.name} · ${SLIP[slip.docstatus]?.label || ''}` : ''" @close="slip = null">
 			<Skeleton v-if="slip && !slip.earnings" :rows="4" />
 			<template v-else-if="slip">
@@ -204,7 +246,7 @@ import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
-import MonthNav from "../../../shared/components/MonthNav.vue";
+import DateInput from "../../../shared/components/DateInput.vue";
 import RichText from "../../../shared/components/RichText.vue";
 import DocPrint from "../../../shared/docs/DocPrint.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -229,7 +271,7 @@ const COLUMNS = [
 ];
 
 const wide = use_wide();
-const { this_month, month } = use_month_period({ max_current: true });
+const { this_month, month, shift } = use_month_period({ max_current: true });
 const data = ref(null);
 const loading = ref(false);
 const busy = ref(false);

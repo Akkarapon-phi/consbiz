@@ -4,15 +4,41 @@
      tab ทีม = ใครหยุดวันไหนในสัปดาห์ที่เลือก (พนักงานในโครงการเดียวกัน) API self_service.get_day_off / book_day_off / get_team_day_off -->
 <template>
 	<div>
-		<TopBar title="จองกะ" no_project />
+		<TopBar title="จองกะ" no_project>
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="reload"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<ListHead
+				v-if="wide"
 				v-model="tab"
 				:tabs="TABS"
 				:loading="loading"
 				@refresh="reload"
 			/>
+			<div v-else class="ss-tabs">
+				<button
+					v-for="t in TABS"
+					:key="t.value"
+					type="button"
+					class="ss-tab"
+					:class="{ 'is-active': tab === t.value }"
+					@click="tab = t.value"
+				>
+					{{ t.label }}
+				</button>
+			</div>
 
 			<!-- ของฉัน -->
 			<template v-if="tab === 'mine'">
@@ -58,12 +84,7 @@
 								>
 									<span class="ss-dayoff-name">
 										<Icon v-if="w.mine === OFF[day]" name="check" :size="16" :stroke="2.6" />
-										<span>ทำงาน{{ LABEL[day] }} {{ thai_date(w.days[day].date) }}</span>
-										<span
-											v-if="w.days[OFF[day]].full && w.mine !== OFF[day]"
-											class="ss-tag tone-gray ss-dayoff-full"
-											>เต็ม</span
-										>
+										ทำงาน{{ LABEL[day] }} {{ thai_date(w.days[day].date) }}
 									</span>
 									<small>{{ slot_text(w, day) }}</small>
 								</button>
@@ -131,6 +152,7 @@ import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";
 import ListHead from "../../shared/components/ListHead.vue";
+import { use_wide } from "../../shared/table.js";
 import { call, initials, post, show_error, thai_date, toast, tone, today } from "../../shared/api.js";
 
 const API = "consbiz.self_service.";
@@ -143,6 +165,7 @@ const TABS = [
 	{ value: "team", label: "ทีม" },
 ];
 
+const wide = use_wide();
 const tab = ref("mine");
 const mine = ref(null);
 const team = ref(null);

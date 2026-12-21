@@ -154,7 +154,7 @@
 				<!-- รายการงาน -->
 				<section v-else-if="tab === 'items'" class="ss-card">
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list ss-table--stack">
+						<table class="ss-table ss-table--list">
 							<thead>
 								<tr>
 									<th>WBS</th>
@@ -192,15 +192,15 @@
 										:class="{ 'is-static': !editable }"
 										@click="editable && edit_row('items', r)"
 									>
-										<td class="col-nowrap" data-label="WBS">{{ r.wbs || "—" }}</td>
-										<td class="is-primary" data-label="รายการ">{{ r.item_name }}</td>
-										<td class="is-num" data-label="ปริมาณ">{{ num(r.qty) }}</td>
-										<td data-label="หน่วย">{{ r.uom || "" }}</td>
-										<td class="is-num" data-label="ราคา/หน่วย">{{ money(r.rate) }}</td>
-										<td class="is-num" data-label="มูลค่า">
+										<td class="col-nowrap">{{ r.wbs || "—" }}</td>
+										<td>{{ r.item_name }}</td>
+										<td class="is-num">{{ num(r.qty) }}</td>
+										<td>{{ r.uom || "" }}</td>
+										<td class="is-num">{{ money(r.rate) }}</td>
+										<td class="is-num">
 											<b>{{ money(row_amount(r)) }}</b>
 										</td>
-										<td v-if="!editable" class="is-num" data-label="เบิกแล้ว">
+										<td v-if="!editable" class="is-num">
 											{{ num(r.claimed_qty) }}
 											<small>({{ pct(r.claimed_qty, r.qty) }}%)</small>
 										</td>
@@ -236,7 +236,7 @@
 				<!-- งวดงาน -->
 				<section v-else-if="tab === 'milestones'" class="ss-card">
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list ss-table--stack">
+						<table class="ss-table ss-table--list">
 							<thead>
 								<tr>
 									<th>งวด</th>
@@ -254,20 +254,20 @@
 									:class="{ 'is-static': !editable }"
 									@click="editable && edit_row('milestones', m)"
 								>
-									<td class="is-primary" data-label="งวด">{{ i + 1 }}. {{ m.description }}</td>
-									<td class="is-num" data-label="%">{{ num(m.percent) }}</td>
-									<td class="is-num" data-label="มูลค่า">
+									<td>{{ i + 1 }}. {{ m.description }}</td>
+									<td class="is-num">{{ num(m.percent) }}</td>
+									<td class="is-num">
 										{{ money((main_total * (Number(m.percent) || 0)) / 100) }}
 									</td>
-									<td data-label="กำหนด">
+									<td>
 										{{
 											m.target_date
 												? thai_date(m.target_date, { year: "full" })
 												: "—"
 										}}
 									</td>
-									<td data-label="เงื่อนไขการเบิก">{{ m.condition || "" }}</td>
-									<td v-if="!editable" data-label="ใบเบิก">
+									<td>{{ m.condition || "" }}</td>
+									<td v-if="!editable">
 										<button
 											v-if="m.subcontract_claim"
 											type="button"

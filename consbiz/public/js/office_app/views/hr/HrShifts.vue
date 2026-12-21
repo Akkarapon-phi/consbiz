@@ -517,10 +517,6 @@ load();
 	white-space: nowrap;
 }
 .hr-shift-project { flex: none; width: 220px; }
-@media (max-width: 767px) {
-	.hr-week-nav { flex-wrap: wrap; white-space: normal; }
-	.hr-shift-project { flex: 1 1 100%; width: auto; min-width: 0; }
-}
 .hr-shift-search { max-width: 200px; }
 .hr-shift-grid-wrap {
 	overflow-x: auto;

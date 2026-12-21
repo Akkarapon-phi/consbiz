@@ -151,10 +151,6 @@
 @media (min-width: 640px) {
 	.ss-kcards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 }
-/* 3 ใบในกริด 2 คอลัมน์: ใบสุดท้ายเต็มแถว ไม่ให้เหลือครึ่งแถว */
-@media (max-width: 639px) {
-	.ss-kcards--span-last > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
 .ss-kcard {
 	display: flex;
 	flex-direction: column;
@@ -178,7 +174,7 @@ button.ss-kcard:hover { background: var(--ss-surface-2); }
 	gap: 8px;
 	min-height: 32px;
 }
-.ss-kcard-label { font-size: var(--ss-fs); font-weight: 750; }
+.ss-kcard-label { font-size: 13px; font-weight: 750; }
 .ss-kcard-icon {
 	display: grid;
 	place-items: center;
@@ -204,10 +200,10 @@ button.ss-kcard:hover { background: var(--ss-surface-2); }
 }
 .ss-kcard-number.is-zero { color: var(--ss-muted); }
 .ss-kcard-number.is-alert { color: var(--ss-danger); }
-.ss-kcard-note { color: var(--ss-muted); font-size: var(--ss-fs-sm); }
+.ss-kcard-note { color: var(--ss-muted); font-size: 12px; }
 @media (max-width: 767px) {
 	.ss-kcard { padding: 10px; }
-	.ss-kcard-label { font-size: var(--ss-fs); }
+	.ss-kcard-label { font-size: 12px; }
 	.ss-kcard-number { font-size: 22px; }
 	.ss-kcard-icon { width: 25px; height: 25px; }
 }
@@ -414,9 +410,9 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 /* งานย่อยของงาน (SubWorks.vue) + รูปของงานย่อย; ReportView .ss-rv-seg; แบบพิมพ์ .pf-seg */
 .ss-subworks { display: flex; flex-direction: column; gap: 12px; }
 .ss-subwork { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--ss-border); border-radius: var(--ss-radius-sm); }
-.ss-subwork-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px 64px auto; gap: 4px; align-items: center; }
+.ss-subwork-fields { display: grid; grid-template-columns: 1.4fr 1fr 84px 64px auto; gap: 4px; align-items: center; }
 @media (max-width: 767px) {
-	.ss-subwork-fields { grid-template-columns: minmax(0, 1fr) 76px auto; }
+	.ss-subwork-fields { grid-template-columns: 1fr 76px auto; }
 	.ss-subwork-name, .ss-subwork-note { grid-column: 1 / -1; }
 }
 .ss-photogroup-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: var(--ss-radius-sm); color: var(--ss-brand); font-size: var(--ss-fs-sm); font-weight: 600; }
@@ -447,11 +443,11 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 @media (prefers-reduced-motion: reduce) { .ss-imgv-track.is-settle { transition: none; } }
 
 /* ช่วงเวลาที่อากาศมีผลในฟอร์มรายงาน + หน้า view */
-.ss-weather-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 4px; align-items: center; margin-bottom: 4px; }
+.ss-weather-row { display: grid; grid-template-columns: 1fr auto 1fr 1.2fr 1fr auto; gap: 4px; align-items: center; margin-bottom: 4px; }
 .ss-weather-row > span { color: var(--ss-muted); }
 .ss-weather-line { display: block; font-weight: 500; }
-@media (max-width: 767px) { .ss-weather-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .ss-weather-row select { grid-column: 1 / -1; } .ss-weather-lost { grid-column: span 2; } }
-.ss-weather-impact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; margin-top: 8px; }
+@media (max-width: 767px) { .ss-weather-row { grid-template-columns: 1fr auto 1fr; } .ss-weather-row select { grid-column: 1 / -1; } .ss-weather-lost { grid-column: span 2; } }
+.ss-weather-impact { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 8px; }
 @media (max-width: 767px) { .ss-weather-impact { grid-template-columns: 1fr; } }
 
 /* ช่องเวลา (TimeInput.vue) ใช้แผงเดียวกับปฏิทิน: ชั่วโมง 6 คอลัมน์ x 4 แถว แล้วนาที 4 คอลัมน์ x 3 แถว */
@@ -490,17 +486,6 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 .ss-res-row .ss-stepper-input { font-size: var(--ss-fs); min-width: 32px; }
 .ss-res-row { grid-template-columns: minmax(0, 1fr) 124px 34px; }
 .ss-res-row--eq { grid-template-columns: minmax(0, 1fr) 112px 74px 30px !important; }
-/* มือถือแคบ: ชื่ออยู่บน stepper อยู่ล่างเต็มแถว (ReportForm) */
-@media (max-width: 419px) {
-	.ss-res-row { grid-template-columns: minmax(0, 1fr) 34px; }
-	.ss-res-row .ss-res-name { grid-column: 1; }
-	.ss-res-row .ss-stepper { grid-column: 1; width: 100%; }
-	.ss-res-row > .ss-icon-btn { grid-column: 2; grid-row: 1; }
-	.ss-res-row .ss-res-hours { grid-column: 1 / -1; grid-row: auto; }
-	.ss-res-row--eq { grid-template-columns: minmax(0, 1fr) 34px !important; }
-	.ss-res-row--eq .ss-res-hours { grid-column: 1 / -1 !important; grid-row: auto !important; }
-	.ss-res-row--eq > .ss-icon-btn { grid-column: 2 !important; grid-row: 1 !important; }
-}
 .ss-res-add .ss-combo-input { min-height: 36px; padding-block: 5px; font-size: var(--ss-fs); }
 .ss-res-add .ss-btn { flex: none; }
 
@@ -630,199 +615,4 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 .ar-meta small { font-size: var(--ss-fs-sm); color: var(--ss-muted); }
 .ar-arrow { flex: none; color: var(--ss-muted); }
 
-/* ================================================================ มือถือ (Phase 1 audit 2026-12-21) */
-@media (max-width: 767px) {
-	/* แถบบนทึบ + เส้นบาง เนื้อหาที่เลื่อนผ่านไม่ทะลุ (เดสก์ท็อปคงเดิม) */
-	.ss-topbar { background: var(--ss-bg); border-bottom: 1px solid var(--ss-border); }
-
-	/* แถบปุ่มล่าง (fixed) และปุ่มลอย: เว้นท้ายหน้าให้แถวสุดท้ายไม่ถูกบัง (แถบ/ปุ่ม Teleport ไป #ss-layer จึงใช้ :has ที่ .ss-app)
-	   แถบ ~68px + ช่องว่าง, ปุ่มลอย 56px + ระยะ 24px */
-	.ss-app:has(.ss-bottom-bar) .ss-stage > .ss-view { padding-bottom: calc(84px + var(--ss-bottom)); }
-	.ss-app.has-nav:has(.ss-bottom-bar) .ss-stage > .ss-view { padding-bottom: calc(var(--ss-nav-h) + 84px + var(--ss-bottom)); }
-	.ss-app:has(.ss-fab) .ss-stage > .ss-view { padding-bottom: calc(96px + var(--ss-bottom)); }
-	.ss-app.has-nav:has(.ss-fab) .ss-stage > .ss-view { padding-bottom: calc(var(--ss-nav-h) + 96px + var(--ss-bottom)); }
-	/* แถบล่างที่นั่งเหนือแถบเมนู (nav สูง nav-h + safe-area แล้ว) ไม่ต้องเว้น safe-area ซ้ำ */
-	.ss-app.has-nav .ss-bottom-bar.ss-bottom-bar { padding-bottom: var(--ss-space-2); }
-}
-
-/* iOS ซูมหน้าเมื่อโฟกัสช่องที่ตัวอักษรเล็กกว่า 16px: จอสัมผัสใช้ 16px ทุกช่องกรอก */
-@media (hover: none) and (pointer: coarse) {
-	:is(input, textarea, select):not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
-	.ss-input,
-	.ss-input--sm,
-	.ss-select,
-	.ss-picker-value,
-	.ss-cell {
-		font-size: max(16px, 1em);
-	}
-}
-/* ================================================================ มือถือ Phase 2A (2026-12-21): มาตรฐานกลาง ต้องอยู่ท้ายไฟล์
-   (1) พื้นที่แตะ ≥44px บนจอสัมผัส โดยขนาดที่เห็นคงเดิม  (2) หัวรายการบนมือถือ  (3) ตารางเรียงเป็นการ์ด .ss-table--stack  (4) ข้อความยาวไม่ดันกรอบ */
-
-/* (1) พื้นที่แตะ: ::after ขยายออกรอบปุ่มให้ได้ 44px (ไม่ขยายถ้าปุ่มใหญ่พออยู่แล้ว) ใช้ --ss-hit
-   ปุ่มที่มี overflow:hidden ตัดส่วนขยาย = ได้เท่าขนาดจริง จึงห้ามใส่ ::after ของคลาสเหล่านี้เองในหน้า */
-@media (hover: none) and (pointer: coarse) {
-	:where(
-			.ss-icon-btn,
-			.ss-btn--sm,
-			.ss-list-tab,
-			.ss-search-clear,
-			.ss-list-search-clear,
-			.ss-segmented button,
-			.ss-link,
-			.ss-step,
-			.ss-stepper-btn,
-			.ss-filter-btn > button,
-			input[type="checkbox"]
-		) {
-		position: relative;
-	}
-	:is(
-			.ss-icon-btn,
-			.ss-btn--sm,
-			.ss-list-tab,
-			.ss-search-clear,
-			.ss-list-search-clear,
-			.ss-segmented button,
-			.ss-link,
-			.ss-step,
-			.ss-stepper-btn,
-			.ss-filter-btn > button,
-			.ss-photo-remove,
-			input[type="checkbox"]
-		)::after {
-		content: "";
-		position: absolute;
-		top: min(0px, calc((100% - var(--ss-hit)) / 2));
-		bottom: min(0px, calc((100% - var(--ss-hit)) / 2));
-		left: min(0px, calc((100% - var(--ss-hit)) / 2));
-		right: min(0px, calc((100% - var(--ss-hit)) / 2));
-	}
-	/* ปุ่มตัวเลขแท็บ/ปุ่มย่อยที่มีจุดแจ้งเตือน: จุดไม่รับการแตะ */
-	.ss-list-tab .ss-tab-dot { pointer-events: none; }
-	.ss-menu-item { min-height: var(--ss-hit); }
-	/* เครื่องมือหัวรายการ: ช่อง/ปุ่มสูง 36px บนจอสัมผัส (เดิม 30px) เท่าช่องกรอกของมือถือ */
-	.ss-list-tools,
-	.ss-list-filterbar { --ss-tool-h: 36px; }
-}
-
-/* (2) หัวรายการ (ListHead) บนมือถือ: ค้นหาเต็มแถว, ตัวกรองอยู่ในแผ่นตัวกรอง, ปุ่มหลักชิดขวาของแถวคำสั่ง (แทนปุ่มลอย) */
-@media (max-width: 767px) {
-	/* toast เหนือแถบเมนูล่างและแถบปุ่มล่างที่ซ้อนกัน (ปุ่มลอย + แถบเมนูมีกฎเดิมแล้ว) */
-	.ss-app.has-nav:has(.ss-bottom-bar) .ss-toasts { bottom: calc(var(--ss-nav-h) + 84px + var(--ss-bottom)); }
-	.ss-list-filterbar { padding: var(--ss-space-2); }
-	.ss-list-filterbar .ss-list-search { flex: 1 1 100%; min-width: 0; }
-	/* มีปุ่มตัวกรองรวม: ค้นหากินที่ที่เหลือ ปุ่มตัวกรองชิดขวา ตัวกรองแบบเรียงหน้าในแถบซ่อน (ตั้งในแผ่นตัวกรอง) */
-	.ss-list-filterbar--doc .ss-list-search { flex: 1 1 0; }
-	.ss-list-filterbar--doc .ss-list-filters { display: none; }
-	/* ปุ่มสร้างแสดงข้อความเสมอ ไม่ลดเป็นไอคอน (ปุ่มหลักต้องเห็นชัด) */
-	.ss-list-tools .ss-list-create span { display: inline; }
-	.ss-list-tools { justify-content: flex-end; }
-	/* หัวรายการอยู่ก่อนการ์ดเรียงจาก .ss-table--stack: ไม่ต่อกับตาราง (ไม่มีการ์ดตารางให้ต่อ) */
-	.ss-app .ss-content .ss-list-head:not(.ss-form-head):has(~ * .ss-table--stack) {
-		margin-bottom: 0;
-		border-radius: var(--ss-radius);
-	}
-	/* Segmented หลายตัวเลือก: เลื่อนแนวนอน ตัวที่เลือกไฮไลต์ที่ปุ่ม (ไม่ใช้ thumb เพราะกว้างเท่ากันไม่ได้) */
-	.ss-segmented--scroll {
-		grid-template-columns: none;
-		grid-auto-flow: column;
-		grid-auto-columns: minmax(max-content, 1fr);
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scrollbar-width: none;
-	}
-	.ss-segmented--scroll::-webkit-scrollbar { display: none; }
-	.ss-segmented--scroll .ss-segmented-thumb { display: none; }
-	.ss-segmented--scroll button { white-space: nowrap; border-radius: var(--ss-radius-sm); }
-	.ss-segmented--scroll button.is-active { background: var(--ss-surface); box-shadow: var(--ss-shadow-sm); }
-	.ss-segmented:not(.ss-segmented--scroll) button { min-width: 0; padding-inline: var(--ss-space-2); white-space: nowrap; }
-}
-
-/* (3) ตารางเรียงเป็นการ์ดบนมือถือ (<768): ใส่ class ss-table--stack ที่ <table class="ss-table"> และ data-label="ชื่อคอลัมน์" ที่ <td>
-   ตารางบนจอใหญ่ (กฎข้อ 6 ใน DESIGN.md) การ์ดบนมือถือ: หัวตารางซ่อน แต่ละแถว = การ์ด แต่ละช่อง = label ซ้าย : ค่า ขวา
-   td.is-primary = ชื่อเรื่องของการ์ด (เต็มแถว ตัวหนา) td ไม่มี data-label = แสดงค่าเต็มแถว td ว่างซ่อน ช่องที่มี input/select = label บนช่องเต็มกว้าง */
-@media (max-width: 767px) {
-	.ss-table-wrap:has(> .ss-table--stack) {
-		overflow: visible;
-		border-radius: 0;
-		background: none;
-		box-shadow: none;
-		animation: none;
-	}
-	.ss-app .ss-content .ss-list-head:not(.ss-form-head) ~ * .ss-table-wrap:has(> .ss-table--stack) { border-radius: 0; }
-	.ss-table.ss-table--stack,
-	.ss-table.ss-table--stack tbody { display: flex; flex-direction: column; gap: var(--ss-space-2); width: 100%; }
-	.ss-table.ss-table--stack thead { display: none; }
-	.ss-table.ss-table--stack tbody tr {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		padding: var(--ss-space-3);
-		border: 1px solid var(--ss-border);
-		border-radius: var(--ss-radius);
-		background: var(--ss-surface);
-		box-shadow: var(--ss-shadow-sm);
-	}
-	.ss-table.ss-table--stack tbody tr.is-selected { background: var(--ss-brand-soft); border-color: var(--ss-brand); }
-	.ss-table.ss-table--stack td {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--ss-space-3);
-		min-width: 0;
-		width: auto;
-		max-width: none;
-		padding: var(--ss-space-1) 0;
-		border: 0;
-		text-align: right;
-		overflow-wrap: anywhere;
-	}
-	.ss-table.ss-table--stack td:empty,
-	.ss-table.ss-table--stack td .ss-cell-main:empty:only-child { display: none; }
-	.ss-table.ss-table--stack td[data-label]::before {
-		content: attr(data-label);
-		flex: 0 1 40%;
-		min-width: 0;
-		font-size: var(--ss-fs-sm);
-		font-weight: 500;
-		color: var(--ss-muted);
-		text-align: left;
-	}
-	.ss-table.ss-table--stack td.is-primary {
-		display: block;
-		padding: 0 0 var(--ss-space-2);
-		margin-bottom: var(--ss-space-1);
-		border-bottom: 1px solid var(--ss-border);
-		font-size: var(--ss-fs-title);
-		font-weight: 700;
-		text-align: left;
-	}
-	.ss-table.ss-table--stack td.is-primary::before { display: none; }
-	/* ช่องกรอกในเซลล์: label อยู่บน ช่องเต็มกว้าง (ขนาดตัวอักษร 16px ใช้จากกฎจอสัมผัสแล้ว) */
-	.ss-table.ss-table--stack td:has(input:not([type="checkbox"]), select, textarea, .ss-picker-value, .ss-stepper) {
-		flex-direction: column;
-		align-items: stretch;
-		text-align: left;
-	}
-	.ss-table.ss-table--stack td:has(input:not([type="checkbox"]), select, textarea, .ss-picker-value, .ss-stepper)::before { flex: none; }
-	.ss-table.ss-table--stack td :is(.ss-input, .ss-select, .ss-cell, .ss-picker-value, .ss-stepper, select, textarea) { width: 100%; }
-	/* ของที่ซ่อนเพราะจอแคบ (col-opt / วันที่ย่อ) แสดงในการ์ดได้ (ซ้ำกับ col-date: ซ่อนตัวย่อ) */
-	.ss-table.ss-table--stack .col-compact-date { display: none; }
-	.ss-table.ss-table--stack td.is-party,
-	.ss-table.ss-table--stack td.col-party { min-width: 0; max-width: none; }
-	/* ช่องติ๊กเลือกแถวอยู่มุมบนขวาของการ์ด (ไม่กินแถว) ปุ่มประจำแถวอยู่ท้ายการ์ด */
-	.ss-table.ss-table--stack td.col-check { position: absolute; top: var(--ss-space-3); right: var(--ss-space-3); width: auto; padding: 0; }
-	.ss-table.ss-table--stack td.col-actions { justify-content: flex-end; padding-top: var(--ss-space-2); }
-	.ss-table.ss-table--stack .ss-row-tools { opacity: 1; }
-	.ss-table.ss-table--stack td small { text-align: inherit; }
-}
-
-/* (4) ข้อความในการ์ด/ตัวเลือก/ผู้ติดต่อ ไม่ดันกรอบออกนอกจอ (เลขเอกสาร อีเมล URL ยาวไม่มีช่องว่าง) */
-@media (max-width: 767px) {
-	.ss-card-meta,
-	.ss-option-main,
-	.ss-doc-party,
-	.ss-doc-value { min-width: 0; overflow-wrap: anywhere; }
-}
 }

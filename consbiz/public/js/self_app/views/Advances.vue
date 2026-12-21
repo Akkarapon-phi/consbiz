@@ -3,12 +3,25 @@
      ผู้อนุมัติ = Role Expense Approver (โมดูลอนุมัติ หน้า approve) จ่ายเงิน/รับเงินคืน ฝ่ายบัญชีทำในระบบเต็ม -->
 <template>
 	<div>
-		<TopBar title="เบิกเงิน" no_project />
+		<TopBar title="เบิกเงิน" no_project>
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<Skeleton v-if="data === null" :rows="3" />
 			<template v-else>
-				<div class="ss-kcards ss-kcards--span-last">
+				<div class="ss-kcards">
 					<KpiCard
 						label="วงเงินเบิกล่วงหน้าคงเหลือ"
 						:value="money(data.salary.available, { short: true })"
@@ -38,6 +51,7 @@
 				</div>
 
 				<ListHead
+					v-if="wide"
 					v-model="tab"
 					:tabs="tabs"
 					:loading="loading"
@@ -45,6 +59,18 @@
 					create="ขอเบิก"
 					@create="open_request()"
 				/>
+				<div v-else class="ss-tabs">
+					<button
+						v-for="t in tabs"
+						:key="t.value"
+						type="button"
+						class="ss-tab"
+						:class="{ 'is-active': tab === t.value }"
+						@click="tab = t.value"
+					>
+						{{ t.label }} <span class="ss-tab-count">{{ t.count }}</span>
+					</button>
+				</div>
 
 				<template v-if="tab === 'advances'">
 					<Empty
@@ -104,6 +130,15 @@
 				</template>
 			</template>
 		</div>
+
+		<Teleport to="#ss-layer">
+			<Transition name="ss-pop">
+				<button v-if="data && !wide" type="button" class="ss-fab" @click="open_request()">
+					<Icon name="plus" :size="26" :stroke="2.6" />
+					<span>ขอเบิก</span>
+				</button>
+			</Transition>
+		</Teleport>
 
 		<AdvanceForms ref="forms" :data="data" @done="on_done" />
 
@@ -204,6 +239,7 @@ import Empty from "../../shared/components/Empty.vue";
 import Sheet from "../../shared/components/Sheet.vue";
 import AdvanceForms from "../../shared/components/AdvanceForms.vue";
 import ListHead from "../../shared/components/ListHead.vue";
+import { use_wide } from "../../shared/table.js";
 import { call, celebrate, money, post, replace_params, show_error, state, thai_date, toast } from "../../shared/api.js";
 import { advance_status, claim_status, TYPE } from "../../shared/approvals/status.js";
 
@@ -214,6 +250,7 @@ const photo = ref(null);
 const data = ref(null);
 const loading = ref(false);
 const busy = ref(false);
+const wide = use_wide();
 const tab = ref("advances");
 const viewing = ref(null);
 

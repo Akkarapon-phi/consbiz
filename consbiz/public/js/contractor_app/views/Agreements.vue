@@ -1,7 +1,20 @@
 <!-- หน้าแรกของแอปผู้รับเหมา: สัญญาของผู้รับเหมาที่ผู้ใช้ผูกอยู่ (contractor_app.get_home) กดแล้วดูสัญญา -->
 <template>
 	<div>
-		<TopBar title="สัญญาของฉัน" no_project />
+		<TopBar title="สัญญาของฉัน" no_project>
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<Empty
@@ -24,20 +37,18 @@
 					<div>
 						<div class="ss-notice-title">ใบเบิกถูกส่งกลับให้แก้ {{ returned.length }} ใบ</div>
 						<div class="ss-notice-text">
-							<button
+							<a
 								v-for="c in returned"
 								:key="c.name"
-								type="button"
-								class="ss-btn ss-btn--soft ss-btn--block ss-returned-link"
-								@click="go('contractor-claim', { name: c.name })"
-							>
-								<span>งวดที่ {{ c.claim_no }} · {{ c.title }}</span>
-								<Icon name="chevron-right" :size="16" />
-							</button>
+								href="#"
+								@click.prevent="go('contractor-claim', { name: c.name })"
+								>งวดที่ {{ c.claim_no }} · {{ c.title }}<br
+							/></a>
 						</div>
 					</div>
 				</div>
 				<ListHead
+					v-if="wide"
 					v-model:search="txt"
 					search_placeholder="ค้นหาสัญญา หรือโครงการ"
 					:loading="loading"
@@ -90,7 +101,7 @@
 								</span>
 							</span>
 							<span class="ss-qty"
-								><b>{{ money(a.total_amount) }}</b
+								><b>{{ money(a.total_amount, { short: true }) }}</b
 								><small>{{ a.status_label }}</small></span
 							>
 						</button>

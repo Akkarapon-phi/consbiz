@@ -1,9 +1,23 @@
 <template>
 	<div>
-		<TopBar title="คลังวัสดุ" :subtitle="data?.warehouse || state.project?.project_name" />
+		<TopBar title="คลังวัสดุ" :subtitle="data?.warehouse || state.project?.project_name">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<ListHead
+				v-if="wide"
 				v-model="filter"
 				:tabs="filter_options"
 				v-model:search="txt"
@@ -11,6 +25,26 @@
 				:loading="loading"
 				@refresh="load"
 			/>
+			<div v-else class="ss-search ss-search--sticky">
+				<Icon name="search" :size="18" />
+				<input v-model="txt" type="search" placeholder="ค้นหาวัสดุ" />
+				<button v-if="txt" type="button" class="ss-search-clear" @click="txt = ''">
+					<Icon name="x" :size="16" />
+				</button>
+			</div>
+			<div v-if="!wide" class="ss-filters">
+				<button
+					v-for="f in FILTERS"
+					:key="f.value"
+					type="button"
+					class="ss-filter"
+					:class="{ 'is-active': filter === f.value }"
+					@click="filter = f.value"
+				>
+					{{ f.label }}
+					<span v-if="data" class="ss-filter-count">{{ count(f.value) }}</span>
+				</button>
+			</div>
 
 			<Skeleton v-if="data === null" :rows="6" />
 			<Empty

@@ -1,6 +1,19 @@
 <template>
 	<div>
-		<TopBar title="Look-ahead" :subtitle="state.project?.project_name" />
+		<TopBar title="Look-ahead" :subtitle="state.project?.project_name">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content ss-content--full">
 			<LoadError v-if="failed" @retry="load" />
@@ -13,8 +26,9 @@
 			/>
 			<template v-else>
 				<!-- เลือกสัปดาห์ (สัปดาห์ที่แล้ว + 3 สัปดาห์ข้างหน้า นับจากวันที่ดู) ช่วงวันที่ดูจากหัวตาราง/แถววัน
-				     ทุกขนาดจอ = หัวรายการกลาง: แท็บสัปดาห์ + ณ วันที่ / พิมพ์ (เฉพาะจอกว้าง) / โหลดใหม่ -->
+				     แท็บเล็ต/จอใหญ่ = หัวรายการ: แท็บ + ณ วันที่ / พิมพ์ / โหลดใหม่ -->
 				<ListHead
+					v-if="wide"
 					class="ss-la-head"
 					many
 					:model-value="shown_week"
@@ -25,11 +39,28 @@
 				>
 					<template #tools>
 						<DateInput :model-value="ref_date" variant="tool" label="ณ วันที่" @update:model-value="set_date" />
-						<button v-if="wide" type="button" class="ss-icon-btn" aria-label="พิมพ์" title="พิมพ์" @click="print">
+						<button type="button" class="ss-icon-btn" aria-label="พิมพ์" title="พิมพ์" @click="print">
 							<Icon name="printer" :size="17" />
 						</button>
 					</template>
 				</ListHead>
+				<template v-else>
+					<div class="ss-la-mobile-tools">
+						<DateInput :model-value="ref_date" label="ณ วันที่" @update:model-value="set_date" />
+					</div>
+					<div class="ss-filters">
+						<button
+							v-for="w in weeks"
+							:key="w.start"
+							type="button"
+							class="ss-filter"
+							:class="{ 'is-active': shown_week === w.start }"
+							@click="choose_week(w.start)"
+						>
+							{{ w.label }}
+						</button>
+					</div>
+				</template>
 
 				<div class="ss-cal-summary">
 					<span class="ss-tag tone-blue">{{ summary.total }} งาน</span>
@@ -172,11 +203,6 @@
 									class="ss-la-box"
 									:class="cell.state && `is-${cell.state}`"
 									:title="cell.title"
-									role="button"
-									tabindex="0"
-									:aria-label="cell.title"
-									@click="peek = cell.title"
-									@keydown.enter="peek = cell.title"
 								></span>
 							</div>
 							<div v-if="t.resources?.length || t.inspections?.length" class="ss-chips">
@@ -192,9 +218,6 @@
 					</div>
 				</template>
 
-				<div v-if="peek && !wide" class="ss-cal-summary">
-					<span class="ss-tag tone-gray">{{ peek }}</span>
-				</div>
 				<div class="ss-cal-legend">
 					<span v-for="(label, key) in DAY_STATES" :key="key"
 						><i class="ss-la-box" :class="`is-${key}`"></i>{{ label }}</span
@@ -298,8 +321,6 @@ const shown_week = computed(() => {
 	if (week.value === "all" ? xl.value : weeks.value.some((w) => w.start === week.value)) return week.value;
 	return xl.value ? "all" : String(data.value.this_week);
 });
-// ข้อความของช่องวันที่แตะบนมือถือ (แทน title ที่ต้อง hover)
-const peek = ref("");
 const week_tabs = computed(() => [
 	...(xl.value ? [{ value: "all", label: "ทั้งหมด" }] : []),
 	...weeks.value.map((w) => ({ value: w.start, label: w.label })),

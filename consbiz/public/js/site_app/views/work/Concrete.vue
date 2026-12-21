@@ -3,7 +3,7 @@
 		<TopBar title="คอนกรีต" :subtitle="state.project?.project_name">
 			<template #actions>
 				<button
-					v-if="data && !data.construction_management"
+					v-if="!wide || (data && !data.construction_management)"
 					type="button"
 					class="ss-icon-btn"
 					:class="{ 'is-spinning': loading }"
@@ -12,6 +12,14 @@
 				>
 					<Icon name="refresh" :size="20" />
 				</button>
+				<a
+					v-if="!wide && data?.construction_management"
+					class="ss-icon-btn"
+					:href="excel_url"
+					:title="`ดาวน์โหลด Excel (${month_label})`"
+					:aria-label="`ดาวน์โหลด Excel (${month_label})`"
+					><Icon name="download" :size="20"
+				/></a>
 			</template>
 		</TopBar>
 
@@ -64,6 +72,7 @@
 				</div>
 
 				<ListHead
+					v-if="wide"
 					model-value="all"
 					:tabs="[{ value: 'all', label: 'ใบเทคอนกรีต', count: data.docs.length }]"
 					v-model:search="txt"
@@ -89,12 +98,24 @@
 						<MonthNav v-model="month" clearable />
 					</template>
 				</ListHead>
+				<!-- มือถือ: ค้นหา + ปุ่มตัวกรอง (เดือนอยู่ใน sheet ตัวกรอง) แบบ DocList -->
+				<div v-else class="ss-toolbar">
+					<label class="ss-toolbar-search">
+						<Icon name="search" :size="17" />
+						<input v-model="txt" type="search" placeholder="ค้นหางาน WBS หรือตำแหน่ง" />
+					</label>
+					<FilterButton
+						:count="month ? 1 : 0"
+						@open="filter_sheet = true"
+						@clear="month = ''"
+					/>
+				</div>
 
 				<Empty
 					v-if="!data.docs.length && !project_total.count"
 					icon="truck"
 					title="ยังไม่มีบันทึกการเท"
-					text="กดปุ่ม เทคอนกรีต เพื่อเริ่มบันทึกการเทจุดแรก"
+					text="กดปุ่ม + เพื่อเริ่มบันทึกการเทจุดแรก"
 				/>
 				<Empty
 					v-else-if="!data.docs.length"
@@ -202,11 +223,26 @@
 				</button>
 			</template>
 		</Sheet>
+
+		<Teleport to="#ss-layer">
+			<Transition name="ss-pop">
+				<button
+					v-if="data?.construction_management && !wide && boot.can.concrete"
+					type="button"
+					class="ss-fab"
+					@click="go('concrete-form')"
+				>
+					<Icon name="plus" :size="26" :stroke="2.6" />
+					<span>เทคอนกรีต</span>
+				</button>
+			</Transition>
+		</Teleport>
 	</div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from "vue";
+import FilterButton from "../../../shared/components/FilterButton.vue";
 import MonthNav from "../../../shared/components/MonthNav.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import DateInput from "../../../shared/components/DateInput.vue";

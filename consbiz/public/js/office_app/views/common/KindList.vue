@@ -2,38 +2,57 @@
      ชนิด = ชื่อหน้า (letters-in / letters-out / transmittals / envelopes) กรองตามบริษัท/โครงการของแอปออฟฟิศ -->
 <template>
 	<div>
-		<TopBar :title="kind.label" />
+		<TopBar :title="kind.label">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+				<button
+					v-if="!wide && can_create"
+					type="button"
+					class="ss-btn ss-btn--primary ss-list-create"
+					:aria-label="`สร้าง${kind.create_label || kind.label}`"
+					@click="create"
+				>
+					<Icon name="plus" :size="18" :stroke="2.6" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<ListHead
 				v-model:search="txt"
 				:search_placeholder="`ค้นหา${kind.label}`"
+				v-if="wide"
 				v-model="filter"
 				:tabs="tabs"
 				:loading="loading"
 				@refresh="load"
 				:create="can_create ? `สร้าง${kind.create_label || kind.label}` : ''"
 				@create="create"
-				:filter_count="filter_count"
-				:on-filters="$slots.filter_sheet && !wide ? () => (filter_sheet = true) : null"
-				@clear-filters="$emit('clear-filters')"
 			>
 				<template v-if="$slots.tools" #tools><slot name="tools" /></template>
 				<template v-if="$slots.filters || project_filter" #filters><slot name="filters" /><ProjectFilter v-if="project_filter" /></template>
 			</ListHead>
-
-			<!-- มือถือ: ตัวกรองของหน้าที่ฝังรายการ (slot filter_sheet) อยู่ในแผ่นตัวกรอง -->
-			<Sheet v-if="$slots.filter_sheet" :open="filter_sheet" title="ตัวกรอง" @close="filter_sheet = false">
-				<div class="ss-form">
-					<slot name="filter_sheet" />
-					<ProjectFilter v-if="project_filter" />
+			<template v-else>
+				<div :class="$slots.tools ? 'kind-search-tools' : 'kind-search-only'">
+					<label class="ss-search">
+						<Icon name="search" :size="17" />
+						<input v-model="txt" type="search" :placeholder="`ค้นหา${kind.label}`" />
+					</label>
+					<slot name="tools" />
 				</div>
-				<template #footer>
-					<button type="button" class="ss-btn ss-btn--primary ss-grow" @click="filter_sheet = false">
-						ดู {{ shown.length }} รายการ
-					</button>
-				</template>
-			</Sheet>
+				<StatusTabs v-if="kind.overflow_tabs" v-model="filter" :options="tabs" />
+				<Segmented v-else v-model="filter" :options="tabs" />
+				<slot name="filters" /><ProjectFilter v-if="project_filter" />
+			</template>
 
 			<!-- จอ ≥768: การ์ดเดียวต่อจากหัวรายการ (ListCard) ไม่มีข้อมูล = Empty กลางการ์ด -->
 			<ListCard :on="wide">
@@ -142,12 +161,13 @@ import { computed, inject, ref, watch } from "vue";
 import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
+import StatusTabs from "../../../shared/components/StatusTabs.vue";
+import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import RowSocial from "../../../shared/components/RowSocial.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
-import Sheet from "../../../shared/components/Sheet.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { matches, use_wide } from "../../../shared/table.js";
@@ -167,8 +187,7 @@ import {
 import { LIST_KINDS } from "./kinds.js";
 
 // kind_view = ใช้ชนิดนี้แทนชื่อหน้าใน URL (หน้าอื่นฝังรายการไว้ เช่น ลงเวลาคนงานตอนยังไม่เลือกโครงการ)
-const props = defineProps({ list_params: Object, kind_view: String, filter_count: Number });
-const filter_sheet = ref(false);
+const props = defineProps({ list_params: Object, kind_view: String });
 const view = props.kind_view || state.route.view;
 const kind = LIST_KINDS[view];
 const project_filter = kind.project_filter || view.startsWith("acc-") && (kind.table_pair?.project || ["acc-sales-tax", "acc-purchase-tax"].includes(view));
@@ -271,7 +290,7 @@ async function load() {
 	}
 }
 
-const emit = defineEmits(["filter", "clear-filters"]);
+const emit = defineEmits(["filter"]);
 watch(filter, (value) => {
 	if (!props.list_params && !props.kind_view) remember_tab(view, value, default_filter);
 	emit("filter", value);
@@ -281,3 +300,9 @@ watch([scope_key, () => JSON.stringify(props.list_params)], () => {
 	load();
 }, { immediate: true });
 </script>
+
+<style scoped>
+.kind-search-only { display: contents; }
+.kind-search-tools { display: flex; align-items: center; gap: 6px; }
+.kind-search-tools .ss-search { flex: 1; min-width: 0; }
+</style>

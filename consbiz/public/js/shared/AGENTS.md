@@ -137,46 +137,6 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Responsive, 3 sizes: mobile = bottom menu bar; ≥768 = left icon bar + sheets as centred dialogs; ≥1180 = sidebar + split forms (`.ss-split`).
   Use the full screen: wider screens get more columns (auto-fill) instead of stretching cards; cards in a list have equal height (`grid-auto-rows: 1fr`).
 
-## Breakpoints (2026-12-21)
-
-- Canonical: phone `<768` (`max-width:767px`), tablet `768-1179`, desktop `>=1180`. JS `matchMedia("(min-width:768px)")` = `wide`.
-  New media queries use only these (+ `(hover:none) and (pointer:coarse)` for touch). No new 520/560/599/640/720/899/1100 values; do not mass-rewrite old ones.
-- Container queries are allowed for layout inside a page/component (`listhead`, `doclist`...). Do not use them to decide phone vs tablet.
-- Touch hit area: every control gets >=44px on touch from the shared rule at the end of `11-theme-soft.css` (`::after`, `--ss-hit`);
-  never override `::after` of `.ss-icon-btn`, `.ss-list-tab`, `.ss-segmented button`, `.ss-link`, checkboxes etc. in a page, never raise the visual size per page.
-- Grid tracks that can get long text use `minmax(0,1fr)`, never bare `1fr`. Long text in flex/grid children: `min-width:0` + `overflow-wrap:anywhere`.
-- Safe area: use `--ss-left/--ss-right/--ss-bottom/--ss-top`; `.ss-content` padding already includes left/right. Full-height panels: `100dvh` with a `100vh` line before it.
-
-## Mobile list header: `ListHead` on every screen size (2026-12-21)
-
-- Do not write a mobile-only header or use `.ss-fab` for create. Use `ListHead` always (no `v-if="wide"`); it already adapts:
-  - `tabs` + `v-model`: on phones max 5 tabs (`phone_max` on `StatusTabs`), the rest in the "…" menu. The selected tab is always shown.
-  - Row 2 = command bar: `slot tools`, refresh, "…" (`menu`), and the primary button (`create` + `@create`, or `slot primary`) at the right, label always visible.
-  - Row 3 = search (`v-model:search`) full row. With `@filters` (FilterButton) search fills the row and the button is at the right;
-    on phones the `filters` slot is hidden, so every filter must exist in the page's filter Sheet. Without `@filters` the slot wraps under the search.
-  - Touch tools are 36px visual (`--ss-tool-h`), hit area 44px.
-- `Segmented` with more than 4 options scrolls horizontally on phones (selected one highlighted); use `StatusTabs`/`ListHead` when options are page tabs.
-- Remove FABs on migrated pages: delete the `.ss-fab` and its `padding-bottom` workaround. The bottom bar (`.ss-bottom-bar`) stays for form pages.
-
-```vue
-<ListHead
-  v-model="status" :tabs="tabs"
-  v-model:search="search" search_placeholder="ค้นหาเลขที่ ชื่อ"
-  create="สร้างใบสั่งซื้อ" :on-create="create"
-  :on-refresh="reload" :loading="loading"
-  :on-filters="open_filters" :filter_count="n" :on-clear-filters="clear"
-/>
-```
-
-## Table on phones: `.ss-table--stack` (2026-12-21)
-
-- Desktop/tablet = table; `<768` = one card per row (header hidden, `td[data-label]::before` = label, value at the right, numbers right-aligned,
-  inputs in cells full width with label above, `.is-primary` = card title, `.col-check` top-right, `.col-actions` bottom).
-- `DataTable` does it by default (`stack` prop, `false` to opt out): column `label` becomes `data-label`; add `primary: true` on the title column.
-- Hand-made tables: add `ss-table--stack` to `<table class="ss-table ...">` and `data-label="..."` on every `<td>` (same text as the `<th>`). Do not keep a separate `v-if="wide"` card list for the same data.
-- Do not set widths/min-widths on cells for phones, do not hide columns with `display:none` (the card shows all cells; hide with the shared `.col-opt` only for tablet).
-  Wide data grids that must stay a grid (plan-edit, BOQ lines, ledger) keep `.ss-table-wrap` horizontal scroll and do not get the class.
-
 ## Install prompt (2026-11-25, `install.js`)
 
 - Card on home (`InstallCard.vue`, dismissible, remembered locally) + avatar menu "ติดตั้งแอป".

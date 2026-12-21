@@ -212,7 +212,7 @@ const timeline = computed(() => {
 <style scoped>
 .ss-pmh-past-finish {
 	display: block;
-	font-size: var(--ss-fs-sm);
+	font-size: 12px;
 	font-weight: 500;
 }
 </style>

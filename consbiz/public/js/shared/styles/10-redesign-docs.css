@@ -376,43 +376,40 @@
 /* ---------------------------------------------------------------- 2026-11-17 รายการเอกสาร (DocList.vue, จอ ≥768): หัวรายการ + การ์ดเดียว
    การ์ดต่อจากหัวรายการสูงถึงล่างจอพอดี (ข้อมูลมาก = เลื่อนในตาราง ดูกฎ ≥768 ด้านล่าง): ข้อมูลน้อย = พื้นที่ว่างในการ์ด (ท้ายตารางชิดล่าง), ไม่มีข้อมูล = Empty กลางการ์ด
    จอ ≥1480 ตัวอย่างเอกสาร (DocPreview) เป็นช่องขวาของการ์ดเดียวกัน คั่นด้วยเส้น ไม่มีเงา ติดจอ (sticky) ตอนเลื่อน */
-@media (min-width: 768px) {
-	.ss-app .ss-stage > .ss-view:has(.ss-list-card) {
-		display: flex;
-		flex-direction: column;
-		min-height: calc(100dvh - var(--ss-head-h));
-		padding-bottom: var(--ss-bottom);
+.ss-app .ss-stage > .ss-view:has(.ss-list-card) {
+	display: flex;
+	flex-direction: column;
+	min-height: calc(100dvh - var(--ss-head-h));
+	padding-bottom: var(--ss-bottom);
+}
+@media (max-width: 767px) {
+	.ss-app.has-nav .ss-stage > .ss-view:has(.ss-list-card) {
+		padding-bottom: calc(var(--ss-nav-h) + var(--ss-space-4) + var(--ss-bottom));
 	}
 }
 /* หน้า (.ss-view = root ของ DocList) → เนื้อหา → การ์ด ยืดเต็มความสูงที่เหลือ */
 .ss-content:has(> .ss-list-card) {
 	flex: 1;
 }
-@media (min-width: 768px) {
-	.ss-content .ss-list-head:not(.ss-form-head):has(+ .ss-list-card) {
-		margin-bottom: calc(-1 * var(--ss-list-gap, 16px));
-		border-bottom: 0;
-		border-radius: var(--ss-radius-sm) var(--ss-radius-sm) 0 0;
-	}
-	.ss-app .ss-content .ss-list-head:not(.ss-form-head):has(+ .ss-list-card) {
-		box-shadow: none;
-		border-radius: var(--ss-radius) var(--ss-radius) 0 0;
-	}
+.ss-content .ss-list-head:not(.ss-form-head):has(+ .ss-list-card) {
+	margin-bottom: calc(-1 * var(--ss-list-gap, 16px));
+	border-bottom: 0;
+	border-radius: var(--ss-radius-sm) var(--ss-radius-sm) 0 0;
+}
+.ss-app .ss-content .ss-list-head:not(.ss-form-head):has(+ .ss-list-card) {
+	box-shadow: none;
+	border-radius: var(--ss-radius) var(--ss-radius) 0 0;
 }
 .ss-list-card {
 	flex: 1;
 	display: flex;
 	align-items: stretch;
+	min-height: 320px;
 	border-radius: 0 0 var(--ss-radius-sm) var(--ss-radius-sm);
 	background: var(--ss-surface);
 	/* clip ไม่ใช่ hidden: มุมโค้งตัดเนื้อหา แต่ตัวอย่างเอกสารยัง sticky ได้ */
 	overflow: clip;
 	box-shadow: var(--ss-shadow-md);
-}
-@media (min-width: 768px) {
-	.ss-list-card {
-		min-height: 320px;
-	}
 }
 .ss-app .ss-list-card {
 	border-radius: 0 0 var(--ss-radius) var(--ss-radius);
@@ -943,7 +940,7 @@
 	background: #283a9d;
 	color: #fff;
 	font-family: "Noto Sans Thai", sans-serif;
-	font-size: var(--ss-fs-sm);
+	font-size: 11px;
 	font-weight: 600;
 	line-height: 1.6;
 	white-space: nowrap;
@@ -1489,11 +1486,6 @@
 }
 .ss-doc-tax-fields {
 	--ss-field-h: 28px;
-}
-@media (max-width: 767px) {
-	.ss-doc-tax-fields {
-		--ss-field-h: 36px;
-	}
 }
 .ss-doc-notes .ss-dv-flags {
 	display: flex;

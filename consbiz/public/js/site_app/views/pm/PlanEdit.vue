@@ -401,7 +401,6 @@
 				</span>
 				<span class="pl-sb-grow"></span>
 				<span v-if="p.data.can_view_value" class="pl-sb-hide-sm">มูลค่า <b>{{ money(s.amount) }}</b></span>
-				<span v-if="!readonly" class="ss-tag pl-sb-save" :class="`tone-${p.save_status.tone}`">{{ p.save_status.label }}</span>
 			</footer>
 		</template>
 

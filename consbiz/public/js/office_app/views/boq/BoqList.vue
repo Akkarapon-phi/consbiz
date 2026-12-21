@@ -1,12 +1,35 @@
 <!-- รายการ BOQ ของแอปออฟฟิศ (API consbiz/boq_app.py) สิทธิ์เฉพาะ Projects Manager / System Manager -->
 <template>
 	<div>
-		<TopBar title="BOQ" no_project />
+		<TopBar title="BOQ" no_project>
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+				<button
+					v-if="!wide && boot.docs?.boq?.create"
+					type="button"
+					class="ss-btn ss-btn--primary ss-list-create"
+					aria-label="สร้าง BOQ"
+					@click="go('boq-form', { name: 'new' })"
+				>
+					<Icon name="plus" :size="18" :stroke="2.6" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<ListHead
 				v-model:search="txt"
 				search_placeholder="ค้นหาเลขที่ ลูกค้า หรือโครงการ"
+				v-if="wide"
 				v-model="filter"
 				:tabs="tabs"
 				:loading="loading"
@@ -14,6 +37,7 @@
 				:create="boot.docs?.boq?.create ? 'สร้าง BOQ' : ''"
 				@create="go('boq-form', { name: 'new' })"
 			/>
+			<Segmented v-else v-model="filter" :options="tabs" />
 
 			<LoadError v-if="failed" @retry="load" />
 			<Skeleton v-else-if="rows === null" />
@@ -71,7 +95,9 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
+import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
+import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";

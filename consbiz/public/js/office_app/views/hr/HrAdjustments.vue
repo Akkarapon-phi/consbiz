@@ -2,7 +2,13 @@
      เช่น OT โบนัส หักเครดิตร้านค้า หักอื่นๆ รายการที่ระบบสร้างเอง (หักคืนเงินเบิก/หักเวลาที่ไม่ได้ทำงาน) แสดงแต่ยกเลิกที่หน้าต้นทาง -->
 <template>
 	<div>
-		<TopBar title="รายการเพิ่ม/หัก" />
+		<TopBar title="รายการเพิ่ม/หัก">
+			<template #actions>
+				<button v-if="!wide" type="button" class="ss-btn ss-btn--primary ss-list-create" aria-label="ลงรายการ" @click="open_form">
+					<Icon name="plus" :size="18" :stroke="2.6" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<!-- ตัวเลขสรุปอยู่เหนือหัวรายการ (หัวรายการต้องติดกับการ์ดตาราง) -->
@@ -33,16 +39,21 @@
 				/>
 			</div>
 
-						<ListHead
+			<!-- จอเล็ก: เลือกเดือนอย่างเดียว (ลงรายการอยู่บนแถบบน) -->
+			<ListHead
 				v-model:search="txt"
 				search_placeholder="ค้นหาชื่อพนักงานหรือรายการ"
 				:loading="loading"
-				:on-refresh="load"
-				create="ลงรายการ"
+				:on-refresh="wide ? load : undefined"
+				:create="wide ? 'ลงรายการ' : ''"
 				@create="open_form"
 			>
 				<template #lead>
-					<MonthNav v-model="month" />
+					<div class="hr-month">
+						<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" @click="shift(-1)"><Icon name="chevron-left" :size="17" /></button>
+						<DateInput v-model="month" picker="month" variant="tool" label="เลือกเดือน" />
+						<button type="button" class="ss-icon-btn" aria-label="เดือนถัดไป" @click="shift(1)"><Icon name="chevron-right" :size="17" /></button>
+					</div>
 				</template>
 			</ListHead>
 
@@ -51,7 +62,7 @@
 			<template v-else>
 				<Empty v-if="!shown.length" icon="list" title="ยังไม่มีรายการเดือนนี้" text="เช่น OT โบนัส หักเครดิตร้านค้า">
 					<button v-if="txt" type="button" class="ss-btn ss-btn--soft" @click="txt = ''">ล้างคำค้น</button>
-					<button v-else type="button" class="ss-btn ss-btn--primary" @click="open_form">ลงรายการ</button>
+					<button v-else-if="wide" type="button" class="ss-btn ss-btn--primary" @click="open_form">ลงรายการ</button>
 				</Empty>
 				<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open_row">
 					<template #employee_name="{ row }">
@@ -122,6 +133,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
+import Icon from "../../../shared/components/Icon.vue";
 import KpiCard from "../../../shared/components/KpiCard.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
@@ -131,7 +143,7 @@ import Picker from "../../../shared/components/Picker.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
 import MoneyInput from "../../../shared/components/MoneyInput.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
-import MonthNav from "../../../shared/components/MonthNav.vue";
+import DateInput from "../../../shared/components/DateInput.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { matches, use_wide } from "../../../shared/table.js";
@@ -147,7 +159,7 @@ const COLUMNS = [
 ];
 
 const wide = use_wide();
-const { month, month_label } = use_month_period();
+const { month, month_label, shift } = use_month_period();
 const data = ref(null);
 const loading = ref(false);
 const busy = ref(false);
@@ -219,6 +231,12 @@ load();
 </script>
 
 <style scoped>
+.hr-month {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 6px;
+}
 .ss-money.is-red {
 	color: var(--tone-rose);
 }

@@ -1,6 +1,19 @@
 <template>
 	<div>
-		<TopBar title="รายงานประจำวัน" :subtitle="state.project?.project_name" />
+		<TopBar title="รายงานประจำวัน" :subtitle="state.project?.project_name">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div v-if="active_tab !== 'calendar'" class="ss-content">
 			<ReportList
@@ -15,8 +28,9 @@
 
 		<div v-else class="ss-content">
 			<ListHead
+				v-if="wide"
 				:model-value="active_tab"
-				:tabs="wide ? tabs : undefined"
+				:tabs="tabs"
 				:loading="loading"
 				@update:model-value="set_tab"
 				@refresh="load"

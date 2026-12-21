@@ -258,11 +258,6 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 10px;
 }
-@media (max-width: 479px) {
-	.ss-form-row {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
 .ss-field {
 	display: flex;
 	flex-direction: column;
@@ -494,7 +489,7 @@
 }
 .ss-gallery {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(3, 1fr);
 	gap: 8px;
 }
 .ss-gallery img {
@@ -574,7 +569,7 @@
 }
 .ss-search--sticky {
 	position: sticky;
-	top: var(--ss-head-h);
+	top: calc(64px + var(--ss-top));
 	z-index: 5;
 }
 .ss-search input {
@@ -659,8 +654,8 @@
 	gap: 8px;
 	overflow-x: auto;
 	scrollbar-width: none;
-	margin: 0 calc(-1 * var(--ss-content-x));
-	padding: 0 var(--ss-content-x) 2px;
+	margin: 0 -16px;
+	padding: 0 16px 2px;
 }
 .ss-filters::-webkit-scrollbar {
 	display: none;
@@ -758,7 +753,7 @@
 	flex: 1;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	padding: 4px 16px calc(16px + var(--ss-bottom));
+	padding: 4px 16px 16px;
 }
 /* Sheet แบบฟอร์ม (prop form ของ Sheet.vue): ช่อง/กล่องในตัวห่างเท่ากัน */
 .ss-sheet-body.is-form {
@@ -918,18 +913,13 @@
 .ss-fact span {
 	color: var(--ss-muted);
 	font-size: var(--ss-fs);
-	flex: 0 1 auto;
-	min-width: 0;
-	overflow-wrap: anywhere;
+	flex-shrink: 0;
 }
 .ss-fact b {
 	text-align: right;
 	font-weight: 600;
 	min-width: 0;
-	flex: 0 0 auto;
-	max-width: 70%;
-	overflow-wrap: break-word;
-	word-break: normal;
+	overflow-wrap: anywhere;
 }
 .ss-facts--grid {
 	display: grid;
@@ -1042,7 +1032,7 @@
 
 .ss-conditions {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-template-columns: repeat(3, 1fr);
 	gap: 6px;
 	flex: 1;
 	min-width: 180px;
@@ -1287,9 +1277,9 @@
 .ss-toasts {
 	position: fixed;
 	z-index: 80;
-	right: calc(12px + var(--ss-right));
+	right: 12px;
 	bottom: calc(12px + var(--ss-bottom));
-	left: calc(12px + var(--ss-left));
+	left: 12px;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;

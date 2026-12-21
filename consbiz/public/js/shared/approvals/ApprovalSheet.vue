@@ -164,18 +164,7 @@
 
 		<label v-if="!history && can_review" class="ss-field">
 			<span class="ss-field-label">{{ over_limit ? "เหตุผล (ต้องระบุ: ไม่อนุมัติ หรืออนุมัติเกินวงเงิน)" : "เหตุผล (ต้องระบุถ้าไม่อนุมัติ)" }}</span>
-			<textarea
-				ref="reason_box"
-				v-model="reason"
-				class="ss-input"
-				:class="{ 'is-invalid': reason_error }"
-				rows="2"
-				:aria-invalid="reason_error"
-				@input="reason_error = false"
-			></textarea>
-			<span v-if="reason_error" class="ss-field-error" role="alert">
-				{{ over_limit ? "กรุณาระบุเหตุผลก่อนดำเนินการ" : "กรุณาระบุเหตุผลที่ไม่อนุมัติ" }}
-			</span>
+			<textarea v-model="reason" class="ss-input" rows="2"></textarea>
 		</label>
 	</template>
 	<template v-if="item && !history" #footer>
@@ -183,13 +172,13 @@
 			<button
 				type="button"
 				class="ss-btn ss-btn--danger ss-btn--lg"
-				:disabled="busy"
+				:disabled="busy || !reason.trim()"
 				@click="review(false)"
 			>
 				<Icon name="x" :size="18" />
 				<span>ไม่อนุมัติ</span>
 			</button>
-			<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy" @click="review(true)">
+			<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy || (over_limit && !reason.trim())" @click="review(true)">
 				<span v-if="busy" class="ss-spinner"></span>
 				<Icon v-else name="check" :size="18" />
 				<span>{{ item.row.needs_executive ? "อนุมัติ ส่งผู้บริหาร" : "อนุมัติ" }}</span>
@@ -252,8 +241,6 @@ const INSTALLMENT_OPTIONS = Array.from({ length: MAX_INSTALLMENTS }, (_, i) => (
 
 const busy = ref(false);
 const reason = ref("");
-const reason_box = ref(null);
-const reason_error = ref(false);
 // เบิกคนงานเกินวงเงิน: อนุมัติได้แต่ต้องมีเหตุผล (labour.review_advance ตรวจซ้ำ)
 const over_limit = computed(() => {
 	const row = props.item?.row;
@@ -268,7 +255,6 @@ watch(
 	() => props.item?.key,
 	async () => {
 		reason.value = "";
-		reason_error.value = false;
 		detail.value = null;
 		installments.value = Number(props.item?.row?.installments) || 1;
 		if (props.item?.kind !== "claim") return;
@@ -290,13 +276,6 @@ function close() {
 async function review(approve) {
 	const { kind, row } = props.item;
 	const config = KINDS[kind];
-	// ไม่อนุมัติ (หรืออนุมัติเกินวงเงิน) ต้องมีเหตุผล: ปุ่มกดได้เสมอ ถ้ายังว่างให้เลื่อนไปที่ช่องเหตุผลและแสดงข้อความ
-	if ((!approve || over_limit.value) && !reason.value.trim()) {
-		reason_error.value = true;
-		reason_box.value?.scrollIntoView({ block: "center", behavior: "smooth" });
-		reason_box.value?.focus({ preventScroll: true });
-		return;
-	}
 	busy.value = true;
 	try {
 		const args = { name: row.name, approve: approve ? 1 : 0, [config.reason]: reason.value };

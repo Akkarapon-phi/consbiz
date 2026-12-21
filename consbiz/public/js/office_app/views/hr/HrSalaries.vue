@@ -2,17 +2,20 @@
      แถวละคน: เงินเดือนปัจจุบัน / ที่จะมีผล คลิก = ประวัติ + กำหนด/ปรับเงินเดือน (ใบใหม่ ใบเดิมคงเป็นประวัติ) -->
 <template>
 	<div>
-		<TopBar title="ค่าจ้างพนักงาน" />
+		<TopBar title="ค่าจ้างพนักงาน">
+		</TopBar>
 
 		<div class="ss-content">
 			<ListHead
 				v-model:search="txt"
 				search_placeholder="ค้นหาชื่อ ตำแหน่ง แผนก"
+				v-if="wide"
 				v-model="filter"
 				:tabs="tabs"
 				:loading="loading"
 				@refresh="load"
 			/>
+			<Segmented v-else v-model="filter" :options="tabs" />
 
 			<ListCard :on="wide">
 			<Skeleton v-if="data === null" :rows="6" />
@@ -90,6 +93,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
 import TopBar from "../../../shared/components/TopBar.vue";
+import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Sheet from "../../../shared/components/Sheet.vue";

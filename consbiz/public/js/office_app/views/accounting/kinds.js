@@ -83,6 +83,7 @@ function cheque_kind(view, receive) {
 		amount: "amount",
 		amount_label: "ยอด",
 		amount_currency: true,
+		overflow_tabs: true,
 		table_pair: {
 			project: true,
 			fields: [
@@ -132,6 +133,7 @@ function tax_kind(view, side) {
 		note: (r) => (r.tax_base ? `ฐาน ${Number(r.tax_base).toLocaleString("th-TH")}` : null),
 		search: ["name", "number", "voucher_no", "party", "party_name", "tax_id"],
 		filters: TAX_STATUS_FILTERS,
+		overflow_tabs: true,
 		open: (r) => ["acc-tax-doc", { kind: view, name: r.name }],
 	};
 }
@@ -145,6 +147,7 @@ export const ACCOUNTING_KINDS = {
 		api: API,
 		boot: "accounting",
 		label: "ภาษีหัก ณ ที่จ่าย",
+		overflow_tabs: true,
 		icon: "file",
 		title: (r) =>
 			`${r.income_tax_form === "PND3" ? "ภ.ง.ด.3" : "ภ.ง.ด.53"}${

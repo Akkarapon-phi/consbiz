@@ -2,10 +2,24 @@
      จอ ≥ 768 เลือกหลายคนแล้ว "ย้ายทีม" (set_team) ทีมใช้จัดกลุ่มในหน้าลงเวลา -->
 <template>
 	<div>
-		<TopBar title="ทะเบียนคนงาน" :subtitle="state.project?.project_name" />
+		<TopBar title="ทะเบียนคนงาน" :subtitle="state.project?.project_name">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<ListHead
+				v-if="wide"
 				v-model="status"
 				:tabs="tabs"
 				v-model:search="txt"
@@ -15,6 +29,10 @@
 				@refresh="load"
 				@create="adding = true"
 			/>
+			<template v-else>
+				<Segmented v-model="status" :options="tabs" />
+				<input v-model="txt" class="ss-input wk-search" placeholder="ค้นหาชื่อ ตำแหน่ง ผรม." />
+			</template>
 
 			<Skeleton v-if="data === null" />
 			<Empty
@@ -62,6 +80,15 @@
 		</div>
 
 		<Teleport to="#ss-layer">
+			<Transition name="ss-pop">
+				<button v-if="!wide && data?.can_create" type="button" class="ss-fab" @click="adding = true">
+					<Icon name="plus" :size="26" :stroke="2.6" />
+					<span>คนงานใหม่</span>
+				</button>
+			</Transition>
+		</Teleport>
+
+		<Teleport to="#ss-layer">
 			<Transition name="ss-bar">
 				<div v-if="wide && selected.size" class="ss-bottom-bar ss-bulk-bar">
 					<span class="ss-bar-summary">เลือก <b>{{ selected.size }}</b> คน</span>
@@ -103,9 +130,11 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
+import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
+import Segmented from "../../../shared/components/Segmented.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import WorkerSheet from "./WorkerSheet.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
@@ -195,3 +224,8 @@ watch(txt, () => (selected.value = new Set()));
 load();
 </script>
 
+<style scoped>
+.wk-search {
+	margin: 8px 0;
+}
+</style>

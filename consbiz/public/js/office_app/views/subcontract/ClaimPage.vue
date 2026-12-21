@@ -135,7 +135,7 @@
 
 				<section v-if="tab === 'items'" class="ss-card">
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list ss-table--stack">
+						<table class="ss-table ss-table--list">
 							<thead>
 								<tr>
 									<th>รายการ</th>
@@ -151,7 +151,7 @@
 							<tbody>
 								<template v-for="g in groups" :key="g.key">
 									<tr v-if="g.label" class="is-static">
-										<td colspan="8" class="is-primary">
+										<td colspan="8">
 											<b>{{ g.label }}</b>
 										</td>
 									</tr>
@@ -160,15 +160,15 @@
 										:key="r.agreement_item"
 										class="is-static"
 									>
-										<td class="is-primary" data-label="รายการ">
+										<td>
 											<span class="ss-cell-main">{{ r.item_name }}</span>
 											<small>{{
 												[r.wbs, r.uom].filter(Boolean).join(" · ")
 											}}</small>
 										</td>
-										<td class="is-num" data-label="ตามสัญญา">{{ num(r.contract_qty) }}</td>
-										<td class="is-num" data-label="สะสมก่อนหน้า">{{ num(r.previous_qty) }}</td>
-										<td class="is-num col-qty-now" data-label="งวดนี้">
+										<td class="is-num">{{ num(r.contract_qty) }}</td>
+										<td class="is-num">{{ num(r.previous_qty) }}</td>
+										<td class="is-num">
 											<input
 												v-if="row_edit(r)"
 												v-model.number="r.qty"
@@ -183,14 +183,13 @@
 											/>
 											<b v-else>{{ num(r.qty) }}</b>
 										</td>
-										<td class="is-num" data-label="สะสมถึงงวดนี้">{{ num(r.cumulative_qty) }}</td>
-										<td class="is-num" data-label="คงเหลือ">{{ num(r.remaining_qty) }}</td>
-										<td class="is-num" data-label="มูลค่างวดนี้">
+										<td class="is-num">{{ num(r.cumulative_qty) }}</td>
+										<td class="is-num">{{ num(r.remaining_qty) }}</td>
+										<td class="is-num">
 											<b>{{ money(r.amount) }}</b>
 										</td>
 										<td
 											class="is-num col-nowrap"
-											data-label="% เบิก / % งานจริง"
 											:class="{ 'tone-amber': is_over(r) }"
 										>
 											{{ num(r.claimed_progress) }}% /
@@ -607,11 +606,3 @@ const menu = computed(() => {
 
 load();
 </script>
-
-<style scoped>
-/* มือถือ: การ์ดแถวรายการ ช่อง "งวดนี้" (ช่องกรอกหลัก) อยู่ต่อจากชื่อรายการทันที */
-@media (max-width: 767px) {
-	.ss-table--stack td.is-primary { order: -2; }
-	.ss-table--stack td.col-qty-now { order: -1; }
-}
-</style>

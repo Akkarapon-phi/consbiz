@@ -23,21 +23,3 @@ unset UI_AUDIT_USER UI_AUDIT_PASSWORD
 ```
 
 The script logs in via Frappe, captures 390, 820 and 1440 px widths at device scale 1, and creates contact sheets in `out/contact/`. It skips routes needing document identifiers and records skips and failures in `out/shots-report.txt`. Permissions, project selection, redirects, session state, and empty data affect what is visible; manually review captures for access-denied pages and ensure the account can access the intended sections. Contractor token links and record-specific pages need manual capture. Treat all output as confidential and delete it when no longer needed. The script exits nonzero on capture failures.
-
-## Overflow check (mobile)
-
-`check_overflow.mjs` opens every inventory route that does not need document parameters at 360x780 and 390x844 (mobile emulation, touch, device scale 1), waits for the network to settle, and reports:
-
-- elements whose right edge is more than 1px past the viewport width (elements inside an `overflow-x: auto/scroll` ancestor and hidden offscreen `position: fixed` drawers are excluded);
-- `input`, `textarea` and `select` elements with computed font-size below 16px (iOS zooms on focus below 16px).
-
-It uses the same login variables and `--base` origin rule as `shots.mjs`. It sends no screenshots and records only tag and class names, never text content. Run it after `inventory.mjs`:
-
-```sh
-export UI_AUDIT_USER='your user'
-read -rs UI_AUDIT_PASSWORD; export UI_AUDIT_PASSWORD
-node scripts/ui_audit/check_overflow.mjs --base https://your-site.example
-unset UI_AUDIT_USER UI_AUDIT_PASSWORD
-```
-
-The report is written to `out/overflow-report.txt`. The script exits nonzero when it finds overflowing elements, small inputs, or capture failures. Like the screenshot script, results depend on the account's permissions and data, so review findings in context.

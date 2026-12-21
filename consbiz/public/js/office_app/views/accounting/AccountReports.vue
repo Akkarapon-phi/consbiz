@@ -22,7 +22,6 @@
 							<span class="ar-meta">
 								<b>{{ item.label }}</b>
 								<small>{{ item.desc }}</small>
-								<small v-if="item.href && !wide" class="ss-card-meta">เปิดในระบบหลัก (แท็บใหม่)</small>
 							</span>
 							<Icon :name="item.href ? 'external' : 'chevron-right'" :size="15" class="ar-arrow" />
 						</component>
@@ -41,9 +40,6 @@ import Icon from "../../../shared/components/Icon.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import { boot, go } from "../../../shared/api.js";
-import { use_wide } from "../../../shared/table.js";
-
-const wide = use_wide();
 
 const query_report_url = (name) => `/app/query-report/${encodeURIComponent(name)}`;
 

@@ -5,14 +5,8 @@
 	<div>
 		<TopBar title="เงินเดือน" no_project>
 			<template #actions>
-				<button
-					type="button"
-					class="ss-icon-btn"
-					:aria-pressed="hidden"
-					:aria-label="hidden ? 'แสดงตัวเลข' : 'ซ่อนตัวเลข'"
-					@click="toggle_hidden"
-				>
-					<Icon :name="hidden ? 'eye-off' : 'eye'" :size="20" />
+				<button type="button" class="ss-icon-btn" :aria-label="hidden ? 'แสดงตัวเลข' : 'ซ่อนตัวเลข'" @click="toggle_hidden">
+					<Icon :name="hidden ? 'eye' : 'ban'" :size="20" />
 				</button>
 				<button
 					type="button"
@@ -50,7 +44,7 @@
 				</div>
 
 				<h2 class="ss-section-title">สะสมปี {{ data.year + 543 }}</h2>
-				<div class="ss-kcards ss-kcards--span-last">
+				<div class="ss-kcards">
 					<KpiCard
 						label="เงินได้สะสม"
 						:value="amount(data.ytd.gross, true)"

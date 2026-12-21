@@ -77,7 +77,7 @@
 
 				<section class="ss-card">
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list ss-table--stack">
+						<table class="ss-table ss-table--list">
 							<thead>
 								<tr>
 									<th>รายการ</th>
@@ -90,11 +90,11 @@
 							</thead>
 							<tbody>
 								<tr v-for="r in doc.items" :key="r._key" class="is-static">
-									<td class="is-primary" data-label="รายการ">
+									<td>
 										<span class="ss-cell-main">{{ r.item_name }}</span>
 										<small v-if="r.wbs">{{ r.wbs }}</small>
 									</td>
-									<td class="is-num" data-label="ปริมาณ">
+									<td class="is-num">
 										<input
 											v-if="editable"
 											v-model.number="r.qty"
@@ -106,12 +106,12 @@
 										/>
 										<b v-else>{{ num(r.qty) }}</b>
 									</td>
-									<td data-label="หน่วย">{{ r.uom || "" }}</td>
-									<td class="is-num" data-label="ราคา/หน่วย">{{ money(r.rate) }}</td>
-									<td class="is-num" data-label="มูลค่า">
+									<td>{{ r.uom || "" }}</td>
+									<td class="is-num">{{ money(r.rate) }}</td>
+									<td class="is-num">
 										<b>{{ money(r.amount) }}</b>
 									</td>
-									<td v-if="editable" class="col-nowrap col-actions">
+									<td v-if="editable" class="col-nowrap">
 										<button
 											type="button"
 											class="ss-icon-btn"

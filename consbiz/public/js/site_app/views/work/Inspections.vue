@@ -1,9 +1,23 @@
 <template>
 	<div>
-		<TopBar title="ตรวจงาน" :subtitle="state.project?.project_name" />
+		<TopBar title="ตรวจงาน" :subtitle="state.project?.project_name">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<ListHead
+				v-if="wide"
 				v-model="tab"
 				:tabs="tabs"
 				v-model:search="txt"
@@ -13,6 +27,7 @@
 				@refresh="load"
 				@create="create"
 			/>
+			<Segmented v-else v-model="tab" :options="tabs" />
 
 			<LoadError v-if="failed" @retry="load" />
 			<Skeleton v-else-if="rows === null" />
@@ -20,7 +35,7 @@
 				v-else-if="!rows.length"
 				:icon="tab === 'inspection' ? 'search-check' : 'list-checks'"
 				:title="tab === 'inspection' ? 'ยังไม่มีใบขอตรวจงาน' : 'ไม่มี Punch List'"
-				text="กดปุ่มสร้างด้านบนเพื่อเริ่ม"
+				text="กดปุ่ม + เพื่อสร้าง"
 			/>
 			<Empty v-else-if="!shown_rows.length" icon="search" title="ไม่พบรายการ" />
 			<DataTable
@@ -121,6 +136,20 @@
 				</TransitionGroup>
 			</Transition>
 		</div>
+
+		<Teleport to="#ss-layer">
+			<Transition name="ss-pop">
+				<button
+					v-if="can_create && !wide"
+					type="button"
+					class="ss-fab"
+					@click="create"
+				>
+					<Icon name="plus" :size="26" :stroke="2.6" />
+					<span>{{ create_label }}</span>
+				</button>
+			</Transition>
+		</Teleport>
 	</div>
 </template>
 
@@ -128,6 +157,7 @@
 import { computed, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
+import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";

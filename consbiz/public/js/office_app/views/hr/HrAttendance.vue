@@ -3,7 +3,20 @@
      ปุ่ม "บันทึกการเข้างาน" = close_period (วันมาทำงาน/ขาดงานถึงเมื่อวาน ต้องตัดสินวันรอตัดสินให้ครบก่อน) -->
 <template>
 	<div>
-		<TopBar title="สรุปวันทำงาน" />
+		<TopBar title="สรุปวันทำงาน">
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content ss-content--full">
 			<div v-if="data && data.payroll_based_on !== 'Attendance'" class="ss-notice tone-amber hr-notice">
@@ -18,6 +31,7 @@
 			</div>
 
 			<ListHead
+				v-if="wide"
 				v-model="filter"
 				:tabs="tabs"
 				v-model:search="txt"
@@ -30,15 +44,39 @@
 				@refresh="load"
 				@create="close_period"
 			>
-				<!-- มือถือ: เดือนอยู่แถวใต้แท็บ (lead) / จอ ≥768: เดือนอยู่แถวตัวกรอง (ค้นหา → เดือน → โครงการ) -->
-				<template v-if="!wide" #lead>
-					<MonthNav v-model="month" :max="this_month" class="hr-month hr-month--mobile" />
-				</template>
+				<!-- แถวตัวกรอง: ค้นหา → เดือน → โครงการ -->
 				<template #filters>
-					<MonthNav v-if="wide" v-model="month" :max="this_month" class="hr-month" />
+					<span class="hr-month">
+						<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" title="เดือนก่อน" @click="shift(-1)">
+							<Icon name="chevron-left" :size="17" />
+						</button>
+						<DateInput v-model="month" picker="month" variant="tool" :max="this_month" label="เลือกเดือน" />
+						<button
+							type="button"
+							class="ss-icon-btn"
+							aria-label="เดือนถัดไป"
+							title="เดือนถัดไป"
+							:disabled="month >= this_month"
+							@click="shift(1)"
+						>
+							<Icon name="chevron-right" :size="17" />
+						</button>
+					</span>
 					<ProjectFilter />
 				</template>
 			</ListHead>
+			<template v-else>
+				<div class="hr-month hr-month--mobile">
+					<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" @click="shift(-1)">
+						<Icon name="chevron-left" :size="20" />
+					</button>
+					<DateInput v-model="month" picker="month" :max="this_month" label="เลือกเดือน" />
+					<button type="button" class="ss-icon-btn" aria-label="เดือนถัดไป" :disabled="month >= this_month" @click="shift(1)">
+						<Icon name="chevron-right" :size="20" />
+					</button>
+				</div>
+				<Segmented v-model="filter" :options="tabs" />
+			</template>
 
 			<!-- จอ ≥768: หัวรายการ + การ์ดตาราง (ListCard) พอดีจอ คำอธิบายสีอยู่ท้ายการ์ด -->
 			<ListCard :on="wide">
@@ -179,6 +217,15 @@
 			</div>
 			</ListCard>
 		</div>
+
+		<Teleport to="#ss-layer">
+			<div v-if="!wide && data" class="ss-bottom-bar">
+				<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy || !to_close" @click="close_period">
+					<span v-if="busy" class="ss-spinner"></span>
+					<span>บันทึกการเข้างาน{{ to_close ? ` (${num(to_close)})` : "" }}</span>
+				</button>
+			</div>
+		</Teleport>
 
 		<ApprovalSheet :item="reviewing" @close="reviewing = null" @done="on_reviewed" />
 
@@ -398,7 +445,7 @@ import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
-import MonthNav from "../../../shared/components/MonthNav.vue";
+import DateInput from "../../../shared/components/DateInput.vue";
 import ApprovalSheet from "../../../shared/approvals/ApprovalSheet.vue";
 import { find_pending } from "../../../shared/approvals/kinds.js";
 import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";
@@ -467,7 +514,7 @@ const failed = ref(false);
 const busy = ref(false);
 const txt = ref("");
 const filter = ref("all");
-const { this_month, month, month_label } = use_month_period({ max_current: true });
+const { this_month, month, month_label, shift } = use_month_period({ max_current: true });
 
 const viewing = ref(null);
 const decision = ref(null);
@@ -788,8 +835,9 @@ load();
 .hr-month--mobile {
 	display: flex;
 	justify-content: space-between;
+	margin-bottom: 8px;
 }
-.hr-month--mobile :deep(.ss-date) {
+.hr-month--mobile .ss-date {
 	flex: 1;
 }
 .hr-notice {

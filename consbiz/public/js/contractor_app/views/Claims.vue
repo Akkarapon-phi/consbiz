@@ -1,13 +1,27 @@
 <!-- ใบเบิกงวดทั้งหมดของผู้รับเหมา (ที่ร่างเอง + ที่อนุมัติแล้ว) แท็บตามสถานะ กดแล้วเปิด/แก้ใบเบิก -->
 <template>
 	<div>
-		<TopBar title="ใบเบิกงวด" no_project />
+		<TopBar title="ใบเบิกงวด" no_project>
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<LoadError v-if="failed" @retry="load" />
 			<Skeleton v-else-if="rows === null" :rows="3" />
 			<template v-else>
 				<ListHead
+					v-if="wide"
 					v-model="tab"
 					v-model:search="txt"
 					search_placeholder="ค้นหาเลขที่ หรือชื่องวด"
@@ -15,6 +29,7 @@
 					:loading="loading"
 					@refresh="load"
 				/>
+				<StatusTabs v-else v-model="tab" :options="tabs" />
 				<Empty
 					v-if="!shown.length"
 					:icon="txt ? 'search' : 'receive'"
@@ -79,6 +94,7 @@ import ListCard from "../../shared/components/ListCard.vue";
 import DataTable from "../../shared/components/DataTable.vue";
 import LoadError from "../../shared/components/LoadError.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
+import StatusTabs from "../../shared/components/StatusTabs.vue";
 import TopBar from "../../shared/components/TopBar.vue";
 import { go, money, show_error, thai_date } from "../../shared/api.js";
 import { matches, use_wide } from "../../shared/table.js";

@@ -3,12 +3,25 @@
      ใบที่ยังไม่พิจารณาถอนได้ (ลบ) จำนวนวันคำนวณที่ server (หักวันหยุดตามประเภทการลา) -->
 <template>
 	<div>
-		<TopBar title="ลา" no_project />
+		<TopBar title="ลา" no_project>
+			<template #actions>
+				<button
+					v-if="!wide"
+					type="button"
+					class="ss-icon-btn"
+					:class="{ 'is-spinning': loading }"
+					aria-label="โหลดใหม่"
+					@click="load"
+				>
+					<Icon name="refresh" :size="20" />
+				</button>
+			</template>
+		</TopBar>
 
 		<div class="ss-content">
 			<Skeleton v-if="data === null" :rows="3" />
 			<template v-else>
-				<div v-if="data.balances.length" class="ss-kcards ss-kcards--span-last">
+				<div v-if="data.balances.length" class="ss-kcards">
 					<KpiCard
 						v-for="b in data.balances"
 						:key="b.leave_type"
@@ -23,6 +36,7 @@
 				</div>
 
 				<ListHead
+					v-if="wide"
 					v-model="tab"
 					:tabs="tabs"
 					:loading="loading"
@@ -30,6 +44,18 @@
 					create="ขอลา"
 					@create="open_form"
 				/>
+				<div v-else class="ss-tabs">
+					<button
+						v-for="t in tabs"
+						:key="t.value"
+						type="button"
+						class="ss-tab"
+						:class="{ 'is-active': tab === t.value }"
+						@click="tab = t.value"
+					>
+						{{ t.label }} <span class="ss-tab-count">{{ t.count }}</span>
+					</button>
+				</div>
 
 				<Empty
 					v-if="!shown.length"
@@ -63,6 +89,15 @@
 				</div>
 			</template>
 		</div>
+
+		<Teleport to="#ss-layer">
+			<Transition name="ss-pop">
+				<button v-if="data && !wide" type="button" class="ss-fab" @click="open_form">
+					<Icon name="plus" :size="26" :stroke="2.6" />
+					<span>ขอลา</span>
+				</button>
+			</Transition>
+		</Teleport>
 
 		<Sheet
 			:open="form_open"
@@ -176,6 +211,7 @@ import SelectBox from "../../shared/components/SelectBox.vue";
 import DateInput from "../../shared/components/DateInput.vue";
 import PhotoInput from "../../shared/components/PhotoInput.vue";
 import ListHead from "../../shared/components/ListHead.vue";
+import { use_wide } from "../../shared/table.js";
 import { call, celebrate, post, replace_params, show_error, state, thai_date, toast, today } from "../../shared/api.js";
 
 const API = "consbiz.self_service.";
@@ -195,6 +231,7 @@ const approver_text = computed(() => {
 });
 const loading = ref(false);
 const busy = ref(false);
+const wide = use_wide();
 const tab = ref("all");
 const viewing = ref(null);
 
