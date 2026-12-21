@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
-from consbiz import row_social, store_app
+from consbiz import advanced_filter, row_social, store_app
 from consbiz.utils import parse_json_arg
 from consbiz.warehouse_delivery import get_doc_delivery
 
@@ -304,7 +304,16 @@ def sort_field(config, sort):
 
 
 def list_filters(
-	config, project, scope, filter, date_from=None, date_to=None, party=None, overdue=0, company=None
+	config,
+	project,
+	scope,
+	filter,
+	date_from=None,
+	date_to=None,
+	party=None,
+	overdue=0,
+	company=None,
+	advanced=None,
 ):
 	"""ตัวกรองของรายการ (ไม่รวมคำค้น) filter = todo / draft / done / all"""
 	doctype = config["doctype"]
@@ -337,6 +346,12 @@ def list_filters(
 			filters["name"] = ("not in", todo_names)
 	else:
 		filters["docstatus"] = ("<", 2)
+	if advanced:
+		# แบบ list เพื่อให้เงื่อนไขช่องเดียวกับของแท็บ (เช่น status) ใช้ร่วมกันได้ ไม่เขียนทับ
+		return [
+			[field, *value] if isinstance(value, tuple) else [field, "=", value]
+			for field, value in filters.items()
+		] + advanced
 	return filters
 
 
@@ -385,6 +400,14 @@ def count(doctype, filters, or_filters):
 
 
 @frappe.whitelist()
+def get_filter_fields(kind):
+	"""ฟิลด์ของตัวกรองละเอียดในรายการ"""
+	doctype = config_of(kind)["doctype"]
+	frappe.has_permission(doctype, "read", throw=True)
+	return advanced_filter.filter_fields(doctype)
+
+
+@frappe.whitelist()
 def get_docs(
 	kind,
 	project=None,
@@ -401,6 +424,7 @@ def get_docs(
 	page_size=PAGE,
 	export=0,
 	company=None,
+	advanced=None,
 ):
 	"""รายการเอกสาร ล่าสุดก่อน (เรียงตาม sort/order ได้)
 	คืน rows + total (จำนวนตามตัวกรอง) + sums (ยอดรวมทั้งชุด) + counts (จำนวนของแต่ละแท็บ)
@@ -418,6 +442,7 @@ def get_docs(
 		"party": party,
 		"overdue": overdue,
 		"company": company,
+		"advanced": advanced_filter.build(doctype, advanced),
 	}
 	filters = list_filters(config, project, scope, filter, **extra)
 	or_filters = search_filters(config, search)

@@ -50,6 +50,35 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		summary = site_docs.get_summary("buy", project=self.project)
 		self.assertGreaterEqual(summary["po_receive"]["count"], 1)
 
+	def test_advanced_filter(self):
+		po = make_po(self.project)
+
+		def found(*conditions, **kwargs):
+			advanced = json.dumps([{"field": f, "op": o, "value": v} for f, o, v in conditions])
+			return po.name in self.names(filter="all", advanced=advanced, **kwargs)
+
+		self.assertTrue(found(("name", "=", po.name)))
+		self.assertTrue(found(("grand_total", ">=", po.grand_total)))
+		self.assertFalse(found(("grand_total", ">", po.grand_total)))
+		self.assertTrue(found(("items.item_code", "=", ITEM)))
+		self.assertFalse(found(("items.item_code", "=", ITEM_2)))
+		self.assertTrue(found(("items.item_code", "!=", ITEM_2)))
+		self.assertFalse(found(("items.item_code", "!=", ITEM)))
+		# เงื่อนไขช่องเดียวกับของแท็บไม่เขียนทับกัน และค่าว่างถูกข้าม
+		self.assertFalse(found(("status", "=", "Draft")))
+		self.assertTrue(found(("name", "=", "")))
+
+		data = site_docs.get_docs(
+			"po",
+			project=self.project,
+			filter="all",
+			advanced=json.dumps([{"field": "name", "op": "=", "value": po.name}]),
+		)
+		self.assertEqual((data["total"], data["counts"]["todo"], data["sums"]["amount"]), (1, 1, po.grand_total))
+		self.assertIn("items.item_code", [f["key"] for f in site_docs.get_filter_fields("po")])
+		for bad in ({"field": "owner", "op": "=", "value": "x"}, {"field": "name", "op": ">", "value": "x"}):
+			self.assertRaises(frappe.ValidationError, self.names, advanced=json.dumps([bad]))
+
 	def test_scope_and_submit(self):
 		po = make_po(self.project)
 		po.cancel()

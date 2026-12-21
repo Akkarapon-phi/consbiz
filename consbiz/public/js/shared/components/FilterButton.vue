@@ -2,7 +2,7 @@
      มีตัวกรองอยู่และหน้าส่ง @clear มา = ปุ่ม × ติดท้าย ล้างตัวกรองทั้งหมดในคลิกเดียว -->
 <template>
 	<span class="ss-filter-btn" :class="{ 'is-active': count }">
-		<button type="button" class="ss-filter-btn-main" @click="$emit('open')">
+		<button type="button" class="ss-filter-btn-main" @click="$emit('open', $event)">
 			<Icon name="filter" :size="15" />
 			<span>ตัวกรอง</span>
 			<span v-if="count" class="ss-tab-count">{{ count }}</span>

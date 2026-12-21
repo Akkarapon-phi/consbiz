@@ -45,11 +45,12 @@
 				:search_placeholder="search_placeholder"
 				:loading="loading"
 				:create="can_create ? `สร้าง${config.label}` : ''"
-				:filter_count="filter_count"
-				@clear-filters="clear_filters"
+				:filter_count="advanced.length"
+				wrap_filters
+				@clear-filters="clear_advanced"
 				@refresh="reload"
 				@create="go_doc(kind, 'form', { name: 'new' })"
-				@filters="filter_sheet = true"
+				@filters="open_advanced"
 			>
 				<template v-if="can_export" #tools>
 					<button
@@ -126,7 +127,7 @@
 				</label>
 				<FilterButton
 					:count="filter_count"
-					@open="filter_sheet = true"
+					@open="open_sheet"
 					@clear="clear_filters"
 				/>
 				<SortButton :options="sort_options" :sort="sort" :order="order" @sort="set_sort" />
@@ -352,7 +353,18 @@
 			</template>
 		</Sheet>
 
-		<!-- ตัวกรองทั้งหมด (มือถือ + ปุ่มตัวกรองเมื่อแถวหัวรายการไม่พอ) มือถือมีการเรียงด้วย -->
+		<!-- จอ ≥768: ตัวกรองละเอียดใต้ปุ่มตัวกรอง (ตัวกรองประจำอยู่บนหัวรายการ) -->
+		<FilterPopover
+			v-if="wide"
+			:anchor="filter_anchor"
+			@close="filter_anchor = null"
+			@apply="apply_advanced"
+			@clear="clear_advanced"
+		>
+			<FilterRows v-model="draft" :fields="filter_fields" @submit="apply_advanced" />
+		</FilterPopover>
+
+		<!-- มือถือ: ตัวกรองประจำ + ตัวกรองละเอียด -->
 		<Sheet :open="filter_sheet" title="ตัวกรอง" @close="filter_sheet = false">
 			<div class="ss-form">
 				<div class="ss-field">
@@ -398,6 +410,10 @@
 					<span class="ss-field-label">โครงการ</span>
 					<ProjectFilter />
 				</div>
+				<div class="ss-field">
+					<span class="ss-field-label">ตัวกรองละเอียด</span>
+					<FilterRows v-model="draft" :fields="filter_fields" @submit="apply_sheet" />
+				</div>
 			</div>
 			<template #footer>
 				<div class="ss-sheet-actions ss-sheet-actions--end">
@@ -407,9 +423,9 @@
 				<button
 					type="button"
 					class="ss-btn ss-btn--primary ss-grow"
-					@click="filter_sheet = false"
+					@click="apply_sheet"
 				>
-					ดู {{ total ?? "" }} รายการ
+					ใช้ตัวกรอง
 				</button>
 				</div>
 			</template>
@@ -451,6 +467,9 @@ import ProjectFilter from "./ProjectFilter.vue";
 import FilterButton from "../components/FilterButton.vue";
 import ListHead from "../components/ListHead.vue";
 import SortButton from "../components/SortButton.vue";
+import FilterRows from "../components/FilterRows.vue";
+import FilterPopover from "../components/FilterPopover.vue";
+import { blank_row, complete_rows } from "../filter_rows.js";
 import StatusTabs from "../components/StatusTabs.vue";
 import { use_shortcuts } from "../shortcuts.js";
 import { app } from "../app.js";
@@ -621,10 +640,16 @@ const active_filters = computed(() => {
 	}
 	if (overdue.value)
 		out.push({ key: "overdue", label: "เกินกำหนด", clear: () => (overdue.value = false) });
+	if (advanced.value.length)
+		out.push({
+			key: "advanced",
+			label: `ตัวกรองละเอียด ${advanced.value.length}`,
+			clear: () => (advanced.value = []),
+		});
 	return out;
 });
 
-// จอ ≥768: นับรวมโครงการที่เลือก เพราะตัวกรองที่พับอยู่มองไม่เห็นบนหัวรายการ
+// มือถือ: นับรวมโครงการที่เลือก เพราะตัวกรองอยู่ใน sheet มองไม่เห็นบนหน้า
 const filter_count = computed(
 	() =>
 		active_filters.value.length +
@@ -644,13 +669,52 @@ function clear_filters() {
 	party.value = null;
 	party_label.value = "";
 	overdue.value = false;
+	advanced.value = [];
+	draft.value = [blank_row()];
 	if (app.project_filter && config.project && state.project) choose_project(null);
+}
+
+// ---------------------------------------------------------------- ตัวกรองละเอียด
+// draft = แถวที่กำลังแก้, advanced = ที่ใช้อยู่ (ปิดกล่องโดยไม่กดใช้ = ทิ้ง)
+
+const advanced = ref([]);
+const draft = ref([blank_row()]);
+const filter_fields = ref([]);
+const filter_anchor = ref(null);
+
+async function load_draft() {
+	draft.value = advanced.value.length ? advanced.value.map((r) => ({ ...r })) : [blank_row()];
+	if (!filter_fields.value.length)
+		filter_fields.value = await call("consbiz.site_docs.get_filter_fields", { kind });
+}
+function open_advanced(event) {
+	if (filter_anchor.value) return (filter_anchor.value = null);
+	filter_anchor.value = event.currentTarget;
+	load_draft();
+}
+function open_sheet() {
+	filter_sheet.value = true;
+	load_draft();
+}
+function apply_advanced() {
+	advanced.value = complete_rows(draft.value);
+	filter_anchor.value = null;
+}
+function apply_sheet() {
+	apply_advanced();
+	filter_sheet.value = false;
+}
+function clear_advanced() {
+	advanced.value = [];
+	draft.value = [blank_row()];
+	filter_anchor.value = null;
 }
 
 function args(extra = {}) {
 	const [from, to] = dates.value;
 	return {
 		kind,
+		...(advanced.value.length ? { advanced: advanced.value } : {}),
 		...scope_args(),
 		filter: filter.value,
 		search: search.value.trim() || undefined,
@@ -732,7 +796,7 @@ watch(filter, (value) => {
 	replace_params(view, { filter: value });
 	reload();
 });
-watch([scope_key, dates, party, overdue], reload);
+watch([scope_key, dates, party, overdue, advanced], reload);
 watch([sort, order, page_size], () => {
 	save_prefs();
 	reload();

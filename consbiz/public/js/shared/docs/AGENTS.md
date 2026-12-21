@@ -88,6 +88,12 @@ Purchase (Material Request type Purchase → PO → PI) and sales (Quotation →
 - Regular employees without `Salary Slip` print permission open their own slip via `self_service.slip_html` (`html_url`).
 - Never use `PdfViewer` directly for one document. `ReportList.vue` (several selected documents merged into one PDF) and `SarabanFiles.vue` (user-attached PDF files) stay `PdfViewer`.
 
+## Advanced filter (`DocList.vue`)
+
+- Rows `{field, op, value}` (`shared/filter_rows.js`, `FilterRows.vue`, `FilterPopover.vue`) go to `get_docs` as `advanced`; fields come from `get_filter_fields`.
+- Server: `consbiz/advanced_filter.py`, generic for any DocType. Only visible fields the user may read; child rows are turned into parent names
+  (no join, so rows and sums are not doubled); negative operators mean "no row matches". Tab counts, totals and CSV follow the same filters.
+
 ## Card-document layout and print preview
 
 - Under the steps: document facts beside purchase details → items → accounts full width → notes and delivery place stacked in the left column beside the summary

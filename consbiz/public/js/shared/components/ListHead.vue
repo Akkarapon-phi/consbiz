@@ -63,7 +63,7 @@
 		<div
 			v-if="show_filterbar"
 			class="ss-list-filterbar"
-			:class="{ 'ss-list-filterbar--doc': onFilters }"
+			:class="{ 'ss-list-filterbar--doc': onFilters && !wrap_filters, 'ss-list-filterbar--wrap': wrap_filters }"
 		>
 			<ListSearch
 				v-if="search !== undefined"
@@ -123,6 +123,8 @@ const props = defineProps({
 	onRefresh: Function,
 	onCreate: Function,
 	onFilters: Function,
+	// ตัวกรองที่ไม่พอตกบรรทัดแทนการซ่อน (ปุ่มตัวกรองรวมเปิดเรื่องอื่น ไม่ใช่ตัวกรองในแถวนี้)
+	wrap_filters: Boolean,
 	// คำสั่งเพิ่มของหน้าในเมนู ⋯ (DockMenu items: key, label, icon, onclick)
 	menu: { type: Array, default: () => [] },
 });
@@ -153,10 +155,10 @@ const filters_box = ref(null);
 // แถวเดียว: ตัวกรองที่ไม่พอซ่อน (มีปุ่มตัวกรองรวมให้ตั้งค่าที่ซ่อนอยู่)
 // ไม่มีปุ่มตัวกรองรวม = ไม่วัด (ตัวกรองตกบรรทัดได้ ไม่ซ่อน)
 const overflow = use_overflow_row(
-	computed(() => (props.onFilters ? filters_box.value : null)),
+	computed(() => (props.onFilters && !props.wrap_filters ? filters_box.value : null)),
 	[() => props.onFilters]
 );
-onUpdated(() => props.onFilters && overflow.measure());
+onUpdated(() => props.onFilters && !props.wrap_filters && overflow.measure());
 
 defineExpose({ focus: () => search_box.value?.focus() });
 </script>
