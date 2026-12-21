@@ -87,3 +87,13 @@ Purchase (Material Request type Purchase → PO → PI) and sales (Quotation →
 - Background PDF in `DocPrint.vue`: `copies` (`COPIES_FORMATS`) → `download_pdf` with `pdf_generator=chrome`; `fast_pdf` (`HTML_FORMATS` in `print_settings.py`, including `Subcontract Agreement TH` and `Employment Contract TH`) → `site_docs.html_format_pdf`; all other formats → `pdf_url` (or `download_pdf`).
 - Regular employees without `Salary Slip` print permission open their own slip via `self_service.slip_html` (`html_url`).
 - Never use `PdfViewer` directly for one document. `ReportList.vue` (several selected documents merged into one PDF) and `SarabanFiles.vue` (user-attached PDF files) stay `PdfViewer`.
+
+## Card-document layout and print preview
+
+- Under the steps: document facts beside purchase details → items → accounts full width → notes and delivery place stacked in the left column beside the summary
+  → "more", collapsed on open. Narrow screens: notes → delivery place → summary. Cards are as tall as their content; skip fields a kind doesn't have.
+- Under the items table: left add / multi-select / delete / clear selection, right download / upload. Item search runs while typing, supports IME
+  and labels near matches "ใกล้เคียง". The totals box is inset 12px.
+- Lists with a preview can print up to 50 documents at once.
+- Use `HtmlViewer.vue` when the app sends HTML, `PdfViewer.vue` for server PDFs. Default Purchase Order format is number 4
+  (change in purchase settings → print formats).

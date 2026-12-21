@@ -51,3 +51,11 @@ Plan editor: `views/pm/AGENTS.md`. Store/stock: `views/store/AGENTS.md`. Purchas
   (plan page views use the same; time axis `planner/time_axis.js`). API `site_app.get_resource_board` sends no values/weights.
 - Ticking "ขอซื้อ" needs create permission on Material Request and opens a new MR form (`buy-form` source `plan`, `site_docs.plan_request`), not saved until the user saves.
   Own purchase and employer supplied mixed = one MR at a time.
+
+## Overview and documents layout (`work`, `pm`)
+
+- `WorkHome.vue` "ภาพรวม": same cards as Self Service; columns by space 1 / 2 from 640px / 3 from 1080px; labels and numbers coloured by meaning.
+  Late tasks 5 rows per page, categories 6; long lists use `PagedList`. UI term "แผนสัญญา" is the main S-curve comparison.
+- Report calendar day cells are at most 76px high (short screens shrink them to fit).
+- Finance sits in the plan section. Plan documents show one kind per tab. The print tab has the preview on the left and Properties on the right.
+- The plan ⋯ menu opens the desk in a new tab.

@@ -123,3 +123,8 @@ Employee self service and the approval inbox: `public/js/self_app/AGENTS.md`.
   `{ index, offset }` per new page = child index of `.ec-body` + px into that block; the editor draws them as backgrounds of its area
   (editor children must stay 1:1 with `.ec-body` children). Without `preview` the line is approximate.
   Sarabun for the editor is injected at runtime (`ensure_fonts`, family "EC Sarabun"): `/assets` URLs in style.css break esbuild.
+
+## HR layout
+
+- Work-day summary is grouped by project. Labour timesheets use 28px cells split by team; with more than five teams use a team picker.
+- Employment contracts preview as real pages with letterhead/footer and Thai paragraph style; colours and paper size follow the print file.

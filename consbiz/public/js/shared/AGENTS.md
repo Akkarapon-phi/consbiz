@@ -161,3 +161,13 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   The inbox that collects them is in `public/js/self_app/AGENTS.md`.
 - Photos open in `components/ImageViewer.vue` (full screen in the app, uses the `.ss-pdf` shell, prev/next, swipe, tap to zoom). Never open photos with `target="_blank"`.
 - Times use `components/TimeInput.vue` (two scrolling columns: hours 0–23 and minutes 0–59, same popover as `DateInput`); never `<input type="time">`. Step forms may show the steps as header tabs on wide screens (`ReportForm.vue`: `ss-wizard--tabs`, tabs through `FormHead` `:tabs`) instead of the left rail.
+
+## Shell behaviour and checks
+
+- Sidebar lists every permitted section by group (same for the mobile home button). Expand/collapse animates `--ss-side` (`@property` `<length>`, 0.24s)
+  so sidebar, content and top bar move together; labels and group headings fade after. Buttons are 40px high, left aligned in both states.
+- Colour mode (device / light / dark) is chosen at avatar → บัญชีของฉัน → การแสดงผล.
+- System settings are for admins only: a section's settings are in the ⋯ menu of its list header, all of them on the "ตั้งค่าระบบ" page at the end of the sidebar
+  (one page per section). No settings button on the top bar or home. Personal settings are under avatar → บัญชีของฉัน. Global search is ⌘K / Ctrl+K.
+- After changing `shared/`, check office, site and Self Service at 1440 / 900 / 390px, both colour modes, and with touch.
+  After a large UI change run `/impeccable critique` again.

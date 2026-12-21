@@ -17,7 +17,7 @@ Here `<dev-site>` = development site, `<test-site>` = separate site for running 
 - Every folder with an `AGENTS.md` also has a `CLAUDE.md` containing only `@AGENTS.md` (Claude Code reads `CLAUDE.md`, Codex reads `AGENTS.md`).
   A folder that only points elsewhere has an `AGENTS.md` pointer plus a `CLAUDE.md` that imports the real file by relative path.
 - New rule: put it in the nearest subsystem `AGENTS.md`. Only rules that apply everywhere go here. Keep this file short.
-- UI and visual rules live only in `DESIGN.md` (do not create another design-rules file).
+- Shared visual rules live only in `DESIGN.md` (do not create another design-rules file). Page-specific behaviour and layout go in the subsystem `AGENTS.md`.
 - These files are written in English for agents. User-facing strings quoted here stay in Thai.
 
 ## Commands (run from `frappe-bench`)
@@ -178,7 +178,7 @@ Read the doc before touching its code. Backend modules listed are in `consbiz/` 
 
 ## UI and printed documents
 
-- Visual rules: `DESIGN.md` only. Read it before changing ConsERP (`/conserp`) UI: sizes/colours/behaviour per component; never override sizes per page.
+- Visual rules: `DESIGN.md` only. Read it before changing ConsERP (`/conserp`) UI: shared sizes/colours/components; never override sizes per page.
   When a new look is agreed, update `DESIGN.md` too.
 - Design skills (2026-12-10): Impeccable is installed in the project (`.claude/skills/impeccable`, `.agents/skills/impeccable`, no hook,
   telemetry off in `.impeccable/config.json`) for reviewing/polishing UI (`critique`, `audit`, `polish`). Always follow our `DESIGN.md`;

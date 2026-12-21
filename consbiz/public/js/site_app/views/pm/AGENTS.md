@@ -44,3 +44,31 @@ Domain rules (schedule, baselines, structure, resources): `consbiz/consbiz/docty
 
 - Mobile = one week of cards; tablet = 2-week table from the selected week; desktop = tab "ทั้งหมด" (whole range) or from the selected week (matchMedia).
 - List header = week tabs + as-of date (`date` of `get_lookahead`) + print (new window copying the app CSS, A4 landscape) + reload.
+
+## Planner ribbon (plan page and editor; shared visual rules in `DESIGN.md`)
+
+- Ribbon under tabs "แผนงาน" / "มุมมอง" / "พิมพ์": selected tab = bold + underline in `--ss-brand-fill` (never gold); primary "แก้ไขแผนงาน" / "บันทึก" = `--ss-brand-fill`.
+- Expanded: icon above the tool name or current value, groups split by thin lines. Collapsed: icons in a row about 44px high, with screen-reader names and tooltips.
+  Toggle with the button beside the tabs or by double-clicking the "แผนงาน" / "มุมมอง" tab; stored in `consbiz.planner.settings`.
+  Starts collapsed below 768px width or 800px height. Scrolls horizontally when space is short; hidden on the print tab.
+- Tool off = transparent, grey icon and text; hover = faint grey; on = `--ss-brand-soft` + `--ss-brand`, bold. Same tokens and 0 border for single,
+  "งาน / ทรัพยากร / สรุปรายเดือน" and both halves of split buttons.
+- "แผนงาน" tab: the task-view filter sits beside the main view button; `DateInput` with the label "Cut-off" under the date; "today" and step buttons side by side.
+  Structure and confirm tools use icon-above-label, like task details and the autosave switch. Permissions and conditions are those of each page.
+- "มุมมอง" tab: WBS level beside columns, scale beside the zoom set "− 100% +". `SplitButton` for S-Curve, % table and Baseline bar
+  (left toggles, arrow opens the menu; the Baseline set name shows under the main label).
+- Click a row or Gantt bar to select. Task details: wide screens use a right panel, narrow ones a Sheet; close with the same button, X or Esc (selection stays).
+
+## Project overview (`PmHome.vue`, layout B2)
+
+- Project name: 2 lines at most, full name on hover; project code and full Buddhist-era summary date on the next line.
+- Hero card (navy gradient, `PmOverviewHero.vue`) = progress ring + contract schedule line. Work value and net VO follow `show_values`.
+- Five KPIs open their list page by permission. Wide screens: S-Curve beside task status, details in two columns. Mobile: cards in order, KPIs in two columns.
+
+## Project info layout (`PmInfo.vue`)
+
+- `FormHead` tabs รายละเอียด / เอกสารแนบ / ตั้งค่า. Detail cards top to bottom: general, contract, team, site. Address and notes are full width;
+  value pairs use two columns from 360px.
+- Contract card footer shows value and penalty by `show_values`; duration includes start and end days. Overview uses the extended contract period when there is an EOT.
+- Attachments tab: title, file, who, date; users who can edit the project may add, rename, delete.
+- Settings tab: main warehouse, cost center, material issue order, holiday calendar, working-day use, project user list.

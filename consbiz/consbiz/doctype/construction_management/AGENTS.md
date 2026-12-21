@@ -119,3 +119,7 @@ ConsERP plan editor UI: `public/js/site_app/views/pm/AGENTS.md`.
 - Checkbox `is_default` (+ `sort_order`) = shown in every new report with qty 0 (`get_default_resources`); `DEFAULT_LABOUR` / `DEFAULT_EQUIPMENT` are only the seed and the fallback when no master exists.
 - Names typed in a report are created as masters by `ensure_resource_masters` (in `remove_empty_resources`, `ignore_permissions`); the form picks from `get_report_form.resource_options` (ComboBox) with "+ สร้างใหม่".
 - Seed + merge of old text: patch `seed_resource_masters` (also called from `install.py`). Construction Resource Plan `resource` stays free text.
+
+## BOQ table in ConsERP
+
+- Two-level table header with column dividers; a group is created from a child row and moved by dragging.
