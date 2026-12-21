@@ -374,59 +374,13 @@
 			</div>
 		</Sheet>
 
-		<!-- นำเข้า Excel -->
-		<Sheet :open="!!imported" title="นำเข้าจาก Excel" full @close="imported = null">
-			<template v-if="imported">
-				<Segmented v-model="import_mode" :options="IMPORT_MODES" />
-				<p class="ss-muted">
-					พบ {{ imported.items.length }} แถว ตรงกับ BOQ Item
-					{{ imported.items.filter((x) => x.match === "exact").length }} แถว
-					<template v-if="review.length"> ต้องตรวจ {{ review.length }} แถว</template>
-				</p>
-				<div v-for="item in review" :key="item.row_no" class="ss-boq-review">
-					<div class="ss-boq-review-name">
-						<b>{{ item.row_no }}. {{ item.row.item_name }}</b>
-						<small
-							>{{ item.row.quantity }} {{ item.row.uom
-							}}<template v-if="item.note"> · {{ item.note }}</template></small
-						>
-					</div>
-					<SelectBox
-						v-model="item.item_code"
-						variant="tool"
-						label="BOQ Item"
-						:options="
-							item.suggestions.map((s) => ({
-								value: s.item_code,
-								label: `${s.item_name} (${Math.round(s.score * 100)}%)`,
-							}))
-						"
-						placeholder="ไม่ผูก BOQ Item"
-						:disabled="!!item.create"
-					/>
-					<label class="ss-checkline">
-						<input
-							v-model="item.create"
-							type="checkbox"
-							:true-value="1"
-							:false-value="0"
-							@change="item.create && (item.item_code = null)"
-						/>
-						<span>สร้างใหม่</span>
-					</label>
-				</div>
-			</template>
-			<template #footer>
-				<button
-					type="button"
-					class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg"
-					:disabled="busy"
-					@click="finish_import"
-				>
-					นำเข้า {{ imported?.items.length }} รายการ
-				</button>
-			</template>
-		</Sheet>
+		<BoqImportSheet
+			:imported="imported"
+			:has_rows="!!rows.length"
+			:excel_api="EXCEL"
+			@close="imported = null"
+			@applied="apply_imported"
+		/>
 	</div>
 </template>
 
@@ -441,7 +395,7 @@ import SelectBox from "../../../shared/components/SelectBox.vue";
 import MoneyInput from "../../../shared/components/MoneyInput.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import RichEditor from "../../../shared/components/RichEditor.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
+import BoqImportSheet from "./BoqImportSheet.vue";
 import RichText from "../../../shared/components/RichText.vue";
 import PlanMenu from "../../../site_app/views/pm/planner/PlanMenu.vue";
 import BoqItemInput from "./BoqItemInput.vue";
@@ -465,10 +419,6 @@ const CONFIRM = {
 	delete: { title: "ลบ BOQ", text: "ลบแล้วย้อนกลับไม่ได้", action: "ลบ" },
 };
 const TABS = [{ value: "items", label: "รายการ" }];
-const IMPORT_MODES = [
-	{ value: "append", label: "ต่อท้ายรายการเดิม" },
-	{ value: "replace", label: "แทนที่ทั้งหมด" },
-];
 
 const doc = ref(null);
 const rows = ref([]);
@@ -486,7 +436,6 @@ const released = shallowRef(new Set());
 const dragging = shallowRef(new Set());
 const file_input = ref(null);
 const imported = ref(null);
-const import_mode = ref("append");
 let next_key = 0;
 let last_pick = null;
 let clipboard = null;
@@ -1088,7 +1037,6 @@ function read_file(event) {
 				content: reader.result.split(",")[1],
 			});
 			result.items.forEach((item) => (item.create = 0));
-			import_mode.value = rows.value.length ? "append" : "replace";
 			imported.value = result;
 		} catch (error) {
 			show_error(error);
@@ -1098,41 +1046,24 @@ function read_file(event) {
 	};
 	reader.readAsDataURL(file);
 }
-async function finish_import() {
-	busy.value = true;
-	try {
-		const { items, info, warnings } = imported.value;
-		const created = await post(`${EXCEL}.apply_boq_matches`, {
-			items: items.map(({ row, missing, item_code, create }) => ({
-				row,
-				missing,
-				item_code,
-				create,
-			})),
-		});
-		const replace = import_mode.value === "replace";
-		for (const [field, value] of Object.entries(info || {})) {
-			if (field === "round_down_total" && !replace && rows.value.length) continue;
-			if (replace || !doc.value[field]) doc.value[field] = value;
-		}
-		const new_rows = created.map((row) => {
-			const made = make_row({
-				...row,
-				combined_rate: doc.value.combined_rate ? 1 : row.combined_rate,
-			});
-			merge_combined(made);
-			return made;
-		});
-		rows.value = replace ? new_rows : [...rows.value, ...new_rows];
-		renumber();
-		imported.value = null;
-		toast(`นำเข้า ${created.length} รายการ`, "success");
-		if (warnings?.length) toast(warnings.join(" / "), "error");
-	} catch (error) {
-		show_error(error);
-	} finally {
-		busy.value = false;
+function apply_imported({ created, info, warnings, replace }) {
+	for (const [field, value] of Object.entries(info || {})) {
+		if (field === "round_down_total" && !replace && rows.value.length) continue;
+		if (replace || !doc.value[field]) doc.value[field] = value;
 	}
+	const new_rows = created.map((row) => {
+		const made = make_row({
+			...row,
+			combined_rate: doc.value.combined_rate ? 1 : row.combined_rate,
+		});
+		merge_combined(made);
+		return made;
+	});
+	rows.value = replace ? new_rows : [...rows.value, ...new_rows];
+	renumber();
+	imported.value = null;
+	toast(`นำเข้า ${created.length} รายการ`, "success");
+	if (warnings?.length) toast(warnings.join(" / "), "error");
 }
 
 watch([doc, rows], () => (dirty.value = true), { deep: true });

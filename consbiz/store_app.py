@@ -16,8 +16,6 @@
 สิทธิ์ตามเอกสารแต่ละชนิด (get_list / insert / submit ตรวจสิทธิ์ของผู้ใช้เอง)
 """
 
-import json
-
 import frappe
 from frappe import _
 from frappe.query_builder import Case
@@ -29,6 +27,7 @@ from consbiz.consbiz.doctype.concrete_usage.concrete_usage import CONCRETE_GROUP
 from consbiz.consbiz.doctype.construction_management.construction_management import get_task_options
 from consbiz.consbiz.doctype.equipment_borrowing.equipment_borrowing import get_outstanding
 from consbiz.site_stock import construction_management_of, project_warehouse
+from consbiz.utils import parse_json_arg
 
 EPSILON = 1e-9
 HISTORY_DAYS = 90
@@ -45,7 +44,7 @@ def hhmm(value):
 
 
 def parse(value):
-	return json.loads(value) if isinstance(value, str) else (value or {})
+	return parse_json_arg(value, dict)
 
 
 def check_project(project):

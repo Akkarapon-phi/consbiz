@@ -12,6 +12,7 @@ from frappe.utils import flt, getdate, nowdate
 
 from consbiz import row_social
 from consbiz.consbiz.doctype.labour_timesheet.labour_timesheet import MAX_HOURS, period_of
+from consbiz.utils import parse_json_arg
 
 WORKER_FIELDS = ["name", "worker_name", "nickname", "position", "team", "payee_type", "supplier", "daily_rate", "sso_registered"]
 NO_TEAM = "ไม่ระบุทีม"
@@ -64,7 +65,7 @@ def timesheet_of(project, day, for_update=False):
 
 
 def parse(value):
-	return json.loads(value) if isinstance(value, str) else (value or [])
+	return parse_json_arg(value, list)
 
 
 @frappe.whitelist()

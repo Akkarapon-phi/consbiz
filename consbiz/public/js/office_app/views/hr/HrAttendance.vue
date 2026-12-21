@@ -452,6 +452,7 @@ import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { matches, use_wide } from "../../../shared/table.js";
+import { use_month_period } from "../../../shared/month.js";
 import {
 	ask,
 	call,
@@ -513,9 +514,7 @@ const failed = ref(false);
 const busy = ref(false);
 const txt = ref("");
 const filter = ref("all");
-const now = new Date();
-const this_month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-const month = ref(/^\d{4}-\d{2}$/.test(state.route.params.month || "") ? state.route.params.month : this_month);
+const { this_month, month, month_label, shift } = use_month_period({ max_current: true });
 
 const viewing = ref(null);
 const decision = ref(null);
@@ -523,9 +522,6 @@ const waive = ref(false);
 const note = ref("");
 const apply_all = ref(false);
 
-const month_label = computed(() =>
-	new Date(`${month.value}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-buddhist", { month: "long", year: "numeric" })
-);
 const days = computed(() => {
 	if (!data.value) return [];
 	const out = [];
@@ -798,14 +794,6 @@ async function close_period() {
 	} finally {
 		busy.value = false;
 	}
-}
-
-function shift(step) {
-	const d = new Date(`${month.value}-01T00:00:00`);
-	d.setMonth(d.getMonth() + step);
-	const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-	if (next > this_month) return;
-	month.value = next;
 }
 
 async function load() {

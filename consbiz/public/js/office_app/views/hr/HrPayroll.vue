@@ -236,6 +236,7 @@ import DateInput from "../../../shared/components/DateInput.vue";
 import RichText from "../../../shared/components/RichText.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import { use_wide } from "../../../shared/table.js";
+import { use_month_period } from "../../../shared/month.js";
 import { ask, call, go, money, post, replace_params, show_error, state, thai_date, toast } from "../../../shared/api.js";
 
 const API = "consbiz.hr_payroll";
@@ -255,9 +256,7 @@ const COLUMNS = [
 ];
 
 const wide = use_wide();
-const now = new Date();
-const this_month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-const month = ref(/^\d{4}-\d{2}$/.test(state.route.params.month || "") ? state.route.params.month : this_month);
+const { this_month, month, shift } = use_month_period({ max_current: true });
 const data = ref(null);
 const loading = ref(false);
 const busy = ref(false);
@@ -274,13 +273,6 @@ const step = computed(() => {
 });
 const queued = computed(() => data.value?.entry?.status === "Queued");
 const days = (value) => (value ? Number(value).toLocaleString("th-TH", { maximumFractionDigits: 1 }) : 0);
-
-function shift(n) {
-	const d = new Date(`${month.value}-01T00:00:00`);
-	d.setMonth(d.getMonth() + n);
-	const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-	if (next <= this_month) month.value = next;
-}
 
 async function load() {
 	loading.value = true;

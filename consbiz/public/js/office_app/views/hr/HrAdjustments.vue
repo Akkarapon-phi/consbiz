@@ -147,6 +147,7 @@ import DateInput from "../../../shared/components/DateInput.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import { matches, use_wide } from "../../../shared/table.js";
+import { use_month_period } from "../../../shared/month.js";
 import { ask, call, money, post, replace_params, show_error, state, strip_html, thai_date, toast } from "../../../shared/api.js";
 
 const API = "consbiz.hr_salary";
@@ -158,9 +159,7 @@ const COLUMNS = [
 ];
 
 const wide = use_wide();
-const now = new Date();
-const this_month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-const month = ref(/^\d{4}-\d{2}$/.test(state.route.params.month || "") ? state.route.params.month : this_month);
+const { month, month_label, shift } = use_month_period();
 const data = ref(null);
 const loading = ref(false);
 const busy = ref(false);
@@ -170,19 +169,10 @@ const viewing = ref(null);
 const form = reactive({ employee: null, salary_component: null, amount: null, note: "" });
 
 const strip = (html) => strip_html(html || "");
-const month_label = computed(() =>
-	new Date(`${month.value}-01T00:00:00`).toLocaleDateString("th-TH-u-ca-buddhist", { month: "long", year: "numeric" })
-);
 const shown = computed(() =>
 	(data.value?.rows || []).filter((r) => matches(txt.value, r.employee_name, r.employee, r.salary_component, r.note))
 );
 const valid = computed(() => form.employee && form.salary_component && Number(form.amount) > 0);
-
-function shift(n) {
-	const d = new Date(`${month.value}-01T00:00:00`);
-	d.setMonth(d.getMonth() + n);
-	month.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
 
 function open_form() {
 	Object.assign(form, { employee: null, salary_component: null, amount: null, note: "" });

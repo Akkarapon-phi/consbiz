@@ -116,3 +116,17 @@ def image_data_uri(file_url):
 		content = content.encode()
 	mime = mimetypes.guess_type(file_url)[0] or "image/png"
 	return f"data:{mime};base64,{base64.b64encode(content).decode()}"
+
+
+def parse_json_arg(value, default=dict):
+	"""แปลง JSON string จากพารามิเตอร์ API (ถ้าส่งมาเป็น dict/list อยู่แล้วคืนตามนั้น ว่างคืน default())"""
+	if not value:
+		return default()
+	if isinstance(value, str):
+		parsed = frappe.parse_json(value)
+		if default is frappe._dict and isinstance(parsed, dict):
+			return frappe._dict(parsed)
+		return default() if parsed is None else parsed
+	if default is frappe._dict and isinstance(value, dict):
+		return frappe._dict(value)
+	return value

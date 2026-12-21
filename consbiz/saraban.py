@@ -14,6 +14,7 @@ from frappe.desk.form import assign_to
 from frappe.utils import cint, date_diff, getdate, now_datetime, nowdate
 
 from consbiz import row_social, store_app
+from consbiz.site_docs_activity import add_doc_comment, delete_doc_comment
 from consbiz.consbiz.doctype.envelope.envelope import make_envelope
 from consbiz.site_app import pdf_url
 
@@ -1145,29 +1146,13 @@ def remove_assignment(kind, name, todo):
 
 @frappe.whitelist(methods=["POST"])
 def add_comment(kind, name, text):
-	from frappe.utils.html_utils import clean_html
-
 	doc = tracked_doc(kind, name)
-	content = clean_html(text or "").strip()
-	if not frappe.utils.strip_html(content).strip():
-		frappe.throw(_("พิมพ์ความคิดเห็นก่อน"))
-	doc.add_comment("Comment", content)
+	add_doc_comment(doc, text)
 	return get_activity(kind, name)
 
 
 @frappe.whitelist(methods=["POST"])
 def delete_comment(kind, name, comment):
 	doc = tracked_doc(kind, name)
-	row = frappe.db.get_value(
-		"Comment", comment, ["owner", "reference_doctype", "reference_name", "comment_type"], as_dict=True
-	)
-	if (
-		not row
-		or (row.reference_doctype, row.reference_name) != (doc.doctype, doc.name)
-		or row.comment_type != "Comment"
-	):
-		frappe.throw(_("ไม่พบความคิดเห็น"))
-	if row.owner != frappe.session.user:
-		frappe.throw(_("ลบได้เฉพาะความคิดเห็นของตัวเอง"), frappe.PermissionError)
-	frappe.delete_doc("Comment", comment, ignore_permissions=True)
+	delete_doc_comment(doc, comment)
 	return get_activity(kind, name)
