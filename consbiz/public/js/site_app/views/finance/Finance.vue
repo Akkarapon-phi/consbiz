@@ -2,38 +2,23 @@
      ข้อมูลจาก finance.get_finance ชุดเดียวกับ Tab การเงินของ Construction Management -->
 <template>
 	<div>
-		<TopBar title="การเงิน" :subtitle="state.project?.project_name">
-			<template #actions>
-				<button v-if="allowed && !wide" type="button" class="ss-icon-btn" :class="{ 'is-spinning': finance.loading }" aria-label="โหลดใหม่" @click="load_finance(project, { force: true })">
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="การเงิน" :subtitle="state.project?.project_name" />
 		<div v-if="!allowed" class="ss-content">
 			<Empty icon="alert" title="ไม่มีสิทธิ์ดูข้อมูลการเงิน" text="ต้องมีสิทธิ์เห็นงบต้นทุนของแผนงาน" />
 		</div>
 		<div v-else class="ss-content ss-content--full ss-fin">
 			<ListHead
-				v-if="wide"
 				v-model="tab"
 				:tabs="TABS"
 				:loading="finance.loading"
 				@refresh="load_finance(project, { force: true })"
 			>
 				<template #tools>
-					<span class="ss-fin-date-label">ณ วันที่</span>
+					<span v-if="wide" class="ss-fin-date-label">ณ วันที่</span>
 					<DateInput :model-value="finance.date" variant="tool" label="ณ วันที่" @update:model-value="set_date" />
 					<button type="button" class="ss-btn ss-btn--soft ss-list-create" :disabled="finance.date === today()" @click="set_date(today())"><span>วันนี้</span></button>
 				</template>
 			</ListHead>
-			<div v-else class="ss-fin-head">
-				<Segmented v-model="tab" :options="TABS" />
-				<div class="ss-fin-date">
-					<span class="ss-fin-date-label">ณ วันที่</span>
-					<DateInput :model-value="finance.date" variant="field" label="ณ วันที่" @update:model-value="set_date" />
-					<button type="button" class="ss-btn" :disabled="finance.date === today()" @click="set_date(today())"><span>วันนี้</span></button>
-				</div>
-			</div>
 
 			<Skeleton v-if="d === undefined" :rows="6" />
 			<Empty v-else-if="d === null" icon="layers" title="โครงการนี้ยังไม่มีแผนงาน" text="ข้อมูลการเงินคำนวณจากแผนงานก่อสร้าง" />
@@ -56,8 +41,8 @@
 				<section v-if="d.months.length" class="ss-fin-card">
 					<h3 class="ss-fin-title">Cash Flow รายเดือน</h3>
 					<p class="ss-fin-note">เดือนหลังวันที่ดูแสดงเฉพาะแผน</p>
-					<div class="rb-month ss-fin-table">
-						<table>
+					<div :class="wide ? 'rb-month ss-fin-table' : 'ss-table-wrap'">
+						<table :class="{ 'ss-table ss-table--list ss-table--stack': !wide }">
 							<thead>
 								<tr>
 									<th class="is-name">เดือน</th>
@@ -70,12 +55,12 @@
 							</thead>
 							<tbody>
 								<tr v-for="row in d.months" :key="row.month" :class="{ 'is-future': row.actual === null, 'is-current': row.month === current_month }">
-									<th class="is-name">{{ month_label(row.month) }}</th>
-									<td>{{ cell(row.plan) }}</td>
-									<td>{{ cell(row.plan_cum) }}</td>
-									<td>{{ cell(row.actual) }}</td>
-									<td>{{ cell(row.actual_cum) }}</td>
-									<td :class="{ 'is-short': row.variance < -0.5 }">{{ signed(row.variance) }}</td>
+									<component :is="name_tag" class="is-name" :class="{ 'is-primary': !wide }" data-label="เดือน">{{ month_label(row.month) }}</component>
+									<td data-label="แผนรายเดือน" :class="{ 'is-num': !wide }">{{ cell(row.plan) }}</td>
+									<td data-label="แผนสะสม" :class="{ 'is-num': !wide }">{{ cell(row.plan_cum) }}</td>
+									<td data-label="จริงรายเดือน" :class="{ 'is-num': !wide }">{{ cell(row.actual) }}</td>
+									<td data-label="จริงสะสม" :class="{ 'is-num': !wide }">{{ cell(row.actual_cum) }}</td>
+									<td :class="{ 'is-short': row.variance < -0.5, 'is-num': !wide }" data-label="ส่วนต่างสะสม">{{ signed(row.variance) }}</td>
 								</tr>
 							</tbody>
 						</table>
@@ -88,8 +73,8 @@
 				<section v-else class="ss-fin-card">
 					<h3 class="ss-fin-title">ต้นทุนตามหมวด</h3>
 					<p class="ss-fin-note">ใช้จริง = บัญชีค่าใช้จ่ายที่ผูก Project · ผูกพัน = PO ที่ยังไม่ตั้งหนี้ · งานเสร็จ {{ pct(d.cost.progress) }}</p>
-					<div class="rb-month ss-fin-table">
-						<table>
+					<div :class="wide ? 'rb-month ss-fin-table' : 'ss-table-wrap'">
+						<table :class="{ 'ss-table ss-table--list ss-table--stack': !wide }">
 							<thead>
 								<tr>
 									<th class="is-name">หมวด</th>
@@ -102,12 +87,12 @@
 							</thead>
 							<tbody>
 								<tr v-for="row in d.cost.rows" :key="row.category ?? '_none'">
-									<th class="is-name" :title="row.label">{{ row.label }}</th>
-									<td>{{ row.budget ? money(row.budget) : "-" }}</td>
-									<td>{{ money(row.actual) }}</td>
-									<td>{{ row.committed ? money(row.committed) : "-" }}</td>
-									<td :class="{ 'is-short': row.remaining < 0 }">{{ cell(row.remaining) }}</td>
-									<td class="is-text">
+									<component :is="name_tag" class="is-name" :class="{ 'is-primary': !wide }" :title="row.label" data-label="หมวด">{{ row.label }}</component>
+									<td data-label="งบ" :class="{ 'is-num': !wide }">{{ row.budget ? money(row.budget) : "-" }}</td>
+									<td data-label="ใช้จริง" :class="{ 'is-num': !wide }">{{ money(row.actual) }}</td>
+									<td data-label="ผูกพัน" :class="{ 'is-num': !wide }">{{ row.committed ? money(row.committed) : "-" }}</td>
+									<td :class="{ 'is-short': row.remaining < 0, 'is-num': !wide }" data-label="คงเหลือ">{{ cell(row.remaining) }}</td>
+									<td class="is-text" data-label="ใช้ไปเทียบงาน">
 										<div class="ss-fin-bar-cell">
 											<div class="ss-fin-bar" :title="`ใช้จริง ${pct(row.actual_pct)} · รวมผูกพัน ${pct(row.used)} · งานเสร็จ ${pct(d.cost.progress)}`">
 												<i class="is-actual" :style="{ width: bar(row.actual, row.budget) }"></i>
@@ -119,16 +104,16 @@
 									</td>
 								</tr>
 							</tbody>
-							<tfoot>
+							<component :is="wide ? 'tfoot' : 'tbody'">
 								<tr>
-									<th class="is-name">{{ d.cost.total.label }}</th>
-									<td>{{ d.cost.total.budget ? money(d.cost.total.budget) : "-" }}</td>
-									<td>{{ money(d.cost.total.actual) }}</td>
-									<td>{{ money(d.cost.total.committed) }}</td>
-									<td :class="{ 'is-short': d.cost.total.remaining < 0 }">{{ cell(d.cost.total.remaining) }}</td>
-									<td class="is-text"><span class="ss-tag" :class="`tone-${COST_TONES[d.cost.total.tone]}`">{{ COST_NOTES[d.cost.total.tone] }}</span></td>
+									<component :is="name_tag" class="is-name" :class="{ 'is-primary': !wide }" data-label="หมวด">{{ d.cost.total.label }}</component>
+									<td data-label="งบ" :class="{ 'is-num': !wide }">{{ d.cost.total.budget ? money(d.cost.total.budget) : "-" }}</td>
+									<td data-label="ใช้จริง" :class="{ 'is-num': !wide }">{{ money(d.cost.total.actual) }}</td>
+									<td data-label="ผูกพัน" :class="{ 'is-num': !wide }">{{ money(d.cost.total.committed) }}</td>
+									<td :class="{ 'is-short': d.cost.total.remaining < 0, 'is-num': !wide }" data-label="คงเหลือ">{{ cell(d.cost.total.remaining) }}</td>
+									<td class="is-text" data-label="ใช้ไปเทียบงาน"><span class="ss-tag" :class="`tone-${COST_TONES[d.cost.total.tone]}`">{{ COST_NOTES[d.cost.total.tone] }}</span></td>
 								</tr>
-							</tfoot>
+							</component>
 						</table>
 					</div>
 					<div class="ss-fin-legend">
@@ -153,8 +138,8 @@
 						<h3 class="ss-fin-title">Earned Value</h3>
 						<p class="ss-fin-note">BAC {{ money(d.evm.bac) }} · PV {{ money(d.evm.pv) }} · EV {{ money(d.evm.ev) }} · AC {{ money(d.evm.ac) }}</p>
 						<MoneyChart v-if="d.evm.series.length > 1" :points="d.evm.series" :series="EVM_SERIES" :aria="`PV ${money(d.evm.pv)} EV ${money(d.evm.ev)} AC ${money(d.evm.ac)}`" />
-						<div class="rb-month ss-fin-table">
-							<table>
+						<div :class="wide ? 'rb-month ss-fin-table' : 'ss-table-wrap'">
+							<table :class="{ 'ss-table ss-table--list ss-table--stack': !wide }">
 								<thead>
 									<tr>
 										<th class="is-name">วันที่</th>
@@ -165,10 +150,10 @@
 								</thead>
 								<tbody>
 									<tr v-for="row in d.evm.series" :key="row.date">
-										<th class="is-name">{{ thai_date(row.date, { year: true }) }}</th>
-										<td>{{ money(row.pv) }}</td>
-										<td>{{ money(row.ev) }}</td>
-										<td>{{ money(row.ac) }}</td>
+										<component :is="name_tag" class="is-name" :class="{ 'is-primary': !wide }" data-label="วันที่">{{ thai_date(row.date, { year: true }) }}</component>
+										<td data-label="PV" :class="{ 'is-num': !wide }">{{ money(row.pv) }}</td>
+										<td data-label="EV" :class="{ 'is-num': !wide }">{{ money(row.ev) }}</td>
+										<td data-label="AC" :class="{ 'is-num': !wide }">{{ money(row.ac) }}</td>
 									</tr>
 								</tbody>
 							</table>
@@ -187,7 +172,6 @@ import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
 import { boot, money, remember_tab, state, thai_date } from "../../../shared/api.js";
 import { use_wide } from "../../../shared/table.js";
 import { MONTHS } from "../pm/planner/time_axis.js";
@@ -195,6 +179,8 @@ import MoneyChart from "./MoneyChart.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import { finance, load_finance, today } from "./finance_data.js";
 
+// ชื่อเซลล์แรก: จอกว้าง = th (หัวแถวตาราง) มือถือ = td (หัวการ์ด .is-primary)
+const name_tag = computed(() => (wide.value ? "th" : "td"));
 const TABS = [
 	{ value: "cash", label: "Cash Flow" },
 	{ value: "cost", label: "ต้นทุน" },

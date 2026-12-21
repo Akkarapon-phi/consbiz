@@ -1,23 +1,9 @@
 <template>
 	<div>
-		<TopBar title="รับของ" :subtitle="state.project?.project_name">
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="รับของ" :subtitle="state.project?.project_name" />
 
 		<div class="ss-content">
 			<ListHead
-				v-if="wide"
 				v-model="tab"
 				:tabs="tabs"
 				v-model:search="txt"
@@ -37,7 +23,6 @@
 					</button>
 				</template>
 			</ListHead>
-			<Segmented v-else v-model="tab" :options="tabs" />
 
 			<Transition name="ss-fade" mode="out-in">
 				<div v-if="tab === 'pending'" key="pending">
@@ -253,7 +238,6 @@
 import { computed, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";

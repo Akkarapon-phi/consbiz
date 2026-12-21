@@ -78,7 +78,7 @@
 								<!-- ตาราง (หน่วยแปลงของสินค้า) -->
 								<template v-else-if="f.type === 'table'">
 									<div class="ss-table-wrap">
-										<table class="ss-table ss-table--list">
+										<table class="ss-table ss-table--list ss-table--stack">
 											<thead>
 												<tr>
 													<th
@@ -101,6 +101,7 @@
 														v-for="c in f.columns"
 														:key="c.fieldname"
 														:class="{ 'is-num': is_num(c) }"
+														:data-label="c.label"
 													>
 														<template v-if="!editable(f)">{{
 															is_num(c)
@@ -127,7 +128,7 @@
 															class="ss-input"
 														/>
 													</td>
-													<td v-if="editable(f)" class="col-nowrap">
+													<td v-if="editable(f)" class="col-nowrap col-actions">
 														<button
 															type="button"
 															class="ss-icon-btn"

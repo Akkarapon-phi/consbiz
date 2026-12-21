@@ -1,14 +1,10 @@
 <template>
 	<div><TopBar title="บัญชีแยกประเภท" />
 		<div class="ss-content">
-			<ListHead v-if="wide" v-model:search="search" search_placeholder="ค้นหาเลขที่หรือชื่อบัญชี" @refresh="load">
+			<ListHead v-model:search="search" search_placeholder="ค้นหาเลขที่หรือชื่อบัญชี" @refresh="load">
 				<template #lead><h2 class="ss-section-title">ผังบัญชี</h2></template>
 				<template #filters><label class="ss-tool"><input v-model="hide_zero" type="checkbox" /> ซ่อนบัญชียอดศูนย์</label><ProjectFilter /></template>
 			</ListHead>
-			<template v-else>
-				<label class="ss-search"><Icon name="search" :size="16" /><input v-model="search" type="search" placeholder="ค้นหาเลขที่หรือชื่อบัญชี" /></label>
-				<div class="chart-filters"><label class="ss-tool"><input v-model="hide_zero" type="checkbox" /> ซ่อนบัญชียอดศูนย์</label><ProjectFilter /></div>
-			</template>
 			<ListCard :on="wide">
 				<Empty v-if="failed" icon="alert" title="โหลดผังบัญชีไม่สำเร็จ" /><Skeleton v-else-if="!data" />
 				<Empty v-else-if="!rows.length" icon="list" title="ไม่พบบัญชี" />
@@ -54,7 +50,6 @@ const indent=r=>({"--depth":r.depth});
 const open=r=>{if(!r.is_group) go("acc-ledger-account",{name:r.name});};
 </script>
 <style scoped>
-.chart-filters{display:flex;flex-wrap:wrap;gap:6px}
 .tree-label{display:flex;align-items:center;gap:8px;padding-inline-start:calc(var(--depth,0) * 14px)}
 .chart-card{--ind:calc(min(var(--depth), 5) * 5px);margin-inline-start:var(--ind);width:calc(100% - var(--ind));box-sizing:border-box;text-align:start}.chart-card .tree-label{padding:0}
 </style>

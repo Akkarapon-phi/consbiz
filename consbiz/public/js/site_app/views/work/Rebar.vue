@@ -2,20 +2,7 @@
      API consbiz/bar_cut_app.py หน้าแผน = RebarPlan.vue -->
 <template>
 	<div>
-		<TopBar title="แผนการตัด" :subtitle="state.project?.project_name">
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="แผนการตัด" :subtitle="state.project?.project_name" />
 
 		<div class="ss-content">
 			<LoadError v-if="failed" @retry="load" />
@@ -48,7 +35,6 @@
 				</div>
 
 				<ListHead
-					v-if="wide"
 					model-value="all"
 					:tabs="[{ value: 'all', label: 'แผนตัดเหล็ก', count: rows.length }]"
 					v-model:search="txt"
@@ -58,16 +44,12 @@
 					@refresh="load"
 					@create="create"
 				/>
-				<label v-else class="ss-search">
-					<Icon name="search" :size="17" />
-					<input v-model="txt" type="search" placeholder="ค้นหาแผนตัดเหล็ก" />
-				</label>
 
 				<Empty
 					v-if="!rows.length"
 					icon="list-ordered"
 					title="ยังไม่มีแผนตัดเหล็ก"
-					text="กดปุ่ม + เพิ่มเหล็กที่ต้องตัด ระบบจัดการตัดให้เหลือเศษน้อยที่สุด"
+					text="กดปุ่ม แผนตัดเหล็ก เพื่อเพิ่มเหล็กที่ต้องตัด ระบบจัดการตัดให้เหลือเศษน้อยที่สุด"
 				/>
 				<Empty v-else-if="!shown.length" icon="search" title="ไม่พบรายการ" />
 				<DataTable v-else-if="wide" :rows="shown" :columns="COLUMNS" @open="open">
@@ -126,20 +108,6 @@
 				</div>
 			</template>
 		</div>
-
-		<Teleport to="#ss-layer">
-			<Transition name="ss-pop">
-				<button
-					v-if="rows && !wide && boot.can.bar_cut_write"
-					type="button"
-					class="ss-fab"
-					@click="create"
-				>
-					<Icon name="plus" :size="26" :stroke="2.6" />
-					<span>แผนตัดเหล็ก</span>
-				</button>
-			</Transition>
-		</Teleport>
 	</div>
 </template>
 

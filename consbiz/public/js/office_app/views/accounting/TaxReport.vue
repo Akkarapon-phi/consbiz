@@ -1,7 +1,14 @@
 <!-- รายการภาษีและรายงานยื่นแบบ ใช้เดือนและสาขาชุดเดียวกัน -->
 <template>
 	<div>
-		<KindList v-if="is_list" class="tax-list" :list_params="list_params" @filter="tab = $event">
+		<KindList
+			v-if="is_list"
+			class="tax-list"
+			:list_params="list_params"
+			:filter_count="list_filter_count"
+			@clear-filters="address = null"
+			@filter="tab = $event"
+		>
 			<template v-if="report" #tools>
 				<SelectBox
 					v-if="tabs.length > 1"
@@ -29,8 +36,10 @@
 					v-model:month="month"
 					v-model:address="address"
 					:addresses="addresses"
-					@shift="shift"
 				/>
+			</template>
+			<template #filter_sheet>
+				<TaxReportFilters v-model:month="month" v-model:address="address" :addresses="addresses" />
 			</template>
 			<template #totals="{ rows }"><TaxTotals :rows="rows" /></template>
 		</KindList>
@@ -45,7 +54,14 @@
 					</div>
 				</template>
 			</div>
-			<ListHead v-if="wide" v-model="report" :tabs="tabs">
+			<ListHead
+				v-model="report"
+				:tabs="tabs"
+				:filter_count="address ? 1 : 0"
+				filter_clearable
+				@clear-filters="address = null"
+				:on-filters="wide ? null : open_filters"
+			>
 				<template #tools>
 					<button
 						type="button"
@@ -79,34 +95,18 @@
 						v-model:month="month"
 						v-model:address="address"
 						:addresses="addresses"
-						@shift="shift"
 					/>
 				</template>
 			</ListHead>
-			<template v-else>
-				<Segmented v-model="report" :options="tabs" />
-				<TaxReportFilters
-					v-model:month="month"
-					v-model:address="address"
-					:addresses="addresses"
-					@shift="shift"
-				/>
-				<div class="acc-month">
-					<button
-						type="button"
-						class="ss-icon-btn"
-						:disabled="printing || !data"
-						title="พิมพ์รายงาน"
-						aria-label="พิมพ์รายงาน"
-						@click="preview"
-					>
-						<Icon name="printer" :size="17" />
-					</button>
-					<a class="ss-icon-btn" :href="excel_url" aria-label="Excel"
-						><Icon name="file" :size="18"
-					/></a>
+			<!-- มือถือ: เดือนและสาขาอยู่ในแผ่นตัวกรอง (slot filters ซ่อนบนมือถือ) -->
+			<Sheet :open="filter_sheet" title="ตัวกรอง" @close="filter_sheet = false">
+				<div class="ss-form">
+					<TaxReportFilters v-model:month="month" v-model:address="address" :addresses="addresses" />
 				</div>
-			</template>
+				<template #footer>
+					<button type="button" class="ss-btn ss-btn--primary ss-grow" @click="filter_sheet = false">ปิด</button>
+				</template>
+			</Sheet>
 
 			<ListCard :on="wide">
 				<Empty v-if="failed" icon="alert" title="โหลดรายงานไม่สำเร็จ" />
@@ -153,7 +153,7 @@ import TaxReportTable from "./TaxReportTable.vue";
 import { computed, ref, watch } from "vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
+import Sheet from "../../../shared/components/Sheet.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -197,7 +197,10 @@ const wide = use_wide();
 const params = state.route.params;
 const report = ref(tabs.some((t) => t.value === params.report) ? params.report : tabs[0]?.value);
 const tab = ref(TAX_STATUS_FILTERS.some((t) => t.value === params.tab) ? params.tab : "submitted");
-const { month, address, addresses, list_params, shift } = use_tax_period();
+const { month, address, addresses, list_params } = use_tax_period();
+const filter_sheet = ref(false);
+const list_filter_count = computed(() => (address.value ? 1 : 0) + (state.project ? 1 : 0));
+const open_filters = () => (filter_sheet.value = true);
 const data = ref(null);
 const loading = ref(false);
 const printing = ref(false);
@@ -319,10 +322,5 @@ if (is_list) {
 <style scoped>
 .tax-list {
 	display: contents;
-}
-.acc-month {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
 }
 </style>

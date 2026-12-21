@@ -201,7 +201,7 @@ load();
 }
 .hrs-section h3 { margin: 0; font-size: var(--ss-fs); font-weight: 650; }
 .hrs-section span { color: var(--ss-muted); font-size: var(--ss-fs-sm); }
-.hrs-fix-all { margin-left: auto; height: 30px; padding: 0 12px; border-radius: 999px; gap: 4px; }
+.hrs-fix-all { margin-left: auto; gap: 4px; }
 .hrs-check { align-items: flex-start; }
 .hrs-icon {
 	display: grid;

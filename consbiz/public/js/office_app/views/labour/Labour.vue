@@ -8,20 +8,7 @@
 -->
 <template>
 	<div>
-		<TopBar title="ลงเวลาคนงาน" :subtitle="state.project?.project_name">
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load(anchor)"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="ลงเวลาคนงาน" :subtitle="state.project?.project_name" />
 
 		<div class="ss-content">
 			<Skeleton v-if="data === null" :rows="6" />
@@ -56,9 +43,8 @@
 				</div>
 
 				<ListHead
-					v-if="wide"
 					v-model="team_tab"
-					:tabs="many_teams ? undefined : team_tabs"
+					:tabs="many_teams && wide ? undefined : team_tabs"
 					v-model:search="txt"
 					search_placeholder="ค้นหาชื่อ ตำแหน่ง ทีม"
 					:loading="loading"
@@ -70,7 +56,7 @@
 					@create="approve"
 				>
 					<!-- ทีมเยอะ (เกิน TAB_LIMIT) แท็บล้นแถบ: เหลือ "ทั้งหมด" + ทีมที่เลือก แล้วเลือกทีมจากรายการค้นหาได้ -->
-					<template v-if="many_teams" #lead>
+					<template v-if="many_teams && wide" #lead>
 						<div class="lb-team-switch">
 							<StatusTabs v-model="team_tab" :options="compact_tabs" />
 							<button type="button" class="ss-btn ss-btn--soft ss-list-create" @click="team_picker = true">
@@ -79,6 +65,33 @@
 								<span v-if="idle_teams" class="ss-tab-count lb-idle" :title="`ยังไม่ได้ลงวันที่ ${day_no(fill_day)}`">{{ idle_teams }}</span>
 							</button>
 						</div>
+					</template>
+					<!-- มือถือ: รอบ + เลขใบใต้แท็บทีม (wrap ใต้แท็บ) -->
+					<template v-else-if="!wide" #lead>
+						<span class="lb-period lb-period--phone">
+							<button type="button" class="ss-icon-btn" aria-label="รอบก่อน" @click="go_period(-1)">
+								<Icon name="chevron-left" :size="17" />
+							</button>
+							<button
+								v-if="can_set_period"
+								type="button"
+								class="lb-period-label lb-period-edit"
+								title="ปรับช่วงของรอบนี้ (เช่น จ่ายเร็วก่อนวันหยุด)"
+								@click="open_period"
+							>
+								{{ period_label }} <Icon name="pen" :size="12" />
+							</button>
+							<span v-else class="lb-period-label">{{ period_label }}</span>
+							<button type="button" class="ss-icon-btn" aria-label="รอบถัดไป" :disabled="data.to_date >= data.today" @click="go_period(1)">
+								<Icon name="chevron-right" :size="17" />
+							</button>
+						</span>
+						<span v-if="data.timesheet" class="lb-doc">
+							{{ data.timesheet }}
+							<span class="ss-tag" :class="data.docstatus === 1 ? 'tone-green' : 'tone-amber'">{{
+								data.docstatus === 1 ? "อนุมัติแล้ว" : "ร่าง"
+							}}</span>
+						</span>
 					</template>
 					<template #tools>
 						<button
@@ -90,7 +103,7 @@
 						>
 							<Icon :name="all_collapsed ? 'chevrons-down' : 'chevrons-up'" :size="17" />
 						</button>
-						<span class="lb-period">
+						<span v-if="wide" class="lb-period">
 							<button type="button" class="ss-icon-btn" title="รอบก่อน" aria-label="รอบก่อน" @click="go_period(-1)">
 								<Icon name="chevron-left" :size="17" />
 							</button>
@@ -115,7 +128,7 @@
 								<Icon name="chevron-right" :size="17" />
 							</button>
 						</span>
-						<span v-if="data.timesheet" class="lb-doc">
+						<span v-if="data.timesheet && wide" class="lb-doc">
 							{{ data.timesheet }}
 							<span class="ss-tag" :class="data.docstatus === 1 ? 'tone-green' : 'tone-amber'">{{
 								data.docstatus === 1 ? "อนุมัติแล้ว" : "ร่าง"
@@ -124,10 +137,11 @@
 						<button
 							v-if="data.can_add_worker && data.can_edit"
 							type="button"
-							class="ss-btn ss-btn--soft ss-list-create"
+							:class="wide ? 'ss-btn ss-btn--soft ss-list-create' : 'ss-icon-btn'"
+							:aria-label="wide ? undefined : 'คนงานใหม่'"
 							@click="open_add"
 						>
-							<Icon name="plus" :size="16" /> คนงานใหม่
+							<Icon name="plus" :size="wide ? 16 : 17" /><template v-if="wide"> คนงานใหม่</template>
 						</button>
 						<button
 							v-if="data.can_print"
@@ -141,52 +155,6 @@
 						</button>
 					</template>
 				</ListHead>
-
-				<div v-if="!wide" class="lb-mobile-head">
-					<span class="lb-period">
-						<button type="button" class="ss-icon-btn" aria-label="รอบก่อน" @click="go_period(-1)">
-							<Icon name="chevron-left" :size="20" />
-						</button>
-						<button
-								v-if="can_set_period"
-								type="button"
-								class="lb-period-label lb-period-edit"
-								title="ปรับช่วงของรอบนี้ (เช่น จ่ายเร็วก่อนวันหยุด)"
-								@click="open_period"
-							>
-								{{ period_label }} <Icon name="pen" :size="12" />
-							</button>
-							<span v-else class="lb-period-label">{{ period_label }}</span>
-						<button type="button" class="ss-icon-btn" aria-label="รอบถัดไป" :disabled="data.to_date >= data.today" @click="go_period(1)">
-							<Icon name="chevron-right" :size="20" />
-						</button>
-					</span>
-					<SelectBox v-model="team_tab" :options="team_tabs.map((t) => ({ value: t.value, label: `${t.label} (${t.count})${t.alert ? ' •' : ''}` }))" label="ทีม" />
-					<input v-model="txt" class="ss-input" placeholder="ค้นหาชื่อ ตำแหน่ง" />
-					<div class="lb-mobile-actions">
-						<span v-if="data.timesheet" class="lb-doc">
-							{{ data.timesheet }}
-							<span class="ss-tag" :class="data.docstatus === 1 ? 'tone-green' : 'tone-amber'">{{
-								data.docstatus === 1 ? "อนุมัติแล้ว" : "ร่าง"
-							}}</span>
-						</span>
-						<button v-if="data.can_add_worker && data.can_edit" type="button" class="ss-icon-btn" aria-label="คนงานใหม่" @click="open_add">
-							<Icon name="plus" :size="20" />
-						</button>
-						<button v-if="data.can_print" type="button" class="ss-icon-btn" aria-label="พิมพ์" @click="open_print">
-							<Icon name="printer" :size="20" />
-						</button>
-						<button
-							v-if="data.can_submit"
-							type="button"
-							class="ss-btn ss-btn--primary"
-							:disabled="busy || dirty_count > 0"
-							@click="approve"
-						>
-							อนุมัติรอบนี้
-						</button>
-					</div>
-				</div>
 
 				<!-- จอ ≥768: หัวรายการ + การ์ดตาราง (ListCard) ติดกันเป็นการ์ดเดียว คำอธิบายอยู่ท้ายการ์ด (แบบ HrAttendance) -->
 				<ListCard :on="wide">
@@ -569,7 +537,6 @@ import StatusTabs from "../../../shared/components/StatusTabs.vue";
 import Stepper from "../../../shared/components/Stepper.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import WorkerSheet from "./WorkerSheet.vue";
-import SelectBox from "../../../shared/components/SelectBox.vue";
 import { matches } from "../../../shared/table.js";
 import Sheet from "../../../shared/components/Sheet.vue";
 import MoneyInput from "../../../shared/components/MoneyInput.vue";
@@ -1311,13 +1278,7 @@ load(anchor.value);
 	font-weight: 400;
 	opacity: 0.7;
 }
-.lb-mobile-head {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	margin-bottom: 8px;
-}
-.lb-mobile-head .lb-period {
+.lb-period--phone {
 	justify-content: space-between;
 }
 .lb-team-switch {
@@ -1369,15 +1330,6 @@ load(anchor.value);
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-}
-.lb-mobile-actions {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 8px;
-}
-.lb-mobile-actions .lb-doc {
-	margin-right: auto;
 }
 .lb-mobile-team {
 	display: flex;

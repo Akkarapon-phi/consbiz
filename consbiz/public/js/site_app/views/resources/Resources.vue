@@ -27,10 +27,7 @@
 			</template>
 		</TopBar>
 		<div class="ss-content ss-content--full">
-			<ListHead v-if="wide" class="ss-res-head" :model-value="view" :tabs="TABS" @update:model-value="open_pane" />
-			<div v-else class="ss-res-head">
-				<Segmented :model-value="view" :options="TABS" @update:model-value="open_pane" />
-			</div>
+			<ListHead class="ss-res-head" :model-value="view" :tabs="TABS" @update:model-value="open_pane" />
 			<Skeleton v-if="!board.loaded.value" :rows="6" />
 			<Empty
 				v-else-if="!board.planner.data"
@@ -48,7 +45,6 @@ import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
 import ResourcePane from "../pm/planner/ResourcePane.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import { boot, go, state } from "../../../shared/api.js";

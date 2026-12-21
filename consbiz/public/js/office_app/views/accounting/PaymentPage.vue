@@ -64,7 +64,7 @@
 				<section class="ss-card">
 					<h2 class="ss-section-title">ใบแจ้งหนี้ที่ตัดหนี้</h2>
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list">
+						<table class="ss-table ss-table--list ss-table--stack">
 							<thead>
 								<tr>
 									<th>เอกสาร</th>
@@ -81,16 +81,16 @@
 									:class="{ 'is-static': !r.kind }"
 									@click="r.kind && open_doc(r.kind, r.name)"
 								>
-									<td>
+									<td class="is-primary" data-label="เอกสาร">
 										<span class="ss-doc-no">{{ r.name }}</span>
 										<small>{{ DOCTYPE_LABEL[r.doctype] || r.doctype }}</small>
 									</td>
-									<td class="is-num">{{ money(r.total_amount) }}</td>
-									<td class="is-num">{{ money(r.outstanding_amount) }}</td>
-									<td class="is-num">
+									<td class="is-num" data-label="ยอดใบแจ้งหนี้">{{ money(r.total_amount) }}</td>
+									<td class="is-num" data-label="ค้างก่อนรายการนี้">{{ money(r.outstanding_amount) }}</td>
+									<td class="is-num" data-label="ตัดหนี้">
 										<b>{{ money(r.allocated_amount) }}</b>
 									</td>
-									<ModifiedCell :value="r.modified" :row="r" />
+									<ModifiedCell data-label="แก้ไขล่าสุด" :value="r.modified" :row="r" />
 								</tr>
 							</tbody>
 						</table>
@@ -100,7 +100,7 @@
 				<section v-if="doc.deductions.length" class="ss-card">
 					<h2 class="ss-section-title">รายการหัก</h2>
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list">
+						<table class="ss-table ss-table--list ss-table--stack">
 							<thead>
 								<tr>
 									<th>รายการ</th>
@@ -111,17 +111,17 @@
 							</thead>
 							<tbody>
 								<tr v-for="(d, i) in doc.deductions" :key="i" class="is-static">
-									<td>
+									<td class="is-primary" data-label="รายการ">
 										<span class="ss-cell-main">{{
 											d.description || "—"
 										}}</span>
 										<small v-if="d.wht_type">{{ d.wht_type }}</small>
 									</td>
-									<td>{{ d.account }}</td>
-									<td class="is-num">
+									<td data-label="บัญชี">{{ d.account }}</td>
+									<td class="is-num" data-label="ฐานภาษี">
 										{{ d.wht_base ? money(d.wht_base) : "—" }}
 									</td>
-									<td class="is-num">
+									<td class="is-num" data-label="ยอด">
 										<b>{{ money(d.amount) }}</b>
 									</td>
 								</tr>

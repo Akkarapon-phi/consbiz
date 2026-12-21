@@ -1,23 +1,9 @@
 <template>
 	<div :class="{ 'ss-has-bar': tab === 'new' && cart.length }">
-		<TopBar title="เบิกวัสดุ" :subtitle="state.project?.project_name">
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="เบิกวัสดุ" :subtitle="state.project?.project_name" />
 
 		<div class="ss-content">
 			<ListHead
-				v-if="wide"
 				v-model="tab"
 				:tabs="TABS"
 				v-model:search="txt"
@@ -25,17 +11,9 @@
 				:loading="loading"
 				@refresh="load"
 			/>
-			<Segmented v-else v-model="tab" :options="TABS" />
 
 			<Transition name="ss-fade" mode="out-in">
 				<div v-if="tab === 'new'" key="new">
-					<div v-if="!wide" class="ss-search ss-search--sticky">
-						<Icon name="search" :size="18" />
-						<input v-model="txt" type="search" placeholder="ค้นหาวัสดุในคลัง" />
-						<button v-if="txt" type="button" class="ss-search-clear" @click="txt = ''">
-							<Icon name="x" :size="16" />
-						</button>
-					</div>
 					<LoadError v-if="stock_failed" @retry="load" />
 					<Skeleton v-else-if="stock === null" />
 					<Empty
@@ -210,7 +188,7 @@
 							}}</span></span
 						>
 						<span>รายการเบิก</span>
-						<Icon name="chevron-down" :size="18" style="transform: rotate(180deg)" />
+						<Icon name="chevron-up" :size="18" />
 					</button>
 					<button
 						type="button"
@@ -333,7 +311,6 @@
 import { computed, inject, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
 import Empty from "../../../shared/components/Empty.vue";

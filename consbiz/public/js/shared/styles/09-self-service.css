@@ -151,6 +151,15 @@
 	gap: 4px;
 	font-weight: 600;
 }
+.ss-dayoff-full {
+	margin-left: auto;
+}
+/* มือถือ: สองวันเป็นแถวเต็มความกว้างเรียงลง (ข้อความไม่หักหลายบรรทัด) */
+@media (max-width: 767px) {
+	.ss-dayoff-days {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
 .ss-dayoff-day.is-mine {
 	border-color: var(--ss-brand);
 	background: var(--ss-brand-soft);
@@ -213,6 +222,38 @@
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	gap: 10px;
 	width: 100%;
+}
+/* มือถือ: ไม่อนุมัติ 40% / อนุมัติ 60% (ป้าย "อนุมัติ ส่งผู้บริหาร" ยาว) */
+@media (max-width: 767px) {
+	.ss-review-actions {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	}
+}
+.ss-input.is-invalid {
+	border-color: var(--ss-danger);
+}
+/* KpiCard 3 ใบในกริด 2 คอลัมน์ (ต่ำกว่า 640px ตาม .ss-kcards ใน 11-theme-soft.css): ใบสุดท้ายเต็มแถว ไม่ให้เหลือครึ่งแถว */
+@media (max-width: 639px) {
+	.ss-kcards--span-last > :last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+}
+/* ปุ่มตา ซ่อน/แสดงตัวเลข (ชุดไอคอนไม่มี eye-off: ซ้อนเส้นเฉียงเมื่อซ่อนอยู่) */
+.ss-pay-eye {
+	position: relative;
+}
+.ss-pay-eye.is-off::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 22px;
+	height: 2px;
+	border-radius: 1px;
+	background: currentColor;
+	box-shadow: 0 0 0 1.5px var(--ss-surface);
+	transform: translate(-50%, -50%) rotate(-45deg);
+	pointer-events: none;
 }
 /* ลา */
 .ss-leave-side {
@@ -459,7 +500,7 @@
 .ss-work-greeting h1 {
 	margin: 0;
 	color: var(--ss-work-ink);
-	font-size: 26px;
+	font-size: var(--ss-fs-2xl);
 	font-weight: 650;
 	line-height: 1.25;
 }
@@ -556,7 +597,7 @@
 .ss-work-progress strong {
 	display: block;
 	margin-top: 4px;
-	font-size: 38px;
+	font-size: calc(var(--ss-fs-2xl) * 1.6);
 	font-weight: 700;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -816,7 +857,7 @@
 .ss-self-time {
 	display: block;
 	margin-top: 4px;
-	font-size: 38px;
+	font-size: calc(var(--ss-fs-2xl) * 1.6);
 	font-weight: 700;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -843,6 +884,19 @@
 .ss-self-place.is-danger { color: var(--ss-danger); background: var(--ss-danger-soft); }
 .ss-self-issue { margin: 10px 0 0; }
 .ss-self-clock-actions .ss-btn { gap: 6px; }
+/* มือถือ: ลงเวลา = ปุ่มหลักเต็มความกว้างขนาด --lg (52px) "แจ้งมาทำงาน" ปุ่มรองอยู่ใต้ (ขนาดมาตรฐาน 44px) */
+@media (max-width: 767px) {
+	.ss-self-clock-actions {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ss-self-clock-actions .ss-btn {
+		height: auto;
+		min-height: var(--ss-hit);
+	}
+	.ss-self-clock-actions .ss-btn--primary {
+		min-height: 52px;
+	}
+}
 /* ลงเวลาออก = ปุ่มสีทอง (สีเดียวกับตัวเลขเด่น) */
 .ss-self-clock.is-out .ss-self-clock-actions .ss-btn--primary {
 	color: var(--ss-on-brand);
@@ -968,7 +1022,7 @@
 	font-size: var(--ss-fs-sm);
 }
 .ss-pay-amount {
-	font-size: 32px;
+	font-size: calc(var(--ss-fs-2xl) * 1.35);
 	font-weight: 700;
 	line-height: 1.15;
 	font-variant-numeric: tabular-nums;
@@ -1019,4 +1073,44 @@
 }
 .ss-global-state.is-2 { color: var(--ss-danger); background: var(--ss-danger-soft); }
 
+}
+
+/* ผู้รับเหมา: ใบเบิกที่ถูกส่งกลับ = ปุ่มแถวเต็มความกว้าง (แตะง่าย ไม่ใช่ลิงก์ในบรรทัด) */
+.ss-notice-text:has(> .ss-returned-link) {
+	display: grid;
+	gap: 6px;
+	margin-top: 6px;
+}
+.ss-returned-link {
+	justify-content: space-between;
+	text-align: left;
+}
+.ss-returned-link > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* ฟอร์มสามช่อง (ClaimForm: วันที่เบิก / งานตั้งแต่ / ถึง): ต่ำกว่า 480px เรียงลง (ตาม .ss-form-row) 480-767px สามคอลัมน์ ไม่ให้ "ถึง" เหลือโดดเดี่ยว */
+@media (min-width: 480px) and (max-width: 767px) {
+	.ss-form-row--3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+/* การ์ดซ้อนการ์ดบนมือถือ (AgreementView): รายการ facts ในการ์ดไม่มีกรอบ/เงาซ้ำ */
+@media (max-width: 767px) {
+	.ss-card > .ss-facts {
+		padding: 0;
+		box-shadow: none;
+		background: none;
+	}
+}
+
+/* ตั้งค่าสิทธิ์ (ตารางเมทริกซ์ เลื่อนแนวนอน): มือถือลดความกว้างคอลัมน์ชื่อที่ตรึงไว้ เหลือที่ให้ช่องสวิตช์ (กฎอยู่ใน 08-desktop-boq-settings.css) */
+@media (max-width: 767px) {
+	.ss-perm-table .ss-perm-name {
+		min-width: 124px;
+		max-width: 150px;
+		padding: 4px 8px;
+		overflow-wrap: anywhere;
+	}
 }

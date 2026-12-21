@@ -6,14 +6,12 @@
      → ฟอร์มชุดเดียวกับ Self Service (shared/components/AdvanceForms.vue ส่ง employee) ใบที่รอเคลียร์ในแผงรายละเอียดมีปุ่ม "เคลียร์แทน" -->
 <template>
 	<div>
-		<TopBar :title="MODE.title">
-		</TopBar>
+		<TopBar :title="MODE.title" />
 
 		<div class="ss-content">
 			<ListHead
 				v-model:search="txt"
 				search_placeholder="ค้นหาชื่อพนักงาน เลขที่ หรือวัตถุประสงค์"
-				v-if="wide"
 				many
 				v-model="filter"
 				:tabs="tabs"
@@ -23,11 +21,6 @@
 				@refresh="load"
 				@create="start_behalf"
 			/>
-			<div v-else class="ss-tabs">
-				<button v-for="t in tabs" :key="t.value" type="button" class="ss-tab" :class="{ 'is-active': filter === t.value }" @click="filter = t.value">
-					{{ t.label }} <span class="ss-tab-count">{{ t.count }}</span>
-				</button>
-			</div>
 
 			<ListCard :on="wide">
 			<Skeleton v-if="data === null" :rows="5" />
@@ -127,15 +120,6 @@
 		</Sheet>
 
 		<ApprovalSheet :item="reviewing" @close="reviewing = null" @done="on_reviewed" />
-
-		<Teleport to="#ss-layer">
-			<Transition name="ss-pop">
-				<button v-if="data && !wide && can_act_on_behalf" type="button" class="ss-fab" @click="start_behalf">
-					<Icon name="plus" :size="26" :stroke="2.6" />
-					<span>บันทึกแทน</span>
-				</button>
-			</Transition>
-		</Teleport>
 
 		<!-- บันทึกแทน: เลือกพนักงาน → ประเภท -->
 		<Sheet :open="behalf.open" title="บันทึกแทนพนักงาน" subtitle="สำหรับพนักงานที่ส่งเองในแอปไม่ได้ ผ่านผู้อนุมัติตามปกติ" form @close="behalf.open = false">

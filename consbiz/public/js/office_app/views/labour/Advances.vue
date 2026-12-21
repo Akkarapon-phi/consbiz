@@ -4,20 +4,7 @@
      ร่างเดิมก่อนระบบอนุมัติ = ส่งเข้าขั้นตอน (ฟอร์มขอเบิกเติมค่าเดิม แทนที่ร่าง) หรือลบ พิมพ์ = Print Format "Labour Advance" (DocPrint) ปุ่มแต่ละขั้นตามสิทธิ์จาก server (can_review / can_pay / can_withdraw / can_cancel) -->
 <template>
 	<div>
-		<TopBar title="เบิกล่วงหน้า" :subtitle="state.project?.project_name">
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="เบิกล่วงหน้า" :subtitle="state.project?.project_name" />
 
 		<div class="ss-content">
 			<Skeleton v-if="data === null" />
@@ -54,7 +41,6 @@
 				</div>
 
 				<ListHead
-					v-if="wide"
 					v-model="tab"
 					:tabs="tabs"
 					v-model:search="txt"
@@ -64,7 +50,6 @@
 					@refresh="load"
 					@create="open_new"
 				/>
-				<StatusTabs v-else v-model="tab" :options="tabs" />
 
 				<ListCard :on="wide">
 					<Empty v-if="!shown.length" icon="inbox" :title="rows.length ? 'ไม่มีรายการ' : 'ยังไม่มีการเบิกล่วงหน้า'">
@@ -116,15 +101,6 @@
 				</ListCard>
 			</template>
 		</div>
-
-		<Teleport to="#ss-layer">
-			<Transition name="ss-pop">
-				<button v-if="!wide && data?.can_create" type="button" class="ss-fab" @click="open_new">
-					<Icon name="plus" :size="26" :stroke="2.6" />
-					<span>ขอเบิก</span>
-				</button>
-			</Transition>
-		</Teleport>
 
 		<!-- ขอเบิก (ส่งแทนคนงาน = รออนุมัติทันที ไม่ถามบัญชี ไม่จ่าย) -->
 		<Sheet :open="creating" title="ขอเบิกล่วงหน้า" :subtitle="`${state.project?.project_name || ''} · ผู้ขอ ${me}`" form @close="close_new">
@@ -475,7 +451,6 @@ import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
-import StatusTabs from "../../../shared/components/StatusTabs.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import Picker from "../../../shared/components/Picker.vue";

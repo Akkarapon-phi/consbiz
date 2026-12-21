@@ -278,7 +278,7 @@
 				<!-- รายการเงินได้ของ 50 ทวิ -->
 				<section v-if="is_wht" class="ss-card">
 					<div class="ss-table-wrap">
-						<table class="ss-table ss-table--list">
+						<table class="ss-table ss-table--list ss-table--stack">
 							<thead>
 								<tr>
 									<th>ประเภทเงินได้</th>
@@ -291,7 +291,7 @@
 							</thead>
 							<tbody>
 								<tr v-for="r in doc.items" :key="r._key" class="is-static">
-									<td class="col-nowrap">
+									<td class="is-primary col-nowrap" data-label="ประเภทเงินได้">
 										<SelectBox
 											v-if="editable"
 											v-model="r.type_of_income"
@@ -301,7 +301,7 @@
 										/>
 										<b v-else>{{ r.type_of_income }}</b>
 									</td>
-									<td>
+									<td data-label="คำอธิบาย">
 										<input
 											v-if="editable"
 											v-model="r.description"
@@ -309,7 +309,7 @@
 										/>
 										<template v-else>{{ r.description }}</template>
 									</td>
-									<td class="is-num">
+									<td class="is-num" data-label="จำนวนเงินที่จ่าย">
 										<MoneyInput
 											v-if="editable"
 											v-model="r.tax_base"
@@ -317,7 +317,7 @@
 										/>
 										<template v-else>{{ money(r.tax_base) }}</template>
 									</td>
-									<td class="is-num">
+									<td class="is-num" data-label="อัตรา %">
 										<input
 											v-if="editable"
 											v-model.number="r.tax_rate"
@@ -327,10 +327,10 @@
 										/>
 										<template v-else>{{ num(r.tax_rate) }}</template>
 									</td>
-									<td class="is-num">
+									<td class="is-num" data-label="ภาษีที่หัก">
 										<b>{{ money(tax_of(r)) }}</b>
 									</td>
-									<td v-if="editable" class="col-nowrap">
+									<td v-if="editable" class="col-nowrap col-actions">
 										<button
 											type="button"
 											class="ss-icon-btn"

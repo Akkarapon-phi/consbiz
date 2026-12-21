@@ -1,30 +1,6 @@
 <template>
 	<div class="report-filters">
-		<span class="acc-month">
-			<button
-				type="button"
-				class="ss-icon-btn"
-				aria-label="เดือนก่อน"
-				@click="$emit('shift', -1)"
-			>
-				<Icon name="chevron-left" :size="17" />
-			</button>
-			<DateInput
-				:model-value="month"
-				@update:model-value="$emit('update:month', $event)"
-				picker="month"
-				variant="tool"
-				label="เลือกเดือน"
-			/>
-			<button
-				type="button"
-				class="ss-icon-btn"
-				aria-label="เดือนถัดไป"
-				@click="$emit('shift', 1)"
-			>
-				<Icon name="chevron-right" :size="17" />
-			</button>
-		</span>
+		<MonthNav :model-value="month" @update:model-value="$emit('update:month', $event)" />
 		<SelectBox
 			v-if="addresses.length > 1"
 			:model-value="address"
@@ -37,8 +13,7 @@
 </template>
 
 <script setup>
-import Icon from "../../../shared/components/Icon.vue";
-import DateInput from "../../../shared/components/DateInput.vue";
+import MonthNav from "../../../shared/components/MonthNav.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
 
 defineProps({
@@ -46,12 +21,11 @@ defineProps({
 	address: String,
 	addresses: Array,
 });
-defineEmits(["shift", "update:month", "update:address"]);
+defineEmits(["update:month", "update:address"]);
 </script>
 
 <style scoped>
-.report-filters,
-.acc-month {
+.report-filters {
 	display: flex;
 	align-items: center;
 	gap: 4px;

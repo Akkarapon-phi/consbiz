@@ -1,14 +1,8 @@
 <template>
 	<div>
-		<TopBar title="บัญชีธนาคาร">
-			<template #actions>
-				<button v-if="!wide && can_create" type="button" class="ss-btn ss-btn--primary ss-list-create"
-					aria-label="สร้างบัญชีธนาคาร" @click="form = true"><Icon name="plus" :size="18" /></button>
-			</template>
-		</TopBar>
+		<TopBar title="บัญชีธนาคาร" />
 		<div class="ss-content">
 			<ListHead
-				v-if="wide"
 				v-model="filter"
 				:tabs="tabs"
 				v-model:search="search"
@@ -18,13 +12,6 @@
 				@create="form = true"
 				@refresh="load"
 			><template #filters><ProjectFilter /></template></ListHead>
-			<template v-else>
-				<label class="ss-search">
-					<Icon name="search" :size="17" />
-					<input v-model="search" type="search" placeholder="ค้นหาบัญชีธนาคาร" />
-				</label>
-				<Segmented v-model="filter" :options="tabs" /><ProjectFilter />
-			</template>
 			<ListCard :on="wide">
 				<Skeleton v-if="loading && !data" />
 				<Empty v-else-if="failed" icon="alert" title="โหลดบัญชีธนาคารไม่สำเร็จ" />
@@ -81,7 +68,6 @@ import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
-import Segmented from "../../../shared/components/Segmented.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";

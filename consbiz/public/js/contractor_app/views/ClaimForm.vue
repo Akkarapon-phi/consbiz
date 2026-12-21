@@ -40,7 +40,7 @@
 						<span class="ss-tag" :class="`tone-${doc.status_tone}`">{{ doc.status_label }}</span>
 						<span class="ss-doc-date">{{ doc.name }}</span>
 					</div>
-					<div class="ss-form-row">
+					<div class="ss-form-row ss-form-row--3">
 						<label class="ss-field">
 							<span class="ss-field-label">วันที่เบิก<em>*</em></span>
 							<DateInput

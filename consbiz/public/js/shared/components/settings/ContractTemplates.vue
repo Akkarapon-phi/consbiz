@@ -483,6 +483,7 @@ onMounted(() => load());
 .ect-layout summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .ect-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; align-items: end; margin-top: 8px; }
 .ect-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 767px) { .ect-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ect-full { grid-column: 1 / -1; justify-items: start; }
 .ect-reset { grid-column: 1 / -1; justify-self: start; font-size: var(--ss-fs-sm); }
 .ect-toggles--2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin-top: 10px; }

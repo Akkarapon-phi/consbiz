@@ -3,20 +3,7 @@
      งานลด-เพิ่ม/EOT/ขอตรวจงาน/Punch List สร้างและดูในแอป (views/project_docs/) รายงานประจำวัน/ขออนุมัติเปิดในแอปแผนสัญญาเปิดระบบเต็ม -->
 <template>
 	<div>
-		<TopBar title="เอกสารโครงการ" :subtitle="state.project?.project_name">
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="เอกสารโครงการ" :subtitle="state.project?.project_name" />
 
 		<div class="ss-content">
 			<LoadError v-if="failed" @retry="load" />
@@ -30,7 +17,6 @@
 			<Empty v-else-if="!tabs.length" icon="file" title="ไม่มีเอกสารที่เปิดดูได้" />
 			<template v-else>
 				<ListHead
-					v-if="wide"
 					v-model="tab"
 					many
 					:tabs="tabs"
@@ -42,19 +28,6 @@
 					@refresh="load"
 					@create="create"
 				/>
-				<nav v-else class="ss-tabs" aria-label="ชนิดเอกสาร">
-					<button
-						v-for="t in tabs"
-						:key="t.value"
-						type="button"
-						class="ss-tab"
-						:class="{ 'is-active': tab === t.value }"
-						@click="tab = t.value"
-					>
-						{{ t.label }}
-						<span v-if="t.count" class="ss-tab-count">{{ t.count }}</span>
-					</button>
-				</nav>
 
 				<!-- แผนฉบับเดียวต่อโครงการ + รายงาน -->
 				<template v-if="!active">
@@ -158,15 +131,6 @@
 				</a>
 			</template>
 		</div>
-
-		<Teleport to="#ss-layer">
-			<Transition name="ss-pop">
-				<button v-if="can_create && !wide" type="button" class="ss-fab" @click="create">
-					<Icon name="plus" :size="26" :stroke="2.6" />
-					<span>สร้าง {{ active.label }}</span>
-				</button>
-			</Transition>
-		</Teleport>
 	</div>
 </template>
 

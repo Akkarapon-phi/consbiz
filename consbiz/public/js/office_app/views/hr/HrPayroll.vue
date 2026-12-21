@@ -3,23 +3,10 @@
      บันทึกจ่ายเงิน (Bank Entry) เป็นงานบัญชี ทำในระบบเต็ม -->
 <template>
 	<div>
-		<TopBar title="เงินเดือน">
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar title="เงินเดือน" />
 
 		<div class="ss-content ss-content--full">
-			<ListHead :loading="loading" :on-refresh="wide ? load : undefined">
+			<ListHead :loading="loading" :on-refresh="load">
 				<template #lead>
 					<div class="hr-month">
 						<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" title="เดือนก่อน" @click="shift(-1)">
@@ -38,7 +25,7 @@
 						</button>
 					</div>
 				</template>
-				<template v-if="wide && (step === 2 || step === 3)" #primary>
+				<template v-if="step === 2 || step === 3" #primary>
 					<button
 						v-if="step === 2"
 						type="button"
@@ -178,20 +165,6 @@
 				</div>
 			</template>
 		</div>
-
-		<Teleport to="#ss-layer">
-			<div v-if="!wide && (step === 2 || step === 3)" class="ss-bottom-bar">
-				<button
-					type="button"
-					class="ss-btn ss-btn--primary ss-btn--lg"
-					:disabled="busy || !ready || (step === 3 && !data.slips.length)"
-					@click="step === 2 ? create() : submit()"
-				>
-					<span v-if="busy" class="ss-spinner"></span>
-					<span>{{ step === 2 ? "สร้างสลิปเงินเดือน" : `ยืนยันสลิป ${data.slips.length} ใบ` }}</span>
-				</button>
-			</div>
-		</Teleport>
 
 		<Sheet :open="!!slip" :title="slip?.employee_name" :subtitle="slip ? `${slip.name} · ${SLIP[slip.docstatus]?.label || ''}` : ''" @close="slip = null">
 			<Skeleton v-if="slip && !slip.earnings" :rows="4" />

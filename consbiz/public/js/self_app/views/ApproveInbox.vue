@@ -5,46 +5,15 @@
      แตะรายการ = แผงรายละเอียด + อนุมัติ/ไม่อนุมัติ (ไม่อนุมัติต้องมีเหตุผล) params.name = เปิดเอกสารนั้นทันที (จากการแจ้งเตือน) -->
 <template>
 	<div>
-		<TopBar :title="page_title" no_project>
-			<template #actions>
-				<button
-					v-if="!wide"
-					type="button"
-					class="ss-icon-btn"
-					:class="{ 'is-spinning': loading }"
-					aria-label="โหลดใหม่"
-					@click="load"
-				>
-					<Icon name="refresh" :size="20" />
-				</button>
-			</template>
-		</TopBar>
+		<TopBar :title="page_title" no_project />
 
 		<div class="ss-content">
-			<ListHead
-				v-if="wide"
-				v-model="tab"
-				:tabs="tabs"
-				:loading="loading"
-				@refresh="load"
-			>
+			<!-- โหมด (รออนุมัติ / พิจารณาแล้ว) อยู่ในหัวรายการแถวเดียวกับปุ่มโหลดใหม่ แท็บชนิดเอกสารอยู่แถวบน -->
+			<ListHead v-model="tab" :tabs="tabs" :loading="loading" @refresh="load">
 				<template #tools>
 					<Segmented v-model="mode" :options="MODES" />
 				</template>
 			</ListHead>
-			<Segmented v-if="!wide" v-model="mode" :options="MODES" />
-			<div v-if="!wide" class="ss-tabs">
-				<button
-					v-for="t in tabs"
-					:key="t.value"
-					type="button"
-					class="ss-tab"
-					:class="{ 'is-active': tab === t.value }"
-					@click="tab = t.value"
-				>
-					{{ t.label }} <span class="ss-tab-count">{{ t.count }}</span>
-				</button>
-			</div>
 
 			<Skeleton v-if="data === null" :rows="4" />
 			<Empty
@@ -92,7 +61,6 @@ import Segmented from "../../shared/components/Segmented.vue";
 import ApprovalSheet from "../../shared/approvals/ApprovalSheet.vue";
 import ListHead from "../../shared/components/ListHead.vue";
 import { doc_page_url, inbox_items, KINDS, kinds_of, MODULES } from "../../shared/approvals/kinds.js";
-import { use_wide } from "../../shared/table.js";
 import { boot, call, initials, money, show_error, state, tone } from "../../shared/api.js";
 
 const reload_summary = inject("reload_summary");
@@ -109,7 +77,6 @@ const page_title = module ? `อนุมัติ: ${MODULES[module]?.label || 
 
 const data = ref(null);
 const loading = ref(false);
-const wide = use_wide();
 const tab = ref("all");
 const viewing = ref(null);
 
