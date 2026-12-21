@@ -1421,6 +1421,45 @@ input[type="checkbox"]:disabled {
 .ss-boq-content {
 	container-type: inline-size;
 }
+/* มือถือ (< 768): ชั้นติดจอเหลือแถบ tab ชั้นเดียว แถบเครื่องมือกับหัวตารางไม่ติด กล่องตารางไม่จำกัดความสูง (ไม่มีกล่องเลื่อนซ้อนในหน้า) เลื่อนซ้าย-ขวาได้อย่างเดียว */
+@media (max-width: 767px) {
+	.ss-boq-form {
+		--ss-boq-tools: 0px;
+	}
+	.ss-boq-tools.is-phone {
+		position: static;
+		height: auto;
+		margin-bottom: 0;
+		overflow: visible;
+		justify-content: space-between;
+		border-radius: var(--ss-radius-sm) var(--ss-radius-sm) 0 0;
+	}
+	.ss-boq-table-wrap {
+		max-height: none;
+		overflow-x: auto;
+		overflow-y: visible;
+		-webkit-overflow-scrolling: touch;
+	}
+	.ss-boq-table th,
+	.ss-boq-table thead tr + tr th,
+	.ss-boq-table tr.is-sticky td {
+		position: static;
+	}
+	.ss-boq-input,
+	.ss-boq-table .ss-select--cell,
+	.ss-boq-table .ss-boq-find {
+		height: 36px;
+		min-height: 36px;
+	}
+	.ss-boq-table .ss-grip {
+		height: 36px;
+	}
+	.ss-boq-table td.c-wbs,
+	.ss-boq-table td.c-amount,
+	.ss-boq-table td.c-check {
+		line-height: 36px;
+	}
+}
 @container (min-width: 1060px) {
 	.ss-boq-table-wrap {
 		overflow: visible;

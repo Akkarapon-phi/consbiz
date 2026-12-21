@@ -32,40 +32,10 @@
 			>
 				<!-- มือถือ: เดือนอยู่แถวใต้แท็บ (lead) / จอ ≥768: เดือนอยู่แถวตัวกรอง (ค้นหา → เดือน → โครงการ) -->
 				<template v-if="!wide" #lead>
-					<span class="hr-month hr-month--mobile">
-						<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" title="เดือนก่อน" @click="shift(-1)">
-							<Icon name="chevron-left" :size="17" />
-						</button>
-						<DateInput v-model="month" picker="month" variant="tool" :max="this_month" label="เลือกเดือน" />
-						<button
-							type="button"
-							class="ss-icon-btn"
-							aria-label="เดือนถัดไป"
-							title="เดือนถัดไป"
-							:disabled="month >= this_month"
-							@click="shift(1)"
-						>
-							<Icon name="chevron-right" :size="17" />
-						</button>
-					</span>
+					<MonthNav v-model="month" :max="this_month" class="hr-month hr-month--mobile" />
 				</template>
 				<template #filters>
-					<span v-if="wide" class="hr-month">
-						<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" title="เดือนก่อน" @click="shift(-1)">
-							<Icon name="chevron-left" :size="17" />
-						</button>
-						<DateInput v-model="month" picker="month" variant="tool" :max="this_month" label="เลือกเดือน" />
-						<button
-							type="button"
-							class="ss-icon-btn"
-							aria-label="เดือนถัดไป"
-							title="เดือนถัดไป"
-							:disabled="month >= this_month"
-							@click="shift(1)"
-						>
-							<Icon name="chevron-right" :size="17" />
-						</button>
-					</span>
+					<MonthNav v-if="wide" v-model="month" :max="this_month" class="hr-month" />
 					<ProjectFilter />
 				</template>
 			</ListHead>
@@ -428,7 +398,7 @@ import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import LoadError from "../../../shared/components/LoadError.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
-import DateInput from "../../../shared/components/DateInput.vue";
+import MonthNav from "../../../shared/components/MonthNav.vue";
 import ApprovalSheet from "../../../shared/approvals/ApprovalSheet.vue";
 import { find_pending } from "../../../shared/approvals/kinds.js";
 import ProjectFilter from "../../../shared/docs/ProjectFilter.vue";
@@ -497,7 +467,7 @@ const failed = ref(false);
 const busy = ref(false);
 const txt = ref("");
 const filter = ref("all");
-const { this_month, month, month_label, shift } = use_month_period({ max_current: true });
+const { this_month, month, month_label } = use_month_period({ max_current: true });
 
 const viewing = ref(null);
 const decision = ref(null);

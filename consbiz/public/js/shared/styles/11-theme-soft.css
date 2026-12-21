@@ -151,6 +151,10 @@
 @media (min-width: 640px) {
 	.ss-kcards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 }
+/* 3 ใบในกริด 2 คอลัมน์: ใบสุดท้ายเต็มแถว ไม่ให้เหลือครึ่งแถว */
+@media (max-width: 639px) {
+	.ss-kcards--span-last > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 .ss-kcard {
 	display: flex;
 	flex-direction: column;
@@ -174,7 +178,7 @@ button.ss-kcard:hover { background: var(--ss-surface-2); }
 	gap: 8px;
 	min-height: 32px;
 }
-.ss-kcard-label { font-size: 13px; font-weight: 750; }
+.ss-kcard-label { font-size: var(--ss-fs); font-weight: 750; }
 .ss-kcard-icon {
 	display: grid;
 	place-items: center;
@@ -200,10 +204,10 @@ button.ss-kcard:hover { background: var(--ss-surface-2); }
 }
 .ss-kcard-number.is-zero { color: var(--ss-muted); }
 .ss-kcard-number.is-alert { color: var(--ss-danger); }
-.ss-kcard-note { color: var(--ss-muted); font-size: 12px; }
+.ss-kcard-note { color: var(--ss-muted); font-size: var(--ss-fs-sm); }
 @media (max-width: 767px) {
 	.ss-kcard { padding: 10px; }
-	.ss-kcard-label { font-size: 12px; }
+	.ss-kcard-label { font-size: var(--ss-fs); }
 	.ss-kcard-number { font-size: 22px; }
 	.ss-kcard-icon { width: 25px; height: 25px; }
 }
@@ -486,6 +490,17 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 .ss-res-row .ss-stepper-input { font-size: var(--ss-fs); min-width: 32px; }
 .ss-res-row { grid-template-columns: minmax(0, 1fr) 124px 34px; }
 .ss-res-row--eq { grid-template-columns: minmax(0, 1fr) 112px 74px 30px !important; }
+/* มือถือแคบ: ชื่ออยู่บน stepper อยู่ล่างเต็มแถว (ReportForm) */
+@media (max-width: 419px) {
+	.ss-res-row { grid-template-columns: minmax(0, 1fr) 34px; }
+	.ss-res-row .ss-res-name { grid-column: 1; }
+	.ss-res-row .ss-stepper { grid-column: 1; width: 100%; }
+	.ss-res-row > .ss-icon-btn { grid-column: 2; grid-row: 1; }
+	.ss-res-row .ss-res-hours { grid-column: 1 / -1; grid-row: auto; }
+	.ss-res-row--eq { grid-template-columns: minmax(0, 1fr) 34px !important; }
+	.ss-res-row--eq .ss-res-hours { grid-column: 1 / -1 !important; grid-row: auto !important; }
+	.ss-res-row--eq > .ss-icon-btn { grid-column: 2 !important; grid-row: 1 !important; }
+}
 .ss-res-add .ss-combo-input { min-height: 36px; padding-block: 5px; font-size: var(--ss-fs); }
 .ss-res-add .ss-btn { flex: none; }
 

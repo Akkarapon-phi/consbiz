@@ -75,7 +75,7 @@
 								<small v-else class="rb-summary" :class="row.tone && `tone-${row.tone}`">{{ row.kind === 'usage' ? row.qty_text : row.summary }}</small>
 							</div>
 						</div>
-						<div class="pl-track" :style="{ width: `${timeline_w}px` }">
+						<div class="pl-track" :style="{ width: `${timeline_w}px` }" @click="on_track_tap">
 							<template v-if="row.kind === 'item'">
 								<template v-if="row.type.key === 'Material'">
 									<template v-for="usage in row.usages" :key="usage.key">
@@ -127,6 +127,7 @@
 				</div>
 			</div>
 		</div>
+		<div v-if="detail && is_narrow" class="ss-tip rb-tip" role="status" @click="detail = ''">{{ detail }}</div>
 	</div>
 </template>
 
@@ -147,7 +148,7 @@ const emit = defineEmits(["open"]);
 const ROW_H = 36;
 const INDENT = { group: 0, item: 14, usage: 44 };
 const GRID_W = 280;
-const GRID_W_NARROW = 140;
+const GRID_W_NARROW = 96;
 // ช่องแคบกว่านี้ไม่แสดงจำนวน (ดูจาก tooltip)
 const MIN_LOAD_WIDTH = 22;
 
@@ -211,6 +212,14 @@ function load_cells(item) {
 		});
 	}
 	return cells;
+}
+
+// จอสัมผัสไม่มี tooltip: แตะแถบ/ช่อง = แสดงรายละเอียด (ข้อความเดียวกับ title) แตะอีกครั้งหรือเลื่อนเพื่อปิด
+const detail = ref("");
+function on_track_tap(event) {
+	if (!is_narrow.value) return;
+	const element = event.target.closest?.("[title], [data-tip]");
+	detail.value = element ? element.getAttribute("title") || element.dataset.tip || "" : "";
 }
 
 function on_click(row) {

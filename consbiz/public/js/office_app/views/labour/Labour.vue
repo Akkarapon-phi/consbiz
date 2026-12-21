@@ -48,6 +48,7 @@
 					v-model:search="txt"
 					search_placeholder="ค้นหาชื่อ ตำแหน่ง ทีม"
 					:loading="loading"
+					:menu="phone_menu"
 					:create="data.can_submit ? 'อนุมัติรอบนี้' : ''"
 					create_icon="check"
 					:create_disabled="busy || dirty_count > 0"
@@ -95,6 +96,7 @@
 					</template>
 					<template #tools>
 						<button
+							v-if="wide"
 							type="button"
 							class="ss-icon-btn"
 							:title="all_collapsed ? 'กางทุกทีม' : 'พับทุกทีม'"
@@ -144,7 +146,7 @@
 							<Icon name="plus" :size="wide ? 16 : 17" /><template v-if="wide"> คนงานใหม่</template>
 						</button>
 						<button
-							v-if="data.can_print"
+							v-if="data.can_print && wide"
 							type="button"
 							class="ss-icon-btn"
 							title="พิมพ์ใบลงเวลา/ใบเซ็นรับเงิน"
@@ -664,6 +666,13 @@ const groups = computed(() =>
 		.filter((g) => g.workers.length)
 );
 // แถวที่มองเห็น (ไม่นับทีมที่พับ) ลำดับนี้ใช้เลื่อนช่องด้วยลูกศร/วางหลายแถว
+// มือถือ: เหลือปุ่มคนงานใหม่ + โหลดใหม่ + อนุมัติ ที่เหลือเข้าเมนู ⋯ (กันแถวเครื่องมือล้นที่ 360px)
+const phone_menu = computed(() => {
+	if (wide.value) return [];
+	const items = [{ key: "collapse", label: all_collapsed.value ? "กางทุกทีม" : "พับทุกทีม", icon: all_collapsed.value ? "chevrons-down" : "chevrons-up", onclick: toggle_all }];
+	if (data.value?.can_print) items.push({ key: "print", label: "พิมพ์ใบลงเวลา/ใบเซ็นรับเงิน", icon: "printer", onclick: open_print });
+	return items;
+});
 const visible = computed(() => groups.value.flatMap((g) => (collapsed.value.has(g.team) ? [] : g.workers)));
 const row_index = computed(() => new Map(visible.value.map((w, i) => [w.worker, i])));
 

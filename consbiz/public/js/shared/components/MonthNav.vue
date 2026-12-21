@@ -9,10 +9,18 @@
 			picker="month"
 			variant="tool"
 			label="เลือกเดือน"
+			:max="max || undefined"
 			:placeholder="all_label"
 			:clearable="clearable"
 		/>
-		<button type="button" class="ss-icon-btn" aria-label="เดือนถัดไป" title="เดือนถัดไป" @click="shift(1)">
+		<button
+			type="button"
+			class="ss-icon-btn"
+			aria-label="เดือนถัดไป"
+			title="เดือนถัดไป"
+			:disabled="!!max && !!modelValue && modelValue >= max"
+			@click="shift(1)"
+		>
 			<Icon name="chevron-right" :size="17" />
 		</button>
 	</span>
@@ -28,6 +36,7 @@ import DateInput from "./DateInput.vue";
 const props = defineProps({
 	modelValue: { type: String, default: "" },
 	clearable: Boolean,
+	max: { type: String, default: "" }, // "YYYY-MM" เดือนสุดท้ายที่เลือกได้ (ปุ่มถัดไปปิดเมื่อถึง)
 	all_label: { type: String, default: "ทุกเดือน" },
 });
 const emit = defineEmits(["update:modelValue"]);
@@ -38,6 +47,8 @@ function shift(step) {
 		? props.modelValue.split("-").map(Number)
 		: [now.getFullYear(), now.getMonth() + 1 - step];
 	const d = new Date(y, m - 1 + step, 1);
-	emit("update:modelValue", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+	const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+	if (props.max && next > props.max) return;
+	emit("update:modelValue", next);
 }
 </script>

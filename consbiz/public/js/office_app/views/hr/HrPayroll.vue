@@ -8,22 +8,7 @@
 		<div class="ss-content ss-content--full">
 			<ListHead :loading="loading" :on-refresh="load">
 				<template #lead>
-					<div class="hr-month">
-						<button type="button" class="ss-icon-btn" aria-label="เดือนก่อน" title="เดือนก่อน" @click="shift(-1)">
-							<Icon name="chevron-left" :size="17" />
-						</button>
-						<DateInput v-model="month" picker="month" variant="tool" :max="this_month" label="เลือกเดือน" />
-						<button
-							type="button"
-							class="ss-icon-btn"
-							aria-label="เดือนถัดไป"
-							title="เดือนถัดไป"
-							:disabled="month >= this_month"
-							@click="shift(1)"
-						>
-							<Icon name="chevron-right" :size="17" />
-						</button>
-					</div>
+					<MonthNav v-model="month" :max="this_month" class="hr-month" />
 				</template>
 				<template v-if="step === 2 || step === 3" #primary>
 					<button
@@ -219,7 +204,7 @@ import Skeleton from "../../../shared/components/Skeleton.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
-import DateInput from "../../../shared/components/DateInput.vue";
+import MonthNav from "../../../shared/components/MonthNav.vue";
 import RichText from "../../../shared/components/RichText.vue";
 import DocPrint from "../../../shared/docs/DocPrint.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -244,7 +229,7 @@ const COLUMNS = [
 ];
 
 const wide = use_wide();
-const { this_month, month, shift } = use_month_period({ max_current: true });
+const { this_month, month } = use_month_period({ max_current: true });
 const data = ref(null);
 const loading = ref(false);
 const busy = ref(false);

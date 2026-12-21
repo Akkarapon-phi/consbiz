@@ -77,42 +77,58 @@
 					</div>
 				</div>
 
-				<div v-if="draft" class="ss-boq-tools">
-					<button type="button" class="pl-tool" @click="add_row">
-						<Icon name="plus" :size="16" /><span>เพิ่มรายการ</span>
-					</button>
-					<span class="ss-boq-sep"></span>
-					<button
-						type="button"
-						class="pl-tool"
-						:disabled="!selected.size"
-						@click="shift_level(1)"
-					>
-						<Icon name="indent" :size="16" /><span>Indent</span>
-					</button>
-					<button
-						type="button"
-						class="pl-tool"
-						:disabled="!selected.size"
-						@click="shift_level(-1)"
-					>
-						<Icon name="outdent" :size="16" /><span>Outdent</span>
-					</button>
-					<button
-						type="button"
-						class="pl-tool"
-						:disabled="!selected.size"
-						@click="remove_rows"
-					>
-						<Icon name="trash" :size="16" /><span>ลบแถว</span>
-					</button>
-					<span class="ss-boq-sep"></span>
-					<button type="button" class="pl-tool" @click="file_input.click()">
-						<Icon name="file" :size="16" /><span>นำเข้า Excel</span>
-					</button>
-					<a class="pl-tool" :href="template_url"
-						><Icon name="receive" :size="16" /><span>แม่แบบ Excel</span></a
-					>
+				<div v-if="draft" class="ss-boq-tools" :class="{ 'is-phone': phone }">
+					<template v-if="phone">
+						<button type="button" class="pl-tool" @click="add_row">
+							<Icon name="plus" :size="16" /><span>เพิ่มรายการ</span>
+						</button>
+						<button
+							type="button"
+							class="pl-tool ss-boq-more"
+							aria-label="คำสั่งอื่น"
+							aria-haspopup="menu"
+							@click="open_tools($event)"
+						>
+							<Icon name="more" :size="18" :stroke="2.6" />
+						</button>
+					</template>
+					<template v-else>
+						<button type="button" class="pl-tool" @click="add_row">
+							<Icon name="plus" :size="16" /><span>เพิ่มรายการ</span>
+						</button>
+						<span class="ss-boq-sep"></span>
+						<button
+							type="button"
+							class="pl-tool"
+							:disabled="!selected.size"
+							@click="shift_level(1)"
+						>
+							<Icon name="indent" :size="16" /><span>Indent</span>
+						</button>
+						<button
+							type="button"
+							class="pl-tool"
+							:disabled="!selected.size"
+							@click="shift_level(-1)"
+						>
+							<Icon name="outdent" :size="16" /><span>Outdent</span>
+						</button>
+						<button
+							type="button"
+							class="pl-tool"
+							:disabled="!selected.size"
+							@click="remove_rows"
+						>
+							<Icon name="trash" :size="16" /><span>ลบแถว</span>
+						</button>
+						<span class="ss-boq-sep"></span>
+						<button type="button" class="pl-tool" @click="file_input.click()">
+							<Icon name="file" :size="16" /><span>นำเข้า Excel</span>
+						</button>
+						<a class="pl-tool" :href="template_url"
+							><Icon name="receive" :size="16" /><span>แม่แบบ Excel</span></a
+						>
+					</template>
 					<input
 						ref="file_input"
 						type="file"
@@ -435,6 +451,11 @@ const heading_tops = shallowRef({});
 const released = shallowRef(new Set());
 const dragging = shallowRef(new Set());
 const file_input = ref(null);
+// มือถือ (< 768): แถบเครื่องมือย่อเหลือ "เพิ่มรายการ" กับเมนู ⋯ ตารางเลื่อนซ้าย-ขวา หน้าเลื่อนขึ้น-ลงปกติ
+const phone_query = window.matchMedia("(max-width: 767px)");
+const phone = ref(phone_query.matches);
+const on_phone_change = () => (phone.value = phone_query.matches);
+phone_query.addEventListener("change", on_phone_change);
 const imported = ref(null);
 let next_key = 0;
 let last_pick = null;
@@ -687,6 +708,24 @@ function hold_start(event, index) {
 		() => open_menu({ preventDefault() {}, clientX, clientY }, index),
 		HOLD_MS
 	);
+}
+function open_tools(event) {
+	const button = event.currentTarget;
+	const box = button.getBoundingClientRect();
+	const none = !selected.size;
+	menu.value = {
+		x: box.right,
+		y: box.bottom + 4,
+		anchor: button,
+		items: [
+			{ label: "Indent", icon: "indent", disabled: none, action: () => shift_level(1) },
+			{ label: "Outdent", icon: "outdent", disabled: none, action: () => shift_level(-1) },
+			{ label: "ลบแถว", icon: "trash", danger: true, disabled: none, action: remove_rows },
+			{ sep: true },
+			{ label: "นำเข้า Excel", icon: "file", action: () => file_input.value.click() },
+			{ label: "แม่แบบ Excel", icon: "receive", href: template_url },
+		],
+	};
 }
 function hold_end() {
 	clearTimeout(hold_timer);
@@ -1083,6 +1122,7 @@ watch(table, (el) => {
 });
 window.addEventListener("scroll", on_table_scroll, { capture: true, passive: true });
 onBeforeUnmount(() => {
+	phone_query.removeEventListener("change", on_phone_change);
 	set_leave_guard(null);
 	table_observer?.disconnect();
 	window.removeEventListener("scroll", on_table_scroll, { capture: true });

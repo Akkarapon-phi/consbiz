@@ -7,13 +7,12 @@
 			<template #actions>
 				<button
 					type="button"
-					class="ss-icon-btn ss-pay-eye"
-					:class="{ 'is-off': hidden }"
+					class="ss-icon-btn"
 					:aria-pressed="hidden"
 					:aria-label="hidden ? 'แสดงตัวเลข' : 'ซ่อนตัวเลข'"
 					@click="toggle_hidden"
 				>
-					<Icon name="eye" :size="20" />
+					<Icon :name="hidden ? 'eye-off' : 'eye'" :size="20" />
 				</button>
 				<button
 					type="button"

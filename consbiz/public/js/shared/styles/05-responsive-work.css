@@ -1446,3 +1446,8 @@ a.ss-option {
 }
 
 }
+
+/* มือถือแคบ: หมายเหตุงาน 2 ช่องเรียงเป็นคอลัมน์เดียว (ReportForm) */
+@media (max-width: 479px) {
+	.ss-task-notes { grid-template-columns: minmax(0, 1fr); }
+}

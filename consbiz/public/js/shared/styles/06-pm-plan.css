@@ -1506,7 +1506,7 @@ a.ss-btn--soft {
 	height: 15px;
 	border-radius: 4px;
 	overflow: hidden;
-	font-size: 10px;
+	font-size: var(--ss-fs-sm);
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	line-height: 15px;
@@ -2347,7 +2347,7 @@ a.ss-btn--soft {
 .rb-count {
 	flex: none;
 	margin-left: 6px;
-	font-size: 10px;
+	font-size: var(--ss-fs-sm);
 	color: var(--ss-muted);
 }
 .rb-use {
@@ -2416,7 +2416,7 @@ a.ss-btn--soft {
 	border-collapse: separate;
 	border-spacing: 0;
 	min-width: 100%;
-	font-size: 11px;
+	font-size: var(--ss-fs-sm);
 	font-variant-numeric: tabular-nums;
 }
 .rb-month th,
@@ -2494,9 +2494,47 @@ a.ss-btn--soft {
 	color: var(--ss-brand);
 }
 @media (max-width: 767px) {
+	/* คอลัมน์ชื่อตรึงซ้าย ≤110px ตัดด้วย … ตัวเลขเลื่อนผ่านใต้ชื่อ */
 	.rb-month .is-name {
-		min-width: 130px;
-		max-width: 150px;
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		min-width: 0;
+		max-width: 110px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		background: var(--ss-surface);
+		box-shadow: 1px 0 0 var(--ss-border);
+	}
+	.rb-month thead .is-name {
+		z-index: 2;
+	}
+	.rb-month .is-section .is-name {
+		background: color-mix(in srgb, var(--ss-brand) 10%, var(--ss-surface));
+	}
+	/* แถบกล่องรายละเอียดเมื่อแตะแถบ Gantt ทรัพยากร (จอสัมผัสไม่มี tooltip) */
+	.rb-tip {
+		inset: auto var(--ss-space-3) calc(var(--ss-nav-h, 56px) + var(--ss-space-3)) var(--ss-space-3);
+		max-width: none;
+		pointer-events: auto;
+	}
+	/* แนวตั้งไม่มีตารางงาน: ป้ายท้ายแถบแสดงชื่องานอย่างเดียว (ซ่อนป้าย % เพื่อให้ชื่ออยู่ใกล้แถบและอ่านได้) */
+	.no-grid .pl-label .pl-pill {
+		display: none;
+	}
+	.pl-save-state {
+		display: none;
+	}
+	/* แถบเครื่องมือเลื่อนแนวนอน: ขอบขวาจางลงบอกว่ายังมีเครื่องมืออีก */
+	.pl-tools {
+		padding-inline-end: 28px;
+		mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+	}
+}
+@media (min-width: 768px) {
+	.pl-sb-save {
+		display: none;
 	}
 }
 /* Shared tooltip surface. */
@@ -2629,8 +2667,16 @@ a.ss-btn--soft {
 	align-items: center;
 	gap: 4px;
 }
+/* หัวตารางวันใช้ระยะซ้ายขวาเดียวกับการ์ดงาน (ตัวแปรเดียวร่วมกัน เปลี่ยนที่เดียวแล้วเรียงตรงกันเสมอ) */
+.ss-la-days,
+.ss-la-task {
+	--ss-la-pad: 14px;
+}
 .ss-la-days {
-	padding: 0 15.5px;
+	padding-inline: var(--ss-la-pad);
+}
+.ss-la-task {
+	padding-inline: var(--ss-la-pad);
 }
 .ss-la-days span {
 	display: flex;

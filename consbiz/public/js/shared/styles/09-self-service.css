@@ -232,29 +232,6 @@
 .ss-input.is-invalid {
 	border-color: var(--ss-danger);
 }
-/* KpiCard 3 ใบในกริด 2 คอลัมน์ (ต่ำกว่า 640px ตาม .ss-kcards ใน 11-theme-soft.css): ใบสุดท้ายเต็มแถว ไม่ให้เหลือครึ่งแถว */
-@media (max-width: 639px) {
-	.ss-kcards--span-last > :last-child:nth-child(odd) {
-		grid-column: 1 / -1;
-	}
-}
-/* ปุ่มตา ซ่อน/แสดงตัวเลข (ชุดไอคอนไม่มี eye-off: ซ้อนเส้นเฉียงเมื่อซ่อนอยู่) */
-.ss-pay-eye {
-	position: relative;
-}
-.ss-pay-eye.is-off::before {
-	content: "";
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: 22px;
-	height: 2px;
-	border-radius: 1px;
-	background: currentColor;
-	box-shadow: 0 0 0 1.5px var(--ss-surface);
-	transform: translate(-50%, -50%) rotate(-45deg);
-	pointer-events: none;
-}
 /* ลา */
 .ss-leave-side {
 	display: grid;
@@ -597,7 +574,7 @@
 .ss-work-progress strong {
 	display: block;
 	margin-top: 4px;
-	font-size: calc(var(--ss-fs-2xl) * 1.6);
+	font-size: var(--ss-fs-display);
 	font-weight: 700;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -857,7 +834,7 @@
 .ss-self-time {
 	display: block;
 	margin-top: 4px;
-	font-size: calc(var(--ss-fs-2xl) * 1.6);
+	font-size: var(--ss-fs-display);
 	font-weight: 700;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
@@ -1022,7 +999,7 @@
 	font-size: var(--ss-fs-sm);
 }
 .ss-pay-amount {
-	font-size: calc(var(--ss-fs-2xl) * 1.35);
+	font-size: var(--ss-fs-display-sm);
 	font-weight: 700;
 	line-height: 1.15;
 	font-variant-numeric: tabular-nums;
