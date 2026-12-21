@@ -4146,6 +4146,10 @@ div.ss-line-del {
 	flex: 0 0 150px;
 	min-width: 0;
 }
+/* ช่องโครงการในแผ่นตัวกรอง: กว้างเท่าช่องอื่น */
+.ss-field > .ss-project-filter { display: flex; }
+.ss-field > .ss-project-filter .ss-tool { flex: 1; justify-content: flex-start; }
+.ss-field > .ss-project-filter .ss-project-filter-text { flex: 1; max-width: none; text-align: left; }
 .ss-list-filters .ss-project-filter {
 	max-width: 150px;
 }

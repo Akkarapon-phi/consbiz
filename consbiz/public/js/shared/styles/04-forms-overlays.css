@@ -707,6 +707,8 @@
 	background: var(--ss-overlay-surface);
 	box-shadow: var(--ss-shadow-lg);
 }
+.ss-backdrop.ss-backdrop--top { z-index: 52; }
+.ss-sheet.ss-sheet--top { z-index: 53; }
 .ss-sheet--full {
 	height: calc(92vh - var(--ss-top));
 	height: calc(92dvh - var(--ss-top));

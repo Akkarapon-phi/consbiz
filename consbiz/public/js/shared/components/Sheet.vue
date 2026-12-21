@@ -1,14 +1,14 @@
 <template>
 	<Teleport to="body" :disabled="inline">
 		<Transition name="ss-backdrop">
-			<div v-if="open && !inline" class="ss-backdrop" @click="close"></div>
+			<div v-if="open && !inline" class="ss-backdrop" :class="{ 'ss-backdrop--top': top }" @click="close"></div>
 		</Transition>
 		<Transition name="ss-sheet">
 			<div
 				v-if="open"
 				ref="panel"
 				class="ss-sheet"
-				:class="{ 'ss-sheet--full': full, 'ss-sheet--half': half, 'ss-sheet--wide': wide, 'ss-sheet--side': side, 'ss-sheet--inline': inline }"
+				:class="{ 'ss-sheet--full': full, 'ss-sheet--half': half, 'ss-sheet--wide': wide, 'ss-sheet--side': side, 'ss-sheet--inline': inline, 'ss-sheet--top': top }"
 				:style="drag ? { transform: `translate(-50%, ${drag}px)`, transition: 'none' } : null"
 				role="dialog"
 				:aria-modal="!inline"
@@ -60,6 +60,8 @@ const props = defineProps({
 	wide: Boolean,
 	side: Boolean,
 	inline: Boolean,
+	// ซ้อนเหนือ sheet อื่น (เปิดจากในอีก sheet)
+	top: Boolean,
 	// ฟอร์มกรอก: เว้นระยะช่อง/กล่องในตัวเท่ากัน (.ss-sheet-body.is-form) sheet ดูข้อมูลไม่ต้องใส่
 	form: Boolean,
 });

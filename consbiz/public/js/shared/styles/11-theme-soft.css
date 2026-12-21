@@ -561,6 +561,21 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 .ss-toolbar:has(> .ss-filter-btn) { flex-wrap: nowrap; }
 .ss-toolbar:has(> .ss-filter-btn) > .ss-toolbar-search { flex: 1 1 0; }
 
+.ss-sort-btn { display: inline-flex; flex: none; align-items: stretch; border-radius: var(--ss-radius-sm); background: var(--ss-field); }
+/* มีปุ่มเรียงด้วย: ค้นหาเต็มแถว ตัวกรอง (ซ้าย) + เรียง (ขวา) อยู่แถวถัดไป */
+.ss-toolbar:has(> .ss-sort-btn) { flex-wrap: wrap; }
+.ss-toolbar:has(> .ss-sort-btn) > .ss-toolbar-search { flex: 1 0 100%; }
+.ss-toolbar > .ss-sort-btn { margin-left: auto; }
+.ss-sort-btn-order { display: inline-flex; align-items: center; justify-content: center; width: 32px; border-right: 1px solid var(--ss-border); }
+.ss-sort-btn .ss-select { background: transparent; }
+
+/* ปุ่มท้ายแผ่น: มือถือปุ่มหลักยืดเต็มที่เหลือ จอ ≥768 ชิดขวา */
+.ss-sheet-actions--end > .ss-grow { flex: 1; }
+@media (min-width: 768px) {
+	.ss-sheet-actions--end { justify-content: flex-end; }
+	.ss-sheet-actions--end > .ss-grow { flex: none; }
+}
+
 /* ความกว้างบนจอกว้างมาก (DESIGN.md "พื้นที่เนื้อหาหลัก"): โหมด "พอดี" ทุกหน้า ≤1760px อยู่กลาง (ตกลง 2026-12-18 ให้หน้ารายการ/หน้าดู/ฟอร์มกว้างเท่ากัน)
    ฟอร์ม .ss-split ไม่มีแผงข้าง = คอลัมน์เดียว / เอกสารจัดซื้อ (.ss-doc-frame) ใช้เพดานเดียวกัน
    ยกเว้นปฏิทินรายงาน (--calendar) และหน้าดูรายงานแบบเรียงต่อกัน (--stack มีกฎของตัวเอง) */

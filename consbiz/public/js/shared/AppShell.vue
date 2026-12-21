@@ -176,6 +176,7 @@
 
 		<Sheet
 			:open="picker"
+			top
 			title="เลือกโครงการ"
 			:subtitle="
 				app.project_filter

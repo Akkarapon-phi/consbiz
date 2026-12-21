@@ -46,7 +46,6 @@
 				:loading="loading"
 				:create="can_create ? `สร้าง${config.label}` : ''"
 				:filter_count="filter_count"
-				:filter_clearable="active_filters.length > 0"
 				@clear-filters="clear_filters"
 				@refresh="reload"
 				@create="go_doc(kind, 'form', { name: 'new' })"
@@ -126,10 +125,11 @@
 					/>
 				</label>
 				<FilterButton
-					:count="active_filters.length"
+					:count="filter_count"
 					@open="filter_sheet = true"
 					@clear="clear_filters"
 				/>
+				<SortButton :options="sort_options" :sort="sort" :order="order" @sort="set_sort" />
 			</div>
 
 			<!-- ตัวกรองที่ใช้อยู่ -->
@@ -389,34 +389,18 @@
 					clearable
 					@select="(o) => (party_label = o.label)"
 				/>
-				<div v-if="!wide" class="ss-field">
-					<span class="ss-field-label">เรียงตาม</span>
-					<div class="ss-choices">
-						<button
-							v-for="s in sort_options"
-							:key="s.value"
-							type="button"
-							class="ss-choice"
-							:class="{ 'is-active': sort === s.value }"
-							@click="set_sort(s.value)"
-						>
-							{{ s.label }}
-							<Icon
-								v-if="sort === s.value"
-								:name="order === 'asc' ? 'chevron-up' : 'chevron-down'"
-								:size="14"
-							/>
-						</button>
-					</div>
-				</div>
 				<label v-if="config.due" class="ss-toggle" :class="{ 'is-on': overdue }">
 					<input v-model="overdue" type="checkbox" />
 					<span class="ss-toggle-track"><span></span></span>
 					<span><b>เฉพาะที่เกินกำหนด</b></span>
 				</label>
-				<ProjectFilter v-if="app.project_filter && config.project" />
+				<div v-if="app.project_filter && config.project" class="ss-field">
+					<span class="ss-field-label">โครงการ</span>
+					<ProjectFilter />
+				</div>
 			</div>
 			<template #footer>
+				<div class="ss-sheet-actions ss-sheet-actions--end">
 				<button type="button" class="ss-btn ss-btn--ghost" @click="clear_filters">
 					ล้าง
 				</button>
@@ -427,6 +411,7 @@
 				>
 					ดู {{ total ?? "" }} รายการ
 				</button>
+				</div>
 			</template>
 		</Sheet>
 
@@ -448,7 +433,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, inject } from "vue";
 import Icon from "../components/Icon.vue";
 import TopBar from "../components/TopBar.vue";
 import Skeleton from "../components/Skeleton.vue";
@@ -465,6 +450,7 @@ import DocPreview from "./DocPreview.vue";
 import ProjectFilter from "./ProjectFilter.vue";
 import FilterButton from "../components/FilterButton.vue";
 import ListHead from "../components/ListHead.vue";
+import SortButton from "../components/SortButton.vue";
 import StatusTabs from "../components/StatusTabs.vue";
 import { use_shortcuts } from "../shortcuts.js";
 import { app } from "../app.js";
@@ -505,6 +491,7 @@ const tabs = [
 	{ value: "done", label: "เสร็จแล้ว" },
 	{ value: "all", label: "ทั้งหมด" },
 ];
+const choose_project = inject("choose_project");
 const sort_options = [
 	{ value: "date", label: "วันที่" },
 	...(config.due ? [{ value: "due", label: config.due }] : []),
@@ -657,6 +644,7 @@ function clear_filters() {
 	party.value = null;
 	party_label.value = "";
 	overdue.value = false;
+	if (app.project_filter && config.project && state.project) choose_project(null);
 }
 
 function args(extra = {}) {
