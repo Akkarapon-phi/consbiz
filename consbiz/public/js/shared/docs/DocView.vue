@@ -180,35 +180,35 @@
 				</div>
 
 				<!-- ขั้นอนุมัติ/ลงนาม (consbiz/doc_approval.py): รออยู่ / ส่งกลับแก้ไข + เหตุผล / ลงนามแล้ว (บันทึกแทน + ไฟล์ที่เซ็น) -->
-				<div v-if="params.kind !== 'po' && approval_banner" class="ss-banner" :class="`tone-${approval_banner.tone}`">
+				<div v-if="params.kind !== 'po' && approval_banner" class="ss-notice" :class="`tone-${approval_banner.tone}`">
 					<Icon :name="approval_banner.icon" :size="22" />
 					<div class="ss-grow">
-						<div class="ss-banner-title">{{ approval_banner.title }}</div>
-						<div class="ss-banner-text">
+						<div class="ss-notice-title">{{ approval_banner.title }}</div>
+						<div class="ss-notice-text">
 							{{ approval_banner.text }}
 							<template v-if="doc.approval.proof">
-								· <a :href="doc.approval.proof" target="_blank">เอกสารที่ลงนาม</a>
+								· <a :href="doc.approval.proof" target="_blank" rel="noopener noreferrer">เอกสารที่ลงนาม</a>
 							</template>
 						</div>
 					</div>
 				</div>
 
 				<!-- PO ที่แก้ตามใบงานเพิ่ม ผรม.: Rev. ปัจจุบัน + รอส่งผู้รับเหมา (ใครในฝ่ายจัดซื้อก็กดส่งได้) + PDF ฉบับก่อนๆ -->
-				<div v-if="doc.revision" class="ss-banner" :class="doc.revision.pending ? 'tone-amber' : 'tone-blue'">
+				<div v-if="doc.revision" class="ss-notice" :class="doc.revision.pending ? 'tone-amber' : 'tone-blue'">
 					<Icon :name="doc.revision.pending ? 'alert' : 'check'" :size="22" />
 					<div class="ss-grow">
-						<div class="ss-banner-title">
+						<div class="ss-notice-title">
 							Rev.{{ doc.revision.revision }}
 							{{ doc.revision.pending ? "รอส่งฉบับนี้ให้ผู้รับเหมา" : "ส่งผู้รับเหมาแล้ว" }}
 						</div>
-						<div class="ss-banner-text">
+						<div class="ss-notice-text">
 							{{ doc.revision.note || "ฉบับตามสัญญาเดิม" }}
 							<template v-if="!doc.revision.pending && doc.revision.sent_by_name">
 								· ส่งโดย {{ doc.revision.sent_by_name }}
 								{{ thai_date(doc.revision.sent_on, { year: 'full' }) }}
 							</template>
 							<template v-for="f in doc.revision.snapshots" :key="f.file_url">
-								· <a :href="f.file_url" target="_blank">{{ f.file_name }}</a>
+								· <a :href="f.file_url" target="_blank" rel="noopener noreferrer">{{ f.file_name }}</a>
 							</template>
 						</div>
 					</div>
@@ -492,11 +492,11 @@
 				<template #approval>
 					<section v-if="approval_banner || approval_summary" class="ss-act-block">
 						<h3>การอนุมัติ/ลงนาม</h3>
-						<div v-if="approval_banner" class="ss-purchase-approval ss-banner" :class="`tone-${approval_banner.tone}`">
+						<div v-if="approval_banner" class="ss-purchase-approval ss-notice" :class="`tone-${approval_banner.tone}`">
 							<Icon :name="approval_banner.icon" :size="18" />
 							<div>
-								<div class="ss-banner-title">{{ approval_banner.title }}</div>
-								<div class="ss-banner-text">{{ approval_banner.text }}</div>
+								<div class="ss-notice-title">{{ approval_banner.title }}</div>
+								<div class="ss-notice-text">{{ approval_banner.text }}</div>
 								<a v-if="doc.approval.proof" :href="doc.approval.proof" target="_blank" rel="noopener">เอกสารที่ลงนาม</a>
 							</div>
 						</div>

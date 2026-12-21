@@ -144,7 +144,7 @@
 				<button
 					v-if="doc.can_delete"
 					type="button"
-					class="ss-btn ss-btn--ghost-danger ss-btn--sm"
+					class="ss-btn ss-btn--danger ss-btn--sm"
 					@click="deleting = true"
 				>
 					<Icon name="trash" :size="15" /> ลบ

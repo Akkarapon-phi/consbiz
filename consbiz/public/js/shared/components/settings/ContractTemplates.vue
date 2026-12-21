@@ -33,7 +33,7 @@
 					<button v-if="can_write && form.name" type="button" class="ss-btn ss-btn--ghost" :disabled="busy" @click="duplicate">
 						<Icon name="copy" :size="14" /><span>ทำสำเนา</span>
 					</button>
-					<button v-if="can_write && form.name" type="button" class="ss-btn ss-btn--ghost-danger" :disabled="busy" @click="remove">
+					<button v-if="can_write && form.name" type="button" class="ss-btn ss-btn--danger" :disabled="busy" @click="remove">
 						<Icon name="trash" :size="14" />
 					</button>
 					<button v-if="can_write" type="button" class="ss-btn ss-btn--primary" :disabled="busy || !dirty || !form.title" @click="save">
@@ -495,7 +495,7 @@ onMounted(() => load());
 	height: 44px;
 	border: 1px dashed var(--ss-border);
 	border-radius: 6px;
-	background: #fff;
+	background: var(--ss-paper);
 	overflow: hidden;
 }
 .ect-head-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }

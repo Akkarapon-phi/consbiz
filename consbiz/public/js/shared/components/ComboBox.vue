@@ -16,6 +16,8 @@
 				:aria-invalid="error ? true : undefined"
 				:aria-describedby="error ? error_id : undefined"
 				:aria-expanded="open"
+				:aria-controls="open ? list_id : undefined"
+				:aria-activedescendant="open && shown[active] ? option_id(active) : undefined"
 				:placeholder="placeholder || 'พิมพ์เพื่อค้นหา'"
 				:value="open ? txt : display"
 				@focus="start"
@@ -41,6 +43,7 @@
 		<Teleport to="#ss-layer">
 			<ul
 				v-if="open"
+				:id="list_id"
 				ref="list"
 				class="ss-typeahead-list ss-typeahead-list--fixed ss-combo-list"
 				role="listbox"
@@ -50,6 +53,7 @@
 				<li v-else-if="!shown.length" class="is-note">{{ empty_text || "ไม่พบรายการ" }}</li>
 				<li
 					v-for="(o, i) in shown"
+					:id="option_id(i)"
 					:key="o.value"
 					role="option"
 					:aria-selected="o.value === modelValue"
@@ -87,7 +91,10 @@ const props = defineProps({
 });
 const emit = defineEmits(["update:modelValue", "select"]);
 
-const error_id = `ss-combo-error-${getCurrentInstance().uid}`;
+const uid = getCurrentInstance().uid;
+const error_id = `ss-combo-error-${uid}`;
+const list_id = `ss-combo-list-${uid}`;
+const option_id = (i) => `${list_id}-opt-${i}`;
 const input = ref(null);
 const list = ref(null);
 const open = ref(false);

@@ -169,7 +169,7 @@ const FormAction = defineComponent({
 				{
 					primary: "ss-btn--primary",
 					soft: "ss-btn--soft",
-					danger: "ss-btn--ghost-danger",
+					danger: "ss-btn--danger",
 				}[a.tone || "soft"],
 				p.large ? "ss-btn--lg" : "ss-list-create",
 			];
@@ -178,7 +178,18 @@ const FormAction = defineComponent({
 				h("span", a.label),
 			];
 			if (a.href) {
-				return h("a", { class: cls, href: a.href, target: a.target || "_blank", title: a.title }, inner);
+				const target = a.target || "_blank";
+				return h(
+					"a",
+					{
+						class: cls,
+						href: a.href,
+						target,
+						rel: target === "_blank" ? "noopener noreferrer" : undefined,
+						title: a.title,
+					},
+					inner
+				);
 			}
 			return h(
 				"button",

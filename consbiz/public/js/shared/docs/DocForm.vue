@@ -31,20 +31,20 @@
 			<MiniSteps v-else :steps="form.steps" />
 			<div class="ss-docform-body" :class="{ 'has-insight': xl }">
 				<div class="ss-docform-main">
-					<div v-if="from_plan" class="ss-banner tone-blue">
+					<div v-if="from_plan" class="ss-notice tone-blue">
 						<Icon name="info" :size="22" />
 						<div>
-							<div class="ss-banner-title">รายการจากแผนวัสดุ</div>
-							<div class="ss-banner-text">
+							<div class="ss-notice-title">รายการจากแผนวัสดุ</div>
+							<div class="ss-notice-text">
 								ดึงเฉพาะส่วนที่ยังขาดมาให้แล้ว ยังไม่บันทึก ตรวจ แก้ไข แล้วกดบันทึกเอง
 							</div>
 						</div>
 					</div>
-					<div v-if="form.source" class="ss-banner tone-blue">
+					<div v-if="form.source" class="ss-notice tone-blue">
 						<Icon name="info" :size="22" />
 						<div>
-							<div class="ss-banner-title">สร้างจาก {{ source_label }} {{ form.source }}</div>
-							<div class="ss-banner-text">
+							<div class="ss-notice-title">สร้างจาก {{ source_label }} {{ form.source }}</div>
+							<div class="ss-notice-text">
 								ดึงรายการที่ยังค้างมาให้แล้ว ลบหรือแก้จำนวนได้ เอกสารจะอ้างถึงต้นทางให้เอง
 							</div>
 						</div>
@@ -259,7 +259,7 @@
 							<template v-if="picked_count">
 								<button
 									type="button"
-									class="ss-btn ss-btn--ghost-danger ss-doc-items-btn"
+									class="ss-btn ss-btn--danger ss-doc-items-btn"
 									@click="line_editor?.remove_picked()"
 								>
 									<Icon name="trash" :size="15" /> ลบรายการ ({{ picked_count }})

@@ -218,7 +218,7 @@ load();
 .hrs-check.is-warn .hrs-icon { --tone: var(--tone-amber); --tone-bg: var(--tone-amber-bg); }
 .hrs-check.is-error .hrs-icon { --tone: var(--tone-rose); --tone-bg: var(--tone-rose-bg); }
 .hrs-actions { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.hrs-actions .ss-btn { height: 30px; padding: 0 12px; border-radius: 999px; justify-content: center; }
+.hrs-actions .ss-btn { justify-content: center; }
 @media (max-width: 767px) {
 	.hrs-row { flex-wrap: wrap; }
 	.hrs-control { width: 100%; }

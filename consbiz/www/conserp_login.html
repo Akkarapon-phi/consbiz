@@ -4,7 +4,7 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="color-scheme" content="light dark" />
-		<meta name="theme-color" content="#f4f5fb" id="theme-color" />
+		<meta name="theme-color" content="#f1f3fd" id="theme-color" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -32,15 +32,15 @@
 				--brand: #283a9d;
 				--brand-fill: #17233f;
 				--on-brand: #fff;
-				--bg: #f4f5fb;
+				--bg: #f1f3fd;
 				--surface: #fff;
 				--field: #f1f3f9;
 				--border: #e3e7f2;
 				--border-strong: #818d9f;
 				--text: #182235;
 				--muted: #566579;
-				--danger: #a23442;
-				--danger-soft: #fae9ea;
+				--danger: #c42b3d;
+				--danger-soft: #fde3e6;
 				--focus: #283a9d;
 				--radius: 14px;
 				--radius-sm: 10px;
@@ -48,7 +48,7 @@
 				--ease: cubic-bezier(0.22, 1, 0.36, 1);
 			}
 			:root[data-theme="dark"] {
-				--brand: #a3b8d6;
+				--brand: #9db4ff;
 				--brand-fill: #3a3a3a;
 				--bg: #121212;
 				--surface: #1c1c1c;
@@ -57,8 +57,8 @@
 				--border-strong: #858585;
 				--text: #ededed;
 				--muted: #a6a6a6;
-				--danger: #f2a0a8;
-				--danger-soft: #3d2629;
+				--danger: #ff8a98;
+				--danger-soft: #3a1e24;
 				--focus: #f5c451;
 				--shadow: 0 0 0 1px var(--border);
 			}
@@ -166,7 +166,7 @@
 					var dark = pick === "dark" || (pick !== "light" && mq.matches);
 					document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
 					document.documentElement.style.colorScheme = dark ? "dark" : "light";
-					document.getElementById("theme-color").content = dark ? "#121212" : "#f4f5fb";
+					document.getElementById("theme-color").content = dark ? "#121212" : "#f1f3fd";
 				}
 				apply();
 				if (mq.addEventListener) mq.addEventListener("change", apply);

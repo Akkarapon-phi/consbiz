@@ -22,7 +22,15 @@
 				<div class="ss-fact"><span>ส่งเมื่อ</span><b>{{ thai_date(item.row.posting_date, { year: true }) }}</b></div>
 			</div>
 			<div v-if="item.row.attachments?.length" class="ss-photos">
-				<a v-for="f in item.row.attachments" :key="f.name" :href="f.url" target="_blank" class="ss-photo">
+				<a
+					v-for="f in item.row.attachments"
+					:key="f.name"
+					:href="f.url"
+					:target="is_image(f.url || f.file_name) ? undefined : '_blank'"
+					:rel="is_image(f.url || f.file_name) ? undefined : 'noopener noreferrer'"
+					class="ss-photo"
+					@click="open_attachment($event, f)"
+				>
 					<img :src="f.url" :alt="f.file_name" />
 				</a>
 			</div>
@@ -119,7 +127,12 @@
 			<template v-else>
 				<div class="ss-list">
 					<div v-for="(r, i) in detail.expenses" :key="i" class="ss-card ss-card--row">
-						<a v-if="r.receipt" :href="r.receipt" target="_blank" class="ss-thumb"><img :src="r.receipt" alt="" loading="lazy" /></a>
+						<a
+							v-if="r.receipt"
+							:href="r.receipt"
+							class="ss-thumb"
+							@click.prevent="open_receipt(r)"
+						><img :src="r.receipt" alt="" loading="lazy" /></a>
 						<span v-else class="ss-thumb"><Icon name="file" :size="20" /></span>
 						<span class="ss-card-main">
 							<span class="ss-card-title">{{ r.expense_type }}</span>
@@ -158,24 +171,33 @@
 		<div class="ss-review-actions">
 			<button
 				type="button"
-				class="ss-btn ss-btn--ghost-danger ss-btn--lg"
+				class="ss-btn ss-btn--danger ss-btn--lg"
 				:disabled="busy || !reason.trim()"
 				@click="review(false)"
 			>
-				ไม่อนุมัติ
+				<Icon name="x" :size="18" />
+				<span>ไม่อนุมัติ</span>
 			</button>
 			<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy || (over_limit && !reason.trim())" @click="review(true)">
 				<span v-if="busy" class="ss-spinner"></span>
+				<Icon v-else name="check" :size="18" />
 				<span>{{ item.row.needs_executive ? "อนุมัติ ส่งผู้บริหาร" : "อนุมัติ" }}</span>
 			</button>
 		</div>
 	</template>
 </Sheet>
+<ImageViewer
+	:open="photo.open"
+	:images="photo.images"
+	v-model:index="photo.index"
+	@close="photo.open = false"
+/>
 </template>
 
 <script setup>
 import { computed, ref, watch } from "vue";
 import Icon from "../components/Icon.vue";
+import ImageViewer from "../components/ImageViewer.vue";
 import Skeleton from "../components/Skeleton.vue";
 import Sheet from "../components/Sheet.vue";
 import SelectBox from "../components/SelectBox.vue";
@@ -191,6 +213,24 @@ const props = defineProps({
 	review_allowed: { type: Boolean, default: true },
 });
 const emit = defineEmits(["close", "done"]);
+const photo = ref({ open: false, images: [], index: 0 });
+const is_image = (val) => /\.(png|jpe?g|gif|webp|heic)(\?|$)/i.test(val || "");
+function open_attachment(event, f) {
+	if (!is_image(f.url || f.file_name)) return;
+	event.preventDefault();
+	const imgs = (props.item?.row?.attachments || [])
+		.filter((a) => is_image(a.url || a.file_name))
+		.map((a) => ({ image: a.url, caption: a.file_name, label: "เอกสารแนบ" }));
+	const idx = imgs.findIndex((a) => a.image === f.url);
+	photo.value = { open: true, images: imgs, index: Math.max(0, idx) };
+}
+function open_receipt(r) {
+	photo.value = {
+		open: true,
+		images: [{ image: r.receipt, caption: r.description || r.expense_type || "รูปใบเสร็จ", label: "รูปใบเสร็จ" }],
+		index: 0,
+	};
+}
 
 // หักคืนเงินเดือนล่วงหน้าได้สูงสุด (ตรงกับ MAX_INSTALLMENTS ใน consbiz/self_advance.py)
 const MAX_INSTALLMENTS = 6;

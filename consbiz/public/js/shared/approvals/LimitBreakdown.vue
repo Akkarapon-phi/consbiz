@@ -92,7 +92,7 @@ const fmt = (v) => (Number.isInteger(Number(v)) ? String(Number(v)) : Number(v).
 	font-weight: 600;
 }
 .lm-total b {
-	font-size: var(--ss-fs-lg, 17px);
+	font-size: var(--ss-fs-lg);
 	font-variant-numeric: tabular-nums;
 }
 .lm-msg {

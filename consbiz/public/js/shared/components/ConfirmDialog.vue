@@ -6,6 +6,7 @@
 		<Transition name="ss-ask">
 			<div v-if="item" class="ss-ask-layer" @click.self="answer(false)" @keydown="on_key">
 				<div
+					ref="dialog"
 					class="ss-ask"
 					role="alertdialog"
 					aria-modal="true"
@@ -43,6 +44,7 @@ import Icon from "./Icon.vue";
 import { state } from "../api.js";
 
 const item = computed(() => state.asks[0] || null);
+const dialog = ref(null);
 const ok_btn = ref(null);
 let last_focus = null;
 
@@ -66,6 +68,20 @@ function on_key(event) {
 		event.preventDefault();
 		event.stopPropagation();
 		answer(false);
+		return;
+	}
+	if (event.key !== "Tab" || !dialog.value) return;
+	const controls = [
+		...dialog.value.querySelectorAll(
+			"button, a[href], input, select, textarea, [tabindex], [contenteditable='true']"
+		),
+	].filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+	const first = controls[0];
+	const last = controls.at(-1);
+	const active = document.activeElement;
+	if (!first || (event.shiftKey ? active === first || active === dialog.value : active === last)) {
+		event.preventDefault();
+		((event.shiftKey ? last : first) || dialog.value).focus();
 	}
 }
 </script>

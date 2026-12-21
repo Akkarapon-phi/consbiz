@@ -1,21 +1,9 @@
-<!-- ยืนยันลบเอกสาร (ใช้ทุกหน้าดูเอกสารของแอป) ปุ่มที่เปิดแผงนี้ต้องแสดงตามสิทธิ์ (can_delete จาก server)
-     method / args = API ลบ เสร็จแล้ว emit deleted ให้หน้าเรียกใช้พาออกจากเอกสาร -->
-<template>
-	<Sheet :open="open" :title="`ลบ${label}`" @close="$emit('close')">
-		<p class="ss-muted">ลบ {{ name }} ถาวร ย้อนกลับไม่ได้</p>
-		<template #footer>
-			<button type="button" class="ss-btn ss-btn--danger ss-btn--block ss-btn--lg" :disabled="busy" @click="remove">
-				<span v-if="busy" class="ss-spinner"></span>
-				<template v-else>ยืนยันลบ</template>
-			</button>
-		</template>
-	</Sheet>
-</template>
+<!-- ยืนยันลบเอกสารผ่าน ConfirmDialog (ask(), ตกลง 2026-12-20) คง interface เดิมให้ทุกหน้าดูเอกสาร -->
+<template><span v-if="false"></span></template>
 
 <script setup>
-import { ref } from "vue";
-import Sheet from "./Sheet.vue";
-import { post, show_error, toast } from "../api.js";
+import { ref, watch } from "vue";
+import { ask, post, show_error, toast } from "../api.js";
 
 const props = defineProps({
 	open: Boolean,
@@ -27,17 +15,31 @@ const props = defineProps({
 const emit = defineEmits(["close", "deleted"]);
 const busy = ref(false);
 
-async function remove() {
-	busy.value = true;
-	try {
-		await post(props.method, props.args);
-		toast(`ลบ ${props.name} แล้ว`, "success");
-		emit("close");
-		emit("deleted");
-	} catch (error) {
-		show_error(error);
-	} finally {
-		busy.value = false;
+watch(
+	() => props.open,
+	async (open) => {
+		if (!open || busy.value) return;
+		const ok = await ask(`ลบ ${props.name} ถาวร ย้อนกลับไม่ได้`, {
+			title: `ลบ${props.label}?`,
+			ok: "ยืนยันลบ",
+			danger: true,
+		});
+		if (!ok) {
+			emit("close");
+			return;
+		}
+		busy.value = true;
+		try {
+			await post(props.method, props.args);
+			toast(`ลบ ${props.name} แล้ว`, "success");
+			emit("close");
+			emit("deleted");
+		} catch (error) {
+			show_error(error);
+			emit("close");
+		} finally {
+			busy.value = false;
+		}
 	}
-}
+);
 </script>
