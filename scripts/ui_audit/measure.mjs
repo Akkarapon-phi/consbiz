@@ -21,8 +21,12 @@ export function measureVue(s) {
   }
   return result;
 }
+const LEGACY_DIRS = new Set(['construction_management', 'project_dashboard']);
 function walk(dir) {
-  return fs.readdirSync(dir, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith('.vue') ? [path.join(dir, e.name)] : []);
+  return fs.readdirSync(dir, {withFileTypes: true}).flatMap(e => {
+    if (e.isDirectory()) return LEGACY_DIRS.has(e.name) ? [] : walk(path.join(dir, e.name));
+    return e.name.endsWith('.vue') ? [path.join(dir, e.name)] : [];
+  });
 }
 export function collect() {
   const files = {};

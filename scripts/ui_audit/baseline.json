@@ -1,15 +1,15 @@
 {
   "totals": {
-    "style_blocks": 77,
-    "inline_style": 238,
-    "hex_colors": 20,
-    "px_font_size": 32,
-    "raw_tables": 49,
-    "ListHead": 38,
-    "FormHead": 25,
-    "DataTable": 23,
+    "style_blocks": 51,
+    "inline_style": 174,
+    "hex_colors": 9,
+    "px_font_size": 4,
+    "raw_tables": 40,
+    "ListHead": 39,
+    "FormHead": 26,
+    "DataTable": 26,
     "Empty": 108,
-    "KpiCard": 16,
+    "KpiCard": 39,
     "PagedList": 2
   }
 }

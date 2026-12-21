@@ -12,6 +12,12 @@ repos:
         language: system
         files: \.(vue|css)$
         pass_filenames: false
+      - id: ui-audit-rules
+        name: UI design-system rules
+        entry: node scripts/ui_audit/check_rules.mjs
+        language: system
+        files: \.(vue|js|css)$
+        pass_filenames: false
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

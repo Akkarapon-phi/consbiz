@@ -91,7 +91,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   A section shown must open without a permission error: check every API its first page calls.
 - Desk Desktop icons "ConsERP"/"ConsOffice" (App type, Frappe only checks ERPNext access) are removed by `boot_session` →
   `site_app.hide_desktop_icons` when the user has no section in that app (`DESKTOP_ICON_APPS`). New consbiz App icons go there too.
-- Delete in app: `components/DeleteSheet.vue` + `store_app.can_delete` / `delete_document` (draft or cancelled + delete permission). New document kinds with a view page must send `can_delete`.
+- Delete in app: `await ask(..., { danger: true })` (`components/ConfirmDialog.vue`) + `store_app.can_delete` / `delete_document` (draft or cancelled + delete permission; `DeleteSheet.vue` is deprecated and being consolidated into `ConfirmDialog`). New document kinds with a view page must send `can_delete`.
 
 ## Settings (2026-12-16)
 
@@ -160,4 +160,4 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Each module approves on its own pages when the user has permission, using `approvals/ApprovalSheet.vue` + `approvals/kinds.js` (KINDS/MODULES/`find_pending`).
   The inbox that collects them is in `public/js/self_app/AGENTS.md`.
 - Photos open in `components/ImageViewer.vue` (full screen in the app, uses the `.ss-pdf` shell, prev/next, swipe, tap to zoom). Never open photos with `target="_blank"`.
-- Times use `components/TimeInput.vue` (hour grid, then 5-minute grid, same popover as `DateInput`); never `<input type="time">`. Step forms may show the steps as header tabs on wide screens (`ReportForm.vue`: `ss-wizard--tabs`, tabs through `FormHead` `:tabs`) instead of the left rail.
+- Times use `components/TimeInput.vue` (two scrolling columns: hours 0–23 and minutes 0–59, same popover as `DateInput`); never `<input type="time">`. Step forms may show the steps as header tabs on wide screens (`ReportForm.vue`: `ss-wizard--tabs`, tabs through `FormHead` `:tabs`) instead of the left rail.

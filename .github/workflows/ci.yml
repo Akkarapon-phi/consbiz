@@ -3,11 +3,12 @@ name: CI
 on:
   push:
     branches:
-      - version-16
+      - develop
+      - main
   pull_request:
 
 concurrency:
-  group: version-16-consbiz-${{ github.event.number }}
+  group: ci-consbiz-${{ github.ref }}-${{ github.event.number }}
   cancel-in-progress: true
 
 jobs:
@@ -53,6 +54,11 @@ jobs:
         with:
           node-version: 24
           check-latest: true
+
+      - name: UI audit ratchet
+        run: |
+          node scripts/ui_audit/measure.mjs --check
+          node scripts/ui_audit/check_rules.mjs
 
       - name: Cache pip
         uses: actions/cache@v4
