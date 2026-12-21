@@ -233,7 +233,9 @@ scheduler_events = {
         # ลบรูปเซลฟี่ของการลงเวลาเมื่อ Salary Slip ของงวดนั้นผ่านไป 90 วัน (ยกเว้นติ๊กเก็บหลักฐาน)
         "consbiz.self_service.purge_selfies",
         # เงินทดรองจ่ายเลยกำหนดเคลียร์: แจ้งเตือนพนักงาน
-        "consbiz.self_advance.remind_overdue_clearing"
+        "consbiz.self_advance.remind_overdue_clearing",
+        # แจ้งเตือนรายวัน: หนังสือเข้า อุปกรณ์ยืม เงินประกัน สัญญาใกล้หมด รายงานประจำวันค้าง และ QA ค้างนาน
+        "consbiz.reminders.send_daily_reminders"
     ]
 }
 

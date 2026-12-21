@@ -1612,35 +1612,44 @@ def item_uoms(item_code):
 	return list(dict.fromkeys([stock_uom, *uoms]))
 
 
-def print_html_of(doctype):
-	"""แบบพิมพ์ที่ใช้ในแอปเป็น HTML ของ ConsERP ที่แบ่งหน้าเอง (print_settings.COPIES_FORMATS) = ปุ่มพิมพ์เปิดหน้าตัวอย่าง iframe
-	(คม เร็ว ติ๊กต้นฉบับ/สำเนา) ไม่ใช่ = None (ปุ่มพิมพ์เปิด PdfViewer ตามเดิม)"""
+def print_html_of(doctype, print_format=None):
+	"""ค่าสำหรับเปิดหน้าตัวอย่าง HTML (/printview) ใน DocPrint.vue สำหรับเอกสารทุกชนิด"""
 	from consbiz.print_settings import COPIES_FORMATS, HTML_FORMATS, LANDSCAPE_FORMATS
 	from consbiz.site_app import print_options
 
-	print_format, _generator = print_options(doctype)
-	if print_format in COPIES_FORMATS:
-		return {"format": print_format, "copies": 1}
-	if print_format not in HTML_FORMATS:
-		return None
-	return {"format": print_format, "copies": 0, "landscape": int(print_format in LANDSCAPE_FORMATS)}
+	if print_format is None:
+		print_format, _generator = print_options(doctype)
+	fmt = print_format or "Standard"
+	is_copies = fmt in COPIES_FORMATS
+	is_fast = fmt in HTML_FORMATS
+	return {
+		"format": fmt,
+		"copies": int(is_copies),
+		"fast_pdf": int(is_fast),
+		"landscape": int(fmt in LANDSCAPE_FORMATS),
+		"no_letterhead": int(is_copies or is_fast),
+	}
 
 
 @frappe.whitelist()
-def html_format_pdf(doctype, name):
+def html_format_pdf(doctype, name, print_format=None):
 	"""PDF ของเอกสารที่ใช้แบบพิมพ์ HTML (print_settings.HTML_FORMATS เช่น Daily Report) ปุ่มแชร์/โหลดของหน้าตัวอย่าง
 	HTML ไม่มีไฟล์จากเว็บ จึงไม่รอ Chromium โหลดฟอนต์ (ทางของ download_pdf ใช้ ~60 วินาที ถ้า URL ไซต์เข้าไม่ถึง)"""
 	from consbiz.consbiz.doctype.construction_management.print_pdf import render_pdf
 	from consbiz.print_settings import HTML_FORMATS, LANDSCAPE_FORMATS, standalone_html
 
-	print_format = (print_html_of(doctype) or {}).get("format")
-	if print_format not in HTML_FORMATS:
+	fmt = print_format or (print_html_of(doctype) or {}).get("format")
+	if fmt not in HTML_FORMATS:
 		frappe.throw(_("เอกสารนี้ไม่ได้ใช้แบบพิมพ์ HTML"))
+	if print_format and not frappe.db.exists(
+		"Print Format", {"name": fmt, "doc_type": doctype, "disabled": 0}
+	):
+		frappe.throw(_("ไม่พบแบบฟอร์ม {0}").format(fmt))
 	frappe.has_permission(doctype, "read", name, throw=True)
 	frappe.local.response.filename = f"{name}.pdf"
 	# ขอบ 0: แผ่น A4 ของ paginate.js มีขอบในตัวแล้ว ใส่ซ้ำ = Chromium ย่อทั้งแผ่น ไม่ตรงหน้าตัวอย่าง
-	width, height = (297, 210) if print_format in LANDSCAPE_FORMATS else (210, 297)
-	frappe.local.response.filecontent = render_pdf(standalone_html(doctype, name, print_format), width, height, 0)
+	width, height = (297, 210) if fmt in LANDSCAPE_FORMATS else (210, 297)
+	frappe.local.response.filecontent = render_pdf(standalone_html(doctype, name, fmt), width, height, 0)
 	frappe.local.response.type = "pdf"
 
 

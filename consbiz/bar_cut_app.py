@@ -87,6 +87,7 @@ def get_setup():
 
 def serialize(doc):
 	from consbiz.site_app import pdf_url
+	from consbiz.site_docs import print_html_of
 
 	saved = not doc.is_new()
 	out = {field: doc.get(field) for field in ("name", "project", *INPUT, *TOTALS)}
@@ -133,6 +134,7 @@ def serialize(doc):
 		"can_write": bool(doc.has_permission("write")) if saved else True,
 		"can_delete": saved and store_app.can_delete(doc),
 		"pdf_url": pdf_url(DOCTYPE, doc.name) if saved else None,
+		"print_html": print_html_of(DOCTYPE) if saved else None,
 	}
 
 

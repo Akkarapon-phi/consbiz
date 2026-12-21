@@ -80,8 +80,10 @@ Purchase (Material Request type Purchase → PO → PI) and sales (Quotation →
   only System Manager may delete (`guard_trash`), can be duplicated as a new one, releases material plan rows, `get_supply` ignores it).
   PO/PI only have send back (`WORDS` has no decline).
 
-## Print viewer choice (2026-12-13)
+## Print viewer choice (2026-12-21)
 
-- Printing a single document always goes through `DocPrint.vue`: print format is HTML of the app (`site_docs.print_html_of`: `COPIES_FORMATS` / `HTML_FORMATS` in `print_settings.py`) = `HtmlViewer`
-  (sharp, prints the iframe, PDF for share/download is generated in the background on open); no HTML format = `PdfViewer`. Never use `PdfViewer` directly for one document.
-  Lists/preview rows carry `print_html` (`get_docs`). Printing several selected documents at once (`ReportList.vue`) stays `PdfViewer` (one merged PDF).
+- Printing a single document always goes through `DocPrint.vue` → `HtmlViewer` (`/printview` or `html_url`, sharp at any zoom, prints the iframe directly, background PDF for share/download).
+- `site_docs.print_html_of(doctype, print_format=None)` always returns `{ format, copies, fast_pdf, landscape, no_letterhead }` (`format` falls back to `"Standard"`).
+- Background PDF in `DocPrint.vue`: `copies` (`COPIES_FORMATS`) → `download_pdf` with `pdf_generator=chrome`; `fast_pdf` (`HTML_FORMATS` in `print_settings.py`, including `Subcontract Agreement TH` and `Employment Contract TH`) → `site_docs.html_format_pdf`; all other formats → `pdf_url` (or `download_pdf`).
+- Regular employees without `Salary Slip` print permission open their own slip via `self_service.slip_html` (`html_url`).
+- Never use `PdfViewer` directly for one document. `ReportList.vue` (several selected documents merged into one PDF) and `SarabanFiles.vue` (user-attached PDF files) stay `PdfViewer`.

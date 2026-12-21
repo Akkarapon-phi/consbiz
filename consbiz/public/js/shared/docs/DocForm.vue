@@ -698,6 +698,10 @@
 			:name="form.name"
 			:title="config.label"
 			:format="form.print_html?.format"
+			:with_copies="!!form.print_html?.copies"
+			:fast_pdf="!!form.print_html?.fast_pdf"
+			:landscape="!!form.print_html?.landscape"
+			:no_letterhead="!!form.print_html?.no_letterhead"
 			:pdf_url="form.pdf_url"
 		/>
 	</div>

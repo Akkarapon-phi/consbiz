@@ -30,7 +30,7 @@ Variations `consbiz/subcontract_variation.py`. Contractor app (`/contractor`) in
 - Agreement fields `contract_template`, `heading`, `signed_at` ("ทำที่", empty = company full name), `employer_signer`, `contractor_signer`, `witnesses`, `layout`, `terms` (section "เนื้อหาสัญญา").
   New/draft agreements without terms get the default template (`apply_default`); old agreements without terms print with the default template
   at render time without saving (`with_default`, kind `prepare`).
-- Page tab "เนื้อหาสัญญา" (`AgreementPage.vue`): template, signers, witnesses, edit (paper editor) / preview; print = FormHead print → `PdfViewer`
+- Page tab "เนื้อหาสัญญา" (`AgreementPage.vue`): template, signers, witnesses, edit (paper editor) / preview; print = FormHead print → `DocPrint` (`HtmlViewer`, fast PDF via `html_format_pdf`)
   with Print Format `Subcontract Agreement TH` (chrome, `agreement_pdfs`). Footer signs both parties on every page; witnesses on the last page.
 - Tables come from the agreement rows (main work, then variation groups; total before VAT) and milestones (amount = % × main total).
 - Heading under the title follows the real sample contract (kind `meta="stacked"`, `contract_terms.meta_html`, 2026-12-19):

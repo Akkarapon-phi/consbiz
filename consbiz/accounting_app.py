@@ -726,6 +726,7 @@ def payment_view(pe):
 	from consbiz.received_wht import payment_certificate
 
 	from consbiz.site_app import pdf_url
+	from consbiz.site_docs import print_html_of
 
 	label, tone = status_of(pe.docstatus)
 	deductions = [
@@ -805,6 +806,7 @@ def payment_view(pe):
 		"has_wht": has_wht,
 		"received_certificate": payment_certificate(pe),
 		"pdf_url": pdf_url(pe.doctype, pe.name),
+		"print_html": print_html_of(pe.doctype),
 		"can_submit": pe.docstatus == 0 and bool(pe.has_permission("submit")),
 		"can_cancel": pe.docstatus == 1 and bool(pe.has_permission("cancel")),
 		"can_delete": store_app.can_delete(pe),
@@ -997,6 +999,7 @@ def cert_from_payment(pe_name):
 
 def cert_view(cert):
 	from consbiz.site_app import pdf_url
+	from consbiz.site_docs import print_html_of
 
 	label, tone = status_of(cert.docstatus)
 	saved = not cert.is_new()
@@ -1040,6 +1043,7 @@ def cert_view(cert):
 			"tax_payers": [{"value": v, "label": label} for v, label in TAX_PAYERS],
 		},
 		"pdf_url": pdf_url(cert.doctype, cert.name) if saved else None,
+		"print_html": print_html_of(cert.doctype) if saved else None,
 		"can_edit": cert.docstatus == 0 and (not saved or bool(cert.has_permission("write"))),
 		"can_submit": cert.docstatus == 0 and can_submit,
 		"can_cancel": cert.docstatus == 1 and bool(cert.has_permission("cancel")),

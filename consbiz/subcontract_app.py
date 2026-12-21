@@ -361,7 +361,15 @@ def agreement_pdfs(doc):
 	if doc.is_new() or not has_terms or not frappe.db.exists("Print Format", {"name": "Subcontract Agreement TH", "disabled": 0}):
 		return []
 	params = {"doctype": doc.doctype, "name": doc.name, "format": "Subcontract Agreement TH", "no_letterhead": 0, "pdf_generator": "chrome"}
-	return [{"label": _("สัญญา"), "url": "/api/method/frappe.utils.print_format.download_pdf?" + urlencode(params)}]
+	return [
+		{
+			"label": _("สัญญา"),
+			"format": "Subcontract Agreement TH",
+			"fast_pdf": 1,
+			"no_letterhead": 1,
+			"url": "/api/method/frappe.utils.print_format.download_pdf?" + urlencode(params),
+		}
+	]
 
 
 @frappe.whitelist()

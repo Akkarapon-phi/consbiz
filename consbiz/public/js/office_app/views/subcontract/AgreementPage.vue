@@ -605,12 +605,22 @@
 			@close="deleting = false"
 			@deleted="go('agreements', {}, { replace: true })"
 		/>
-		<PdfViewer :open="!!pdf" :url="pdf?.url" :name="doc?.name" :title="pdf?.label" @close="pdf = null" />
+		<DocPrint
+			v-if="print_job"
+			ref="printer"
+			doctype="Subcontract Agreement"
+			:name="doc?.name"
+			:title="print_job.label || 'สัญญา'"
+			:format="print_job.format"
+			:fast_pdf="!!print_job.fast_pdf"
+			:no_letterhead="!!print_job.no_letterhead"
+			:pdf_url="print_job.url"
+		/>
 	</div>
 </template>
 
 <script setup>
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Empty from "../../../shared/components/Empty.vue";
@@ -620,7 +630,7 @@ import Picker from "../../../shared/components/Picker.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
-import PdfViewer from "../../../shared/components/PdfViewer.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import AgreementTermsTab from "./AgreementTermsTab.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
@@ -1018,14 +1028,20 @@ const menu = computed(() => {
 });
 
 // ---------------------------------------------------------------- เนื้อหาสัญญา + พิมพ์ (AgreementTermsTab.vue)
-const pdf = ref(null);
+const printer = ref(null);
+const print_job = ref(null);
+async function open_print(item) {
+	print_job.value = item;
+	await nextTick();
+	printer.value?.print();
+}
 const preview_data = computed(() => ({ kind: "subcontract", ...strip(doc.value) }));
 const values_key = computed(() =>
 	doc.value ? JSON.stringify({ ...strip(doc.value), terms: null, layout: null }) : ""
 );
 // PDF พิมพ์จากข้อมูลที่บันทึกแล้ว: ยังไม่บันทึก/ยังไม่มีเนื้อหา = ไม่มีปุ่มพิมพ์ (ดูที่ตัวอย่างก่อนพิมพ์ได้)
 const print_one = computed(() =>
-	(view.value.pdfs || []).length && !dirty.value ? () => (pdf.value = view.value.pdfs[0]) : null
+	(view.value.pdfs || []).length && !dirty.value ? () => open_print(view.value.pdfs[0]) : null
 );
 
 load();

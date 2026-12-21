@@ -438,7 +438,10 @@
 			:name="pdf_row.name"
 			:title="config.label"
 			:format="pdf_row.print_html?.format"
-			:with_copies="pdf_row.print_html?.copies !== 0"
+			:with_copies="!!pdf_row.print_html?.copies"
+			:fast_pdf="!!pdf_row.print_html?.fast_pdf"
+			:landscape="!!pdf_row.print_html?.landscape"
+			:no_letterhead="!!pdf_row.print_html?.no_letterhead"
 			:pdf_url="pdf_row.pdf_url"
 		/>
 	</div>

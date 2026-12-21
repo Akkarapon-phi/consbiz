@@ -493,7 +493,9 @@
 			:format="data.print_html?.format"
 			:pdf_url="pdf_url"
 			:with_copies="false"
+			:fast_pdf="!!data.print_html?.fast_pdf"
 			:landscape="!!data.print_html?.landscape"
+			:no_letterhead="!!data.print_html?.no_letterhead"
 		/>
 
 		<WorkerSheet
@@ -1033,11 +1035,11 @@ async function save_deduction() {
 	}
 }
 
-// พิมพ์: แบบ HTML (print_html) = หน้าตัวอย่างทันที, แบบอื่นที่ตั้งเอง = PdfViewer ผ่าน get_print_url (DocPrint เลือกให้)
+// พิมพ์: หน้าตัวอย่าง HTML (DocPrint เลือกใช้ html_format_pdf หรือ get_print_url ตาม print_html.fast_pdf)
 const printer = ref(null);
 const pdf_url = ref("");
 async function open_print() {
-	if (!data.value.print_html?.format) {
+	if (!data.value.print_html?.fast_pdf) {
 		try {
 			pdf_url.value = await call(API + "get_print_url", { name: data.value.timesheet });
 		} catch (error) {

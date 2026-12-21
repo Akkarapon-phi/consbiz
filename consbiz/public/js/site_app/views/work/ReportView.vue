@@ -236,6 +236,9 @@
 			:title="kind.label"
 			:format="setup.print_html?.format"
 			:with_copies="false"
+			:fast_pdf="!!setup.print_html?.fast_pdf"
+			:landscape="!!setup.print_html?.landscape"
+			:no_letterhead="!!setup.print_html?.no_letterhead"
 			:pdf_url="setup.pdf_url"
 		/>
 

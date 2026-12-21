@@ -582,4 +582,37 @@ button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
 	}
 }
 
+/* หน้ารวมรายงานบัญชี (AccountReports.vue) */
+.ar-groups { display: flex; flex-direction: column; gap: var(--ss-space-4); }
+.ar-group { display: flex; flex-direction: column; gap: var(--ss-space-3); }
+.ar-grid { display: grid; gap: var(--ss-space-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.ar-item {
+	display: flex;
+	align-items: center;
+	gap: var(--ss-space-3);
+	padding: var(--ss-space-3);
+	border: 1px solid var(--ss-border);
+	border-radius: var(--ss-radius-sm);
+	background: var(--ss-surface-2);
+	color: var(--ss-text);
+	text-align: left;
+	text-decoration: none;
+	transition: background 0.15s var(--ss-ease), border-color 0.15s var(--ss-ease);
+}
+.ar-item:hover { background: var(--ss-brand-soft); border-color: var(--ss-brand); }
+.ar-icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 36px;
+	height: 36px;
+	border-radius: var(--ss-radius-sm);
+	background: var(--ss-brand-soft);
+	color: var(--ss-brand);
+}
+.ar-meta { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; }
+.ar-meta b { font-size: var(--ss-fs); font-weight: 600; }
+.ar-meta small { font-size: var(--ss-fs-sm); color: var(--ss-muted); }
+.ar-arrow { flex: none; color: var(--ss-muted); }
+
 }

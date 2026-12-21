@@ -192,7 +192,10 @@
 			:name="name"
 			:title="config.label"
 			:format="doc.print_html?.format"
-			:with_copies="doc.print_html?.copies !== 0"
+			:with_copies="!!doc.print_html?.copies"
+			:fast_pdf="!!doc.print_html?.fast_pdf"
+			:landscape="!!doc.print_html?.landscape"
+			:no_letterhead="!!doc.print_html?.no_letterhead"
 			:pdf_url="doc.pdf_url"
 		/>
 	</aside>

@@ -1,0 +1,81 @@
+{%- set project = frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "" -%}
+{%- set company = frappe.db.get_value("Company", doc.company, ["company_name"], as_dict=True) if doc.company else None -%}
+{%- set m2 = "{:,.2f}" -%}
+{% include "consbiz/templates/print/print_style.html" %}
+<div class="pf">
+	<table class="pf-page">
+		<thead>
+			<tr>
+				<td>
+					<div class="pf-title">
+						<h1>ใบงานเพิ่ม-ลดสัญญาจ้างเหมาช่วง</h1>
+						<div>{{ (company.company_name if company else doc.company) or "" }}</div>
+					</div>
+					<table class="pf-card">
+						<tr>
+							<td><span class="pf-k">เลขที่</span><b>{{ doc.name }}</b></td>
+							<td><span class="pf-k">วันที่</span>{{ thai_date(doc.posting_date) if doc.posting_date else "-" }}</td>
+							<td><span class="pf-k">ครั้งที่แก้ไข</span>{{ doc.revision_no or "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">สัญญาหลัก</span>{{ doc.subcontract_agreement or "-" }}</td>
+							<td colspan="2"><span class="pf-k">ผู้รับจ้าง</span>{{ doc.supplier_name or doc.supplier or "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">โครงการ</span>{{ project or doc.project or "-" }}</td>
+							<td colspan="2"><span class="pf-k">เรื่อง</span>{{ doc.title or "-" }}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>
+					{% if doc.reason %}<p style="margin-bottom:8px;"><b>เหตุผล:</b> {{ doc.reason }}</p>{% endif %}
+					<table class="pf-grid">
+						<thead>
+							<tr>
+								<th class="pf-c" style="width:32px">#</th>
+								<th>รายการงานเพิ่ม-ลด</th>
+								<th class="pf-c" style="width:52px">หน่วย</th>
+								<th class="pf-r" style="width:76px">ปริมาณ</th>
+								<th class="pf-r" style="width:86px">ราคา/หน่วย</th>
+								<th class="pf-r" style="width:94px">จำนวนเงิน</th>
+							</tr>
+						</thead>
+						<tbody>
+							{%- for row in doc.items or [] %}
+							<tr>
+								<td class="pf-c">{{ loop.index }}</td>
+								<td>{{ row.item_name or "" }}{% if row.wbs %} <small>({{ row.wbs }})</small>{% endif %}</td>
+								<td class="pf-c">{{ row.uom or "" }}</td>
+								<td class="pf-r">{{ m2.format(row.qty or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.rate or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.amount or 0) }}</td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					</table>
+
+					<table class="pf-grid" style="margin-top:10px; width:52%; margin-left:auto;">
+						<tbody>
+							<tr><td>มูลค่าสัญญาก่อนหน้า</td><td class="pf-r">{{ m2.format(doc.previous_amount or 0) }}</td></tr>
+							<tr><td>มูลค่างานเพิ่ม-ลดครั้งนี้</td><td class="pf-r">{{ m2.format(doc.addition_amount or 0) }}</td></tr>
+							<tr><th>มูลค่าสัญญาหลังปรับปรุง (บาท)</th><th class="pf-r">{{ m2.format(doc.revised_amount or 0) }}</th></tr>
+						</tbody>
+					</table>
+					<p style="margin-top:6px; text-align:right;"><b>ตัวอักษร:</b> ({{ thai_baht_text(doc.revised_amount or 0) }})</p>
+
+					<table class="pf-sign" style="margin-top:24px; width:100%;">
+						<tr>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้จัดทำ<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้รับจ้าง<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้อนุมัติ<br>วันที่ ____/____/______</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>

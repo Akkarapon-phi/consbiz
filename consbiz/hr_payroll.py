@@ -13,7 +13,7 @@
   เกิน 30 คน HRMS ทำในคิว (สถานะ Queued) หน้าจอโหลดใหม่ดูผล
 """
 
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import frappe
 from frappe import _
@@ -251,6 +251,9 @@ def cancel_payroll(payroll_entry):
 
 @frappe.whitelist()
 def get_slip(name):
+	from consbiz.site_app import print_options
+	from consbiz.site_docs import print_html_of
+
 	require_hr()
 	slip = frappe.get_doc("Salary Slip", name)
 	rows = lambda table: [  # noqa: E731
@@ -258,6 +261,13 @@ def get_slip(name):
 		for r in slip.get(table)
 		if not r.get("statistical_component") and not r.get("do_not_include_in_total")
 	]
+	print_format = frappe.get_meta("Salary Slip").default_print_format or print_options("Salary Slip")[0]
+	generator = (
+		print_format and frappe.db.get_value("Print Format", print_format, "pdf_generator")
+	) or print_options("Salary Slip")[1]
+	params = {"doctype": "Salary Slip", "name": slip.name, "no_letterhead": 0, "pdf_generator": generator}
+	if print_format:
+		params["format"] = print_format
 	return {
 		**{f: slip.get(f) for f in SLIP_FIELDS},
 		"start_date": slip.start_date,
@@ -266,5 +276,7 @@ def get_slip(name):
 		"earnings": rows("earnings"),
 		"deductions": rows("deductions"),
 		"rounded_total": slip.rounded_total,
+		"print_html": print_html_of("Salary Slip", print_format=print_format),
+		"pdf_url": "/api/method/frappe.utils.print_format.download_pdf?" + urlencode(params),
 		"pdf": f"/printview?doctype=Salary%20Slip&name={quote(name)}&trigger_print=1",
 	}

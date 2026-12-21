@@ -392,6 +392,7 @@ def source_view(doc, side):
 
 def claim_view(doc, side):
 	from consbiz.site_app import pdf_url
+	from consbiz.site_docs import print_html_of
 
 	out = doc_base(doc, side, "claim")
 	je_status = (
@@ -427,6 +428,7 @@ def claim_view(doc, side):
 	return {
 		"doc": out,
 		"pdf_url": pdf_url(doc.doctype, doc.name) if saved else None,
+		"print_html": print_html_of(doc.doctype) if saved else None,
 		"can_edit": doc.docstatus == 0 and (not saved or bool(doc.has_permission("write"))),
 		"can_submit": doc.docstatus == 0 and can_submit,
 		"can_cancel": doc.docstatus == 1 and je_status != 1 and bool(doc.has_permission("cancel")),

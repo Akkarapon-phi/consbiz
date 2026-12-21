@@ -486,7 +486,10 @@ def get_view(kind, name):
 	doc = load_doc(kind, name)
 	result = {"doc": serialize(kind, doc), **actions_of(kind, doc)}
 	if kind == "transmittals":
+		from consbiz.site_docs import print_html_of
+
 		result["pdf_url"] = pdf_url("Transmittal", name)
+		result["print_html"] = print_html_of("Transmittal")
 		result["envelopes"] = frappe.get_list(
 			"Envelope",
 			filters={"reference_doctype": "Transmittal", "reference_name": name, "docstatus": ("<", 2)},
@@ -495,7 +498,7 @@ def get_view(kind, name):
 		)
 	elif kind == "envelopes":
 		result["prints"] = [
-			{"format": fmt, "url": envelope_pdf_url(name, fmt)}
+			{"format": fmt, "no_letterhead": 1, "url": envelope_pdf_url(name, fmt)}
 			for fmt in ENVELOPE_FORMATS
 			if frappe.db.exists("Print Format", fmt)
 		]

@@ -853,8 +853,25 @@ def get_slip(name):
 	def rows(table):
 		return [{"component": r.salary_component, "amount": flt(r.amount)} for r in table if flt(r.amount)]
 
-	data.update(earnings=rows(doc.earnings), deductions=rows(doc.deductions), pdf_url=slip_pdf_url(doc.name))
+	data.update(
+		earnings=rows(doc.earnings),
+		deductions=rows(doc.deductions),
+		html_url=slip_html_url(doc.name),
+		pdf_url=slip_pdf_url(doc.name),
+	)
 	return data
+
+
+def slip_print_format():
+	from consbiz.site_app import print_options
+
+	return frappe.get_meta("Salary Slip").default_print_format or print_options("Salary Slip")[0]
+
+
+def slip_html_url(name):
+	from urllib.parse import urlencode
+
+	return "/api/method/consbiz.self_service.slip_html?" + urlencode({"name": name})
 
 
 def slip_pdf_url(name):
@@ -864,13 +881,32 @@ def slip_pdf_url(name):
 
 
 @frappe.whitelist()
+def slip_html(name):
+	"""HTML สลิปของตัวเองสำหรับหน้าตัวอย่าง DocPrint (ตรวจเจ้าของเองแล้วข้ามสิทธิ์พิมพ์)"""
+	from werkzeug.wrappers import Response
+
+	doc = my_slip(name)
+	print_format = slip_print_format()
+	frappe.flags.ignore_print_permissions = True
+	try:
+		html = frappe.get_print(
+			"Salary Slip", doc.name, print_format=print_format, doc=doc, as_pdf=False, no_letterhead=0
+		)
+	finally:
+		frappe.flags.ignore_print_permissions = False
+	response = Response(html, mimetype="text/html")
+	response.headers["Cache-Control"] = "private, no-store"
+	return response
+
+
+@frappe.whitelist()
 def slip_pdf(name):
 	"""PDF สลิปของตัวเอง (พนักงานอาจไม่มี User Permission ของ Salary Slip จึงตรวจเจ้าของเองแล้วข้ามสิทธิ์พิมพ์)"""
 	from consbiz.site_app import print_options
 
 	doc = my_slip(name)
 	# Print Format ตั้งต้นของ Salary Slip และตัวสร้าง PDF แบบปุ่ม PDF ของระบบเต็ม
-	print_format = frappe.get_meta("Salary Slip").default_print_format or print_options("Salary Slip")[0]
+	print_format = slip_print_format()
 	generator = (
 		print_format and frappe.db.get_value("Print Format", print_format, "pdf_generator")
 	) or print_options("Salary Slip")[1]

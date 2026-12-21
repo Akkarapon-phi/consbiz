@@ -176,6 +176,7 @@ def get_summary(**_kwargs):
 def pdfs(kind, doc):
 	from urllib.parse import urlencode
 
+	from consbiz.print_settings import HTML_FORMATS
 	from consbiz.site_app import print_options
 
 	out = []
@@ -197,8 +198,15 @@ def pdfs(kind, doc):
 			"pdf_generator": generator,
 		}
 		label = {"Employee Evaluation Form": _("แบบประเมินทดลองงาน"), "Employment Contract TH": _("สัญญาจ้าง")}.get(fmt, _("พิมพ์"))
+		is_fast = fmt in HTML_FORMATS
 		out.append(
-			{"label": label, "url": "/api/method/frappe.utils.print_format.download_pdf?" + urlencode(params)}
+			{
+				"label": label,
+				"format": fmt,
+				"fast_pdf": int(is_fast),
+				"no_letterhead": int(is_fast),
+				"url": "/api/method/frappe.utils.print_format.download_pdf?" + urlencode(params),
+			}
 		)
 	return out
 

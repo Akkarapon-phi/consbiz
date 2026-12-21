@@ -13,7 +13,7 @@
 				:actions="actions"
 				:menu="menu"
 				:busy="busy"
-				:on-print="view.pdf_url ? () => (pdf = true) : null"
+				:on-print="view.pdf_url ? () => printer?.print() : null"
 			/>
 
 			<Skeleton v-if="!doc" :rows="6" />
@@ -449,12 +449,17 @@
 			@close="deleting = false"
 			@deleted="go(list_view, {}, { replace: true })"
 		/>
-		<PdfViewer
-			:open="pdf"
-			:url="view.pdf_url"
+		<DocPrint
+			v-if="view.pdf_url"
+			ref="printer"
+			:doctype="doc?.doctype"
 			:name="doc?.name"
 			:title="text.claim"
-			@close="pdf = false"
+			:format="view.print_html?.format"
+			:fast_pdf="!!view.print_html?.fast_pdf"
+			:landscape="!!view.print_html?.landscape"
+			:no_letterhead="!!view.print_html?.no_letterhead"
+			:pdf_url="view.pdf_url"
 		/>
 	</div>
 </template>
@@ -467,7 +472,7 @@ import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import MoneyInput from "../../../shared/components/MoneyInput.vue";
-import PdfViewer from "../../../shared/components/PdfViewer.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
@@ -513,7 +518,7 @@ const busy = ref(false);
 const due = ref(null);
 const pick = ref(null);
 const pay = ref(null);
-const pdf = ref(false);
+const printer = ref(null);
 const deleting = ref(false);
 const confirm_submit = ref(false);
 const confirm_cancel = ref(false);

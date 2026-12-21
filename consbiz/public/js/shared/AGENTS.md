@@ -151,7 +151,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   Needs `pywebpush` (`pyproject.toml`; production runs `bench setup requirements` before migrate).
 - VAPID keys are generated on first use and kept in site_config (`consbiz_vapid_private` / `_public`, never commit). Pass them to pywebpush as a `Vapid` object (PEM text doesn't work).
   Never log errors with traceback (Error Log stores locals; the key would leak).
-- Service worker = `/api/method/consbiz.web_push.service_worker` (header `Service-Worker-Allowed: /conserp/`, scope `/conserp/`, no fetch handler).
+- Service worker = `/api/method/consbiz.web_push.service_worker` (header `Service-Worker-Allowed: /conserp/`, scope `/conserp/`, caches `GET /assets/consbiz/` only — never `/api/method/`).
   Tapping a notification = `/conserp/desktop?notif=<log>` (`notifications.js` reads the query at module load because the router drops queries). Requires HTTPS.
 - iPhone/iPad only on iOS 16.4+ opened from the home-screen icon (status `install` explains). Headless Chromium cannot test real push (permission always denied).
 

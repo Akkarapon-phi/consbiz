@@ -216,10 +216,24 @@
 					<div class="ss-fact"><span><b>สุทธิ</b></span><b>{{ money(slip.net_pay) }} บาท</b></div>
 				</div>
 			</template>
-			<template v-if="slip?.pdf" #footer>
-				<a class="ss-btn ss-btn--soft" :href="slip.pdf" target="_blank" rel="noopener noreferrer">พิมพ์สลิป</a>
+			<template v-if="slip?.pdf_url || slip?.print_html" #footer>
+				<button type="button" class="ss-btn ss-btn--primary ss-btn--block" @click="printer?.print()">
+					<Icon name="printer" :size="18" /> พิมพ์สลิป
+				</button>
 			</template>
 		</Sheet>
+		<DocPrint
+			v-if="slip?.name && (slip.print_html || slip.pdf_url)"
+			ref="printer"
+			doctype="Salary Slip"
+			:name="slip.name"
+			:title="`สลิปเงินเดือน ${slip.employee_name || ''}`.trim()"
+			:format="slip.print_html?.format"
+			:fast_pdf="!!slip.print_html?.fast_pdf"
+			:landscape="!!slip.print_html?.landscape"
+			:no_letterhead="!!slip.print_html?.no_letterhead"
+			:pdf_url="slip.pdf_url"
+		/>
 	</div>
 </template>
 
@@ -234,6 +248,7 @@ import Sheet from "../../../shared/components/Sheet.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import RichText from "../../../shared/components/RichText.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import { use_wide } from "../../../shared/table.js";
 import { use_month_period } from "../../../shared/month.js";
@@ -261,6 +276,7 @@ const data = ref(null);
 const loading = ref(false);
 const busy = ref(false);
 const slip = ref(null);
+const printer = ref(null);
 
 const ready = computed(() => !!data.value && !data.value.attendance.flag && !data.value.attendance.unsaved);
 // 2 = ยังไม่มีงวด, 3 = มีสลิปร่าง, 4 = ยืนยันแล้ว

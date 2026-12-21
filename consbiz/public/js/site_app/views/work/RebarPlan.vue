@@ -19,7 +19,7 @@
 					:actions="actions"
 					:menu="menu"
 					:busy="saving"
-					:on-print="view.pdf_url && !dirty ? () => (pdf = true) : null"
+					:on-print="view.pdf_url && !dirty ? () => printer?.print() : null"
 				>
 					<template v-if="wide && dirty && doc.patterns.length" #tools>
 						<span class="ss-tag tone-amber">แก้แล้ว ยังไม่คำนวณใหม่</span>
@@ -481,12 +481,17 @@
 			@close="deleting = false"
 			@deleted="back('rebar')"
 		/>
-		<PdfViewer
-			:open="pdf"
-			:url="view.pdf_url"
+		<DocPrint
+			v-if="view.pdf_url"
+			ref="printer"
+			doctype="Bar Cut Plan"
 			:name="doc?.name"
 			title="แผนตัดเหล็ก"
-			@close="pdf = false"
+			:format="view.print_html?.format"
+			:fast_pdf="!!view.print_html?.fast_pdf"
+			:landscape="!!view.print_html?.landscape"
+			:no_letterhead="!!view.print_html?.no_letterhead"
+			:pdf_url="view.pdf_url"
 		/>
 	</div>
 </template>
@@ -499,7 +504,7 @@ import DateInput from "../../../shared/components/DateInput.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
-import PdfViewer from "../../../shared/components/PdfViewer.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
@@ -549,7 +554,7 @@ const item = ref(null);
 const cut = ref(null);
 const choosing = ref(false);
 const deleting = ref(false);
-const pdf = ref(false);
+const printer = ref(null);
 const tab = ref(["items", "result", "settings"].includes(params.tab) ? params.tab : "items");
 watch(tab, (value) => replace_params("rebar-plan", { name: params.name, tab: value }));
 

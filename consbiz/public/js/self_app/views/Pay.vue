@@ -129,20 +129,22 @@
 					</div>
 				</div>
 			</template>
-			<template v-if="slip?.pdf_url" #footer>
-				<button type="button" class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg" @click="pdf_open = true">
+			<template v-if="slip?.html_url || slip?.pdf_url" #footer>
+				<button type="button" class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg" @click="printer?.print()">
 					<Icon name="printer" :size="18" />
-					<span>ดู PDF</span>
+					<span>พิมพ์สลิป</span>
 				</button>
 			</template>
 		</Sheet>
 
-		<PdfViewer
-			:open="pdf_open"
-			:url="slip?.pdf_url"
-			:name="slip?.name"
+		<DocPrint
+			v-if="slip?.html_url || slip?.pdf_url"
+			ref="printer"
+			doctype="Salary Slip"
+			:name="slip.name"
 			title="สลิปเงินเดือน"
-			@close="pdf_open = false"
+			:html_url="slip.html_url"
+			:pdf_url="slip.pdf_url"
 		/>
 	</div>
 </template>
@@ -155,7 +157,7 @@ import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";
 import Sheet from "../../shared/components/Sheet.vue";
-import PdfViewer from "../../shared/components/PdfViewer.vue";
+import DocPrint from "../../shared/docs/DocPrint.vue";
 import { call, money, num, show_error, thai_date } from "../../shared/api.js";
 
 const API = "consbiz.self_service.";
@@ -200,7 +202,7 @@ const change_text = (diff) => {
 };
 const loading = ref(false);
 const slip = ref(null);
-const pdf_open = ref(false);
+const printer = ref(null);
 
 // งวดเต็มเดือน = "พฤศจิกายน 2569" ไม่เต็มเดือน = ช่วงวันที่
 function period(row) {

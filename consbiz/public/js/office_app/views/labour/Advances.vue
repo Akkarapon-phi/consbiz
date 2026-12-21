@@ -459,6 +459,9 @@
 			:format="detail.print_html?.format"
 			:pdf_url="pdf_url"
 			:with_copies="false"
+			:fast_pdf="!!detail.print_html?.fast_pdf"
+			:landscape="!!detail.print_html?.landscape"
+			:no_letterhead="!!detail.print_html?.no_letterhead"
 		/>
 		<ImageViewer :open="!!image" :images="image ? [image] : []" @close="image = null" />
 	</div>
@@ -686,11 +689,11 @@ function close_view() {
 }
 const review_label = computed(() => ({ Approved: "อนุมัติ", Rejected: "ไม่อนุมัติ" })[detail.value?.reviewed_by && detail.value.approval_status] || (detail.value?.docstatus === 1 && detail.value?.reviewed_by ? "อนุมัติ" : "พิจารณา"));
 const review_over = computed(() => detail.value?.can_review && detail.value.limit && detail.value.amount > detail.value.limit.limit);
-// พิมพ์: แบบ HTML (print_html) = หน้าตัวอย่างทันที แบบอื่นที่ตั้งเอง = PdfViewer
+// พิมพ์: หน้าตัวอย่าง HTML (DocPrint เลือกใช้ html_format_pdf หรือ get_print_url ตาม print_html.fast_pdf)
 const printer = ref(null);
 const pdf_url = ref("");
 async function open_print() {
-	if (!detail.value.print_html?.format) {
+	if (!detail.value.print_html?.fast_pdf) {
 		try {
 			pdf_url.value = await call(API + "get_print_url", { name: detail.value.name, doctype: "Labour Advance" });
 		} catch (error) {

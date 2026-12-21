@@ -487,23 +487,27 @@
 			@close="deleting = false"
 			@deleted="go(params.kind, {}, { replace: true })"
 		/>
-		<PdfViewer
-			:open="!!pdf"
-			:url="pdf?.url"
+		<DocPrint
+			v-if="print_job"
+			ref="printer"
+			:doctype="DOCTYPE"
 			:name="doc?.name"
-			:title="pdf?.label"
-			@close="pdf = null"
+			:title="print_job.label || kind.label"
+			:format="print_job.format"
+			:fast_pdf="!!print_job.fast_pdf"
+			:no_letterhead="!!print_job.no_letterhead"
+			:pdf_url="print_job.url"
 		/>
 	</div>
 </template>
 
 <script setup>
-import { computed, inject, ref } from "vue";
+import { computed, inject, nextTick, ref } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import MoneyInput from "../../../shared/components/MoneyInput.vue";
-import PdfViewer from "../../../shared/components/PdfViewer.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
@@ -612,7 +616,13 @@ const view = ref({});
 const doc = ref(null);
 const saved = ref("");
 const busy = ref(false);
-const pdf = ref(null);
+const printer = ref(null);
+const print_job = ref(null);
+async function open_print(item) {
+	print_job.value = item;
+	await nextTick();
+	printer.value?.print();
+}
 const deleting = ref(false);
 const confirm_submit = ref(false);
 const confirm_cancel = ref(false);
@@ -793,14 +803,14 @@ const actions = computed(() => {
 });
 // PDF ใบเดียว = ปุ่มพิมพ์ หลายแบบ = เลือกในเมนู ⋯ (ต้องบันทึกก่อนพิมพ์)
 const print_one = computed(() =>
-	(view.value.pdfs || []).length === 1 && !dirty.value ? () => (pdf.value = view.value.pdfs[0]) : null
+	(view.value.pdfs || []).length === 1 && !dirty.value ? () => open_print(view.value.pdfs[0]) : null
 );
 const menu = computed(() => {
 	const pdfs = view.value.pdfs || [];
 	return doc_menu({
 		items: [
 			...(pdfs.length > 1 && !dirty.value
-				? pdfs.map((p) => ({ key: p.url, label: `พิมพ์${p.label}`, icon: "printer", run: () => (pdf.value = p) }))
+				? pdfs.map((p) => ({ key: p.url, label: `พิมพ์${p.label}`, icon: "printer", run: () => open_print(p) }))
 				: []),
 			// จอเล็ก (ไม่มีช่องตัวอย่างขวา) = ดูตัวอย่างในหน้าต่างเต็มจอ
 			...(is_contract && !split.value

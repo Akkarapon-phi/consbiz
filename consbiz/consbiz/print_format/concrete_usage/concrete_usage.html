@@ -1,0 +1,77 @@
+{%- set project = frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "" -%}
+{%- set m2 = "{:,.2f}" -%}
+{% include "consbiz/templates/print/print_style.html" %}
+<div class="pf">
+	<table class="pf-page">
+		<thead>
+			<tr>
+				<td>
+					<div class="pf-title">
+						<h1>รายงานการเทคอนกรีต</h1>
+						<div>{{ project or doc.project or "" }}</div>
+					</div>
+					<table class="pf-card">
+						<tr>
+							<td><span class="pf-k">เลขที่</span><b>{{ doc.name }}</b></td>
+							<td><span class="pf-k">วันที่เท</span>{{ thai_date(doc.date) if doc.date else "-" }}</td>
+							<td><span class="pf-k">WBS</span>{{ doc.wbs or "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">งาน / ตำแหน่ง</span>{{ doc.task_name or "" }}{% if doc.location %} · {{ doc.location }}{% endif %}</td>
+							<td><span class="pf-k">ชนิดคอนกรีต</span>{{ doc.concrete_item or "-" }}</td>
+							<td><span class="pf-k">แพลนท์ / ผู้ขาย</span>{{ doc.supplier or "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">แผน (ลบ.ม.)</span>{{ m2.format(doc.planned_qty or 0) }}</td>
+							<td><span class="pf-k">เทจริงรวม (ลบ.ม.)</span><b>{{ m2.format(doc.total_qty or 0) }}</b> ({{ doc.ticket_count or 0 }} เที่ยว)</td>
+							<td><span class="pf-k">ต่างจากแผน (ลบ.ม.)</span>{{ m2.format(doc.variance or 0) }}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>
+					<table class="pf-grid">
+						<thead>
+							<tr>
+								<th class="pf-c" style="width:32px">#</th>
+								<th>เลขที่ตั๋ว</th>
+								<th class="pf-c">ทะเบียนรถ</th>
+								<th class="pf-c">ถึงหน้างาน</th>
+								<th class="pf-c">เทเสร็จ</th>
+								<th class="pf-r">ปริมาณ (ลบ.ม.)</th>
+								<th class="pf-c">Slump</th>
+								<th class="pf-c">ก้อนตัวอย่าง</th>
+								<th>หมายเหตุ</th>
+							</tr>
+						</thead>
+						<tbody>
+							{%- for row in doc.tickets or [] %}
+							<tr>
+								<td class="pf-c">{{ loop.index }}</td>
+								<td>{{ row.ticket_no or "-" }}</td>
+								<td class="pf-c">{{ row.vehicle_no or "-" }}</td>
+								<td class="pf-c">{{ row.arrive_time or "-" }}</td>
+								<td class="pf-c">{{ row.finish_time or "-" }}</td>
+								<td class="pf-r">{{ m2.format(row.qty or 0) }}</td>
+								<td class="pf-c">{{ row.slump or "-" }}</td>
+								<td class="pf-c">{{ row.samples or "-" }}</td>
+								<td>{{ row.remarks or "" }}</td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					</table>
+					{% if doc.remarks %}<p style="margin-top:8px;"><b>หมายเหตุ:</b> {{ doc.remarks }}</p>{% endif %}
+					<table class="pf-sign" style="margin-top:24px; width:100%;">
+						<tr>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้ควบคุมงาน<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>วิศวกรโครงการ<br>วันที่ ____/____/______</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>

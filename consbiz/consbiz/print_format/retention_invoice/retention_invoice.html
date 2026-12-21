@@ -1,0 +1,73 @@
+{%- set project = frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "" -%}
+{%- set company = frappe.db.get_value("Company", doc.company, ["company_name", "tax_id"], as_dict=True) if doc.company else None -%}
+{%- set m2 = "{:,.2f}" -%}
+{% include "consbiz/templates/print/print_style.html" %}
+<div class="pf">
+	<table class="pf-page">
+		<thead>
+			<tr>
+				<td>
+					<div class="pf-title">
+						<h1>ใบแจ้งหนี้ขอคืนเงินประกันผลงาน</h1>
+						<div>{{ (company.company_name if company else doc.company) or "" }}{% if company and company.tax_id %} · เลขประจำตัวผู้เสียภาษี {{ company.tax_id }}{% endif %}</div>
+					</div>
+					<table class="pf-card">
+						<tr>
+							<td><span class="pf-k">เลขที่</span><b>{{ doc.name }}</b></td>
+							<td><span class="pf-k">วันที่</span>{{ thai_date(doc.posting_date) if doc.posting_date else "-" }}</td>
+							<td><span class="pf-k">ครบกำหนด</span>{{ thai_date(doc.due_date) if doc.due_date else "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">ลูกค้า</span>{{ doc.customer or "-" }}</td>
+							<td><span class="pf-k">โครงการ</span>{{ project or doc.project or "-" }}</td>
+							<td><span class="pf-k">เลขที่ PO ลูกค้า</span>{{ doc.customer_po or "-" }}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>
+					<table class="pf-grid">
+						<thead>
+							<tr>
+								<th class="pf-c" style="width:32px">#</th>
+								<th>เอกสารอ้างอิง / รายละเอียด</th>
+								<th class="pf-c" style="width:82px">วันที่ครบกำหนด</th>
+								<th class="pf-r" style="width:88px">ยอดคงค้าง</th>
+								<th class="pf-r" style="width:94px">ยอดขอคืน (บาท)</th>
+							</tr>
+						</thead>
+						<tbody>
+							{%- for row in doc.retention_items or [] %}
+							<tr>
+								<td class="pf-c">{{ loop.index }}</td>
+								<td>{{ row.invoice_no or row.retention_reference or "-" }}{% if row.description %}<br><small>{{ row.description }}</small>{% endif %}</td>
+								<td class="pf-c">{{ thai_date(row.due_date) if row.due_date else "-" }}</td>
+								<td class="pf-r">{{ m2.format(row.outstanding_amount or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.amount or 0) }}</td>
+							</tr>
+							{%- endfor %}
+							<tr>
+								<th colspan="4" class="pf-r">รวมทั้งสิ้น (บาท)</th>
+								<th class="pf-r">{{ m2.format(doc.grand_total or 0) }}</th>
+							</tr>
+						</tbody>
+					</table>
+					<p style="margin-top:6px; text-align:right;"><b>ตัวอักษร:</b> ({{ doc.in_words or thai_baht_text(doc.grand_total or 0) }})</p>
+					{% if doc.bank or doc.bank_account_no %}
+					<p style="margin-top:8px;"><b>บัญชีรับโอน:</b> {{ doc.bank or "" }} {{ bank_account_text(doc.bank_account_no) if doc.bank_account_no else "" }}</p>
+					{% endif %}
+					<table class="pf-sign" style="margin-top:28px; width:100%;">
+						<tr>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้ออกเอกสาร<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้อนุมัติ<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้รับวางบิล<br>วันที่ ____/____/______</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>

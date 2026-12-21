@@ -38,6 +38,7 @@ import AccountDashboard from "./views/accounting/AccountDashboard.vue";
 import ReceivedWht from "./views/accounting/ReceivedWht.vue";
 import AccountChart from "./views/accounting/AccountChart.vue";
 import AccountLedger from "./views/accounting/AccountLedger.vue";
+import AccountReports from "./views/accounting/AccountReports.vue";
 import ComingSoon from "./views/accounting/ComingSoon.vue";
 import MasterPage from "./views/master/MasterPage.vue";
 import { ACCOUNTING_PLACEHOLDERS } from "./sections.js";
@@ -83,6 +84,7 @@ export default {
 	variations: KindList,
 	variation: VariationPage,
 	...Object.fromEntries(Object.keys(ACCOUNTING_PLACEHOLDERS).map((view) => [view, ComingSoon])),
+	"acc-reports": AccountReports,
 	"acc-dashboard": AccountDashboard,
 	"acc-wht-received": ReceivedWht,
 	"acc-general-ledger": AccountChart,

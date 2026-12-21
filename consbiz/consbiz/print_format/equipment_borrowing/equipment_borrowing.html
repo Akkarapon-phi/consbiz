@@ -1,0 +1,99 @@
+{%- set project = frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "" -%}
+{%- set m2 = "{:,.2f}" -%}
+{% include "consbiz/templates/print/print_style.html" %}
+<div class="pf">
+	<table class="pf-page">
+		<thead>
+			<tr>
+				<td>
+					<div class="pf-title">
+						<h1>ใบยืม-คืนอุปกรณ์</h1>
+						<div>{{ project or doc.project or "" }}</div>
+					</div>
+					<table class="pf-card">
+						<tr>
+							<td><span class="pf-k">เลขที่</span><b>{{ doc.name }}</b></td>
+							<td><span class="pf-k">วันที่ยืม</span>{{ thai_date(doc.date) if doc.date else "-" }}</td>
+							<td><span class="pf-k">กำหนดคืน</span>{{ thai_date(doc.due_date) if doc.due_date else "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">ผู้ยืม</span>{{ doc.borrower_name or doc.worker_name or doc.employee or doc.supplier or "-" }}</td>
+							<td><span class="pf-k">ติดต่อ</span>{{ doc.contact or "-" }}</td>
+							<td><span class="pf-k">สถานะ</span>{{ doc.status or "-" }}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>
+					<table class="pf-grid">
+						<thead>
+							<tr>
+								<th class="pf-c" style="width:32px">#</th>
+								<th>รหัส</th>
+								<th>ชื่ออุปกรณ์</th>
+								<th class="pf-c">หน่วย</th>
+								<th class="pf-r">ยืม</th>
+								<th class="pf-r">คืนแล้ว</th>
+								<th class="pf-r">สูญหาย</th>
+								<th class="pf-r">ค้างคืน</th>
+								<th class="pf-c">สภาพ</th>
+							</tr>
+						</thead>
+						<tbody>
+							{%- for row in doc.items or [] %}
+							<tr>
+								<td class="pf-c">{{ loop.index }}</td>
+								<td>{{ row.item_code or "-" }}</td>
+								<td>{{ row.item_name or "" }}</td>
+								<td class="pf-c">{{ row.uom or "" }}</td>
+								<td class="pf-r">{{ m2.format(row.qty or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.returned_qty or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.lost_qty or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.outstanding_qty or 0) }}</td>
+								<td class="pf-c">{{ row.condition or "-" }}</td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					</table>
+					{% if doc.returns %}
+					<h3 style="margin-top:12px; font-size:9pt;">ประวัติการรับคืน</h3>
+					<table class="pf-grid">
+						<thead>
+							<tr>
+								<th class="pf-c">วันที่คืน</th>
+								<th>อุปกรณ์</th>
+								<th class="pf-r">จำนวนคืน</th>
+								<th class="pf-c">สภาพ</th>
+								<th>ผู้คืน</th>
+								<th>หมายเหตุ</th>
+							</tr>
+						</thead>
+						<tbody>
+							{%- for r in doc.returns %}
+							<tr>
+								<td class="pf-c">{{ thai_date(r.date) if r.date else "-" }}</td>
+								<td>{{ r.item_code or "-" }}</td>
+								<td class="pf-r">{{ m2.format(r.qty or 0) }}</td>
+								<td class="pf-c">{{ r.condition or "-" }}</td>
+								<td>{{ r.returned_by or "-" }}</td>
+								<td>{{ r.remarks or "" }}</td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					</table>
+					{% endif %}
+					{% if doc.remarks %}<p style="margin-top:8px;"><b>หมายเหตุ:</b> {{ doc.remarks }}</p>{% endif %}
+					<table class="pf-sign" style="margin-top:24px; width:100%;">
+						<tr>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้จ่ายอุปกรณ์<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้ยืมอุปกรณ์<br>วันที่ ____/____/______</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>

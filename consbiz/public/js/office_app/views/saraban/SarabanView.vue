@@ -22,7 +22,19 @@
 						:actions="actions"
 						:menu="menu"
 						:busy="busy"
-						:on-print="view.pdf_url ? () => open_pdf(view.pdf_url) : null"
+						:on-print="
+							view.pdf_url
+								? () =>
+										open_print({
+											format: view.print_html?.format,
+											fast_pdf: view.print_html?.fast_pdf,
+											landscape: view.print_html?.landscape,
+											no_letterhead: view.print_html?.no_letterhead,
+											url: view.pdf_url,
+											title: kind.label,
+										})
+								: null
+						"
 					/>
 				</div>
 				<Skeleton v-if="!view" :rows="4" />
@@ -73,7 +85,7 @@
 											:key="p.format"
 											type="button"
 											class="ss-btn ss-btn--soft"
-											@click="open_pdf(p.url, p.format)"
+											@click="open_print({ format: p.format, no_letterhead: p.no_letterhead, url: p.url, title: p.format })"
 										>
 											<Icon name="printer" :size="16" /> {{ p.format }}
 										</button>
@@ -295,12 +307,17 @@
 			</template>
 		</Sheet>
 
-		<PdfViewer
-			:open="!!pdf"
-			:url="pdf?.url"
+		<DocPrint
+			v-if="print_job"
+			ref="printer"
+			:doctype="kind.doctype"
 			:name="params.name"
-			:title="pdf?.title"
-			@close="pdf = null"
+			:title="print_job.title || kind.label"
+			:format="print_job.format"
+			:fast_pdf="!!print_job.fast_pdf"
+			:landscape="!!print_job.landscape"
+			:no_letterhead="!!print_job.no_letterhead"
+			:pdf_url="print_job.url"
 		/>
 	</div>
 </template>
@@ -312,12 +329,12 @@ import DataTable from "../../../shared/components/DataTable.vue";
 import MiniSteps from "../../../shared/components/MiniSteps.vue";
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, can_duplicate, doc_menu, duplicate_doc, step_actions } from "../../../shared/form_actions.js";
-import { computed, inject, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
-import PdfViewer from "../../../shared/components/PdfViewer.vue";
+import DocPrint from "../../../shared/docs/DocPrint.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import SelectBox from "../../../shared/components/SelectBox.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
@@ -367,7 +384,8 @@ const choosing = ref(null);
 const approver = ref(null);
 const deciding = ref(null);
 const updating = ref(null);
-const pdf = ref(null);
+const printer = ref(null);
+const print_job = ref(null);
 const follow = ref(null);
 // ขั้นอนุมัติ/ไฟล์แนบลงประวัติ: โหลดคอลัมน์ติดตามใหม่ทุกครั้งที่ข้อมูลเอกสารเปลี่ยน (ครั้งแรกคอลัมน์โหลดเอง)
 watch(view, (now, before) => before && follow.value?.reload());
@@ -642,8 +660,10 @@ function choose(mode) {
 	approver.value = null;
 	choosing.value = mode;
 }
-function open_pdf(url, title) {
-	pdf.value = { url, title: title || kind.label };
+async function open_print(job) {
+	print_job.value = job;
+	await nextTick();
+	printer.value?.print();
 }
 const update_title = computed(() =>
 	params.kind === "transmittals" ? "บันทึกการส่ง" : params.kind === "letters-in" ? "แก้กำหนดตอบกลับ" : "บันทึกสถานะ"

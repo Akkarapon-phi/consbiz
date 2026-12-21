@@ -1,0 +1,88 @@
+{%- set project = frappe.db.get_value("Project", doc.project, "project_name") if doc.project else "" -%}
+{%- set company = frappe.db.get_value("Company", doc.company, ["company_name", "tax_id"], as_dict=True) if doc.company else None -%}
+{%- set m2 = "{:,.2f}" -%}
+{% include "consbiz/templates/print/print_style.html" %}
+<div class="pf">
+	<table class="pf-page">
+		<thead>
+			<tr>
+				<td>
+					<div class="pf-title">
+						<h1>ใบเบิกงวดงานผู้รับเหมาช่วง</h1>
+						<div>{{ (company.company_name if company else doc.company) or "" }}</div>
+					</div>
+					<table class="pf-card">
+						<tr>
+							<td><span class="pf-k">เลขที่</span><b>{{ doc.name }}</b></td>
+							<td><span class="pf-k">วันที่</span>{{ thai_date(doc.posting_date) if doc.posting_date else "-" }}</td>
+							<td><span class="pf-k">งวดที่</span>{{ doc.claim_no or "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">สัญญาจ้างเหมาช่วง</span>{{ doc.subcontract_agreement or "-" }}</td>
+							<td colspan="2"><span class="pf-k">ผู้รับจ้าง</span>{{ doc.supplier_name or doc.supplier or "-" }}</td>
+						</tr>
+						<tr>
+							<td><span class="pf-k">โครงการ</span>{{ project or doc.project or "-" }}</td>
+							<td colspan="2"><span class="pf-k">รอบงาน</span>{{ thai_date(doc.period_from) if doc.period_from else "-" }} – {{ thai_date(doc.period_to) if doc.period_to else "-" }}</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>
+					<table class="pf-grid">
+						<thead>
+							<tr>
+								<th class="pf-c" style="width:32px">#</th>
+								<th>รายการงาน</th>
+								<th class="pf-c" style="width:48px">หน่วย</th>
+								<th class="pf-r" style="width:68px">ปริมาณสัญญา</th>
+								<th class="pf-r" style="width:68px">สะสมก่อน</th>
+								<th class="pf-r" style="width:68px">งวดนี้</th>
+								<th class="pf-r" style="width:74px">ราคา/หน่วย</th>
+								<th class="pf-r" style="width:82px">จำนวนเงิน</th>
+							</tr>
+						</thead>
+						<tbody>
+							{%- for row in doc.items or [] %}
+							<tr>
+								<td class="pf-c">{{ loop.index }}</td>
+								<td>{{ row.item_name or "" }}{% if row.wbs %} <small>({{ row.wbs }})</small>{% endif %}</td>
+								<td class="pf-c">{{ row.uom or "" }}</td>
+								<td class="pf-r">{{ m2.format(row.contract_qty or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.previous_qty or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.qty or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.rate or 0) }}</td>
+								<td class="pf-r">{{ m2.format(row.amount or 0) }}</td>
+							</tr>
+							{%- endfor %}
+						</tbody>
+					</table>
+
+					<table class="pf-grid" style="margin-top:10px; width:55%; margin-left:auto;">
+						<tbody>
+							<tr><td>มูลค่างานงวดนี้</td><td class="pf-r">{{ m2.format(doc.gross_amount or 0) }}</td></tr>
+							<tr><td>หักคืนเงินล่วงหน้า</td><td class="pf-r">-{{ m2.format(doc.advance_recovery or 0) }}</td></tr>
+							<tr><td>หักเงินประกันผลงาน</td><td class="pf-r">-{{ m2.format(doc.retention_amount or 0) }}</td></tr>
+							<tr><td>ค่าปรับ ({{ doc.penalty_days or 0 }} วัน)</td><td class="pf-r">-{{ m2.format(doc.penalty_amount or 0) }}</td></tr>
+							<tr><td>หักภาษี ณ ที่จ่าย</td><td class="pf-r">-{{ m2.format(doc.wht_amount or 0) }}</td></tr>
+							<tr><th>ยอดจ่ายสุทธิ (บาท)</th><th class="pf-r">{{ m2.format(doc.net_amount or 0) }}</th></tr>
+						</tbody>
+					</table>
+					<p style="margin-top:6px; text-align:right;"><b>ตัวอักษร:</b> ({{ thai_baht_text(doc.net_amount or 0) }})</p>
+					{% if doc.remarks %}<p style="margin-top:8px;"><b>หมายเหตุ:</b> {{ doc.remarks }}</p>{% endif %}
+
+					<table class="pf-sign" style="margin-top:24px; width:100%;">
+						<tr>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้จัดทำ / ผู้รับจ้าง<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้ตรวจสอบ (หน้างาน)<br>วันที่ ____/____/______</td>
+							<td class="pf-c">ลงชื่อ ______________________<br>ผู้อนุมัติ<br>วันที่ ____/____/______</td>
+						</tr>
+					</table>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>

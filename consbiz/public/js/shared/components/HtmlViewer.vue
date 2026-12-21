@@ -295,17 +295,20 @@ function print() {
 	const win = frame.value?.contentWindow;
 	if (!win || printing.value) return;
 	printing.value = true;
-	win.document.fonts
-		.load('10px "ConsBiz Print"', "ก0")
-		.catch(() => null)
-		.finally(() => {
-			printing.value = false;
-			const page_title = document.title;
-			document.title = props.file_name || props.name || page_title;
-			win.focus();
-			win.print();
-			setTimeout(() => (document.title = page_title), 3000);
-		});
+	const fonts_ready = win.document.fonts
+		? Promise.all([
+				win.document.fonts.load('10px "ConsBiz Print"', "ก0").catch(() => null),
+				win.document.fonts.ready.catch(() => null),
+			])
+		: Promise.resolve();
+	Promise.race([fonts_ready, new Promise((resolve) => setTimeout(resolve, 1500))]).finally(() => {
+		printing.value = false;
+		const page_title = document.title;
+		document.title = props.file_name || props.name || page_title;
+		win.focus();
+		win.print();
+		setTimeout(() => (document.title = page_title), 3000);
+	});
 }
 
 function toggle_fit() {
