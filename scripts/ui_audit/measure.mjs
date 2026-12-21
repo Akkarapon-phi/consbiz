@@ -32,7 +32,11 @@ export function collect() {
   const files = {};
   for (const f of walk(path.join(root, 'consbiz/public/js')).sort()) files[path.relative(root, f)] = measureVue(fs.readFileSync(f, 'utf8'));
   const totals = Object.fromEntries(metrics.map(k => [k, Object.values(files).reduce((n, v) => n + v[k], 0)]));
-  const css = fs.readFileSync(path.join(root, 'consbiz/public/js/shared/style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const stylesDir = path.join(root, 'consbiz/public/js/shared/styles');
+  const cssFiles = fs.existsSync(stylesDir)
+    ? fs.readdirSync(stylesDir).filter(f => f.endsWith('.css')).sort().map(f => path.join(stylesDir, f))
+    : [path.join(root, 'consbiz/public/js/shared/style.css')];
+  const css = cssFiles.map(f => fs.readFileSync(f, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
   const values = Object.fromEntries(['padding', 'margin', 'gap', 'font-size', 'border-radius', 'color/background hex'].map(k => [k, {}]));
   for (const m of css.matchAll(/(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
     const prop = m[1].toLowerCase(), value = m[2].trim();

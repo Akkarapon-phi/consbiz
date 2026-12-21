@@ -1,0 +1,28 @@
+/* Width-mode overrides (full width vs fit 1760px cap) */
+@layer overrides {
+/* ความกว้างเนื้อหา "เต็มจอ" (การแสดงผล > ความกว้างเนื้อหา, html[data-width="full"], shared/theme.js)
+   ปลดเพดานความกว้างตามชนิดหน้าทั้งหมด (ฟอร์มทีละขั้น เอกสาร ฟอร์มแบบ .ss-split) เหลือกฎเฉพาะคอลัมน์ */
+:root[data-width="full"] :is(.ss-concrete-fields .ss-form, .ss-form--grid, .ss-settings-form-inner) { max-width: none; }
+@media (min-width: 1180px) {
+	:root[data-width="full"] :is(.ss-steps, .ss-step-body, .ss-wizard, .ss-docform, .ss-docview),
+	:root[data-width="full"] .ss-docform:has(.has-insight),
+	:root[data-width="full"] .ss-split.ss-split--stack,
+	:root[data-width="full"] .ss-purchase-content > .ss-doc-frame,
+	:root[data-width="full"] .ss-purchase-content > .ss-doc-frame:has(.has-insight),
+	:root[data-width="full"] .ss-split:not(.ss-split--calendar, .ss-split--stack),
+	:root[data-width="full"] .ss-split:not(.ss-split--calendar, .ss-split--stack):not(:has(> .ss-split-side)) {
+		max-width: none;
+	}
+}
+
+/* โหมด "พอดี": เนื้อหาทุกหน้า (รายการ ตาราง Dashboard) กว้างไม่เกิน 1760px อยู่กลาง (ตกลง 2026-12-18)
+   ทำที่ padding ของ .ss-content (ไม่แตะ margin ของส่วนประกอบข้างใน) ฟอร์ม/เอกสารมีเพดานแคบกว่าของตัวเองอยู่แล้ว
+   .ss-content--full = หน้าแกนเวลา/กริด เต็มจอเสมอ: แผนงาน, Look-ahead, ทรัพยากร, การเงิน, ลงเวลา/กะ/เงินเดือน HR, BOQ */
+@media (min-width: 1180px) {
+	/* .ss-docform/.ss-docview จำกัดความกว้างที่ตัวเองแล้ว (padding % อิงกล่องแม่ ใช้ซ้อนกับ max-width ไม่ได้) */
+	:root:not([data-width="full"]) .ss-content:not(.ss-content--full, .ss-docform, .ss-docview) {
+		padding-left: max(var(--ss-content-l, var(--ss-content-x)), calc((100% - 1760px) / 2));
+		padding-right: max(var(--ss-content-r, var(--ss-content-x)), calc((100% - 1760px) / 2));
+	}
+}
+}

@@ -1,0 +1,179 @@
+/* Root light/dark palette tokens and responsive spacing variables */
+@layer tokens {
+/* แอปหน้างาน (/site): ไม่ใช้ CSS ของ Frappe ทั้งหมดอยู่ในไฟล์นี้ (class ขึ้นต้น ss-) */
+
+/* Shared palette and dimensions. Root tokens also reach teleported menus and sheets. */
+:root {
+	--ss-fs: 13px;
+	--ss-fs-sm: 11px;
+	--ss-fs-title: 15px;
+	--ss-fs-lg: 17px;
+	--ss-fs-xl: 19px;
+	--ss-fs-2xl: 24px;
+
+	--ss-navy: #17233f;
+	--ss-brand: #283a9d;
+	--ss-brand-2: #3a4eb8;
+	--ss-brand-fill: var(--ss-navy);
+	--ss-on-brand: #ffffff;
+	--ss-brand-soft: #e6eaff;
+	--ss-accent: #f0b429;
+	--ss-accent-strong: #8a5c00;
+	--ss-accent-soft: #fbf2da;
+	--ss-accent-ink: #674600;
+	--ss-bg: #f1f3fd;
+	--ss-field: #f1f3f9;
+	--ss-overlay-surface: var(--ss-surface);
+	--ss-surface: #ffffff;
+	--ss-surface-2: #f6f7fc;
+	--ss-border: #e3e7f2;
+	--ss-border-strong: #818d9f;
+	--ss-text: #182235;
+	--ss-text-2: #404f63;
+	--ss-muted: #566579;
+	--ss-focus: #283a9d;
+
+	--ss-success: #0f7a52;
+	--ss-on-success: #ffffff;
+	--ss-success-soft: #dcf5e8;
+	--ss-warning: #945700;
+	--ss-warning-soft: #fff0cc;
+	--ss-danger: #c42b3d;
+	--ss-on-danger: #ffffff;
+	--ss-danger-soft: #fde3e6;
+	--ss-info: #1f66b0;
+	--ss-info-soft: #dcebfb;
+	--ss-neutral: #526174;
+	--ss-neutral-soft: #e9edf2;
+	/* ตัวอักษรบนพื้นเตือน / พื้นทับภาพและกล้อง / เงาหัวสวิตช์ / กระดาษพิมพ์ (ไม่เปลี่ยนตามธีม) */
+	--ss-on-warning: #ffffff;
+	--ss-on-media: #ffffff;
+	/* สีสถานะบนพื้นกรมท่าคงที่ (ฮีโร่ภาพรวมโครงการ) ใช้ค่าสว่างเท่าโหมดมืดทั้งสองธีม */
+	--ss-on-navy-info: #7fb6f5;
+	--ss-on-navy-success: #5fd3a0;
+	--ss-on-navy-danger: #ff8a98;
+	--ss-on-navy-warning: #f2b866;
+	--ss-media-scrim: rgba(15, 23, 42, 0.45);
+	--ss-media-scrim-strong: rgba(15, 23, 42, 0.6);
+	--ss-media-glass: rgba(255, 255, 255, 0.16);
+	--ss-media-glass-strong: rgba(255, 255, 255, 0.35);
+	--ss-backdrop: rgba(8, 12, 24, 0.45);
+	--ss-switch-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+	--ss-paper: #ffffff;
+	--ss-paper-ink: #111111;
+	/* ตัวอย่างธีมในหน้าตั้งค่า: แสดงสองธีมพร้อมกัน จึงคงค่าตายตัว */
+	--ss-preview-light: #eef1f5;
+	--ss-preview-dark: #121212;
+	--ss-preview-navy: #17233f;
+
+	--ss-work-canvas: var(--ss-bg);
+	--ss-work-card: var(--ss-surface);
+	--ss-work-ink: var(--ss-text);
+	--ss-work-muted: var(--ss-muted);
+	--ss-work-line: var(--ss-border);
+	--ss-card-wash: linear-gradient(135deg, color-mix(in srgb, var(--ss-brand) 4%, transparent), transparent 65%);
+
+	--ss-space-1: 4px;
+	--ss-space-2: 8px;
+	--ss-space-3: 12px;
+	--ss-space-4: 16px;
+	--ss-space-6: 24px;
+	--ss-radius: 14px;
+	--ss-radius-sm: 10px;
+	--ss-radius-badge: 999px;
+	--ss-shadow-sm: 0 1px 2px #1a22380a;
+	--ss-shadow-md: 0 0 0 1px var(--ss-border), 0 1px 3px #1a22380d;
+	--ss-shadow-lg: 0 2px 4px #1a22380d, 0 16px 40px #1a22381f;
+	--ss-focus-ring: inset 0 0 0 2px var(--ss-focus);
+	--ss-error-ring: inset 0 0 0 2px var(--ss-danger);
+	--ss-top: env(safe-area-inset-top, 0px);
+	--ss-bottom: env(safe-area-inset-bottom, 0px);
+	--ss-head-h: calc(48px + var(--ss-top));
+	--ss-nav-h: 52px;
+	--ss-side: 0px;
+	--ss-field-h: 36px;
+	--ss-cell-h: 28px;
+	--ss-content-x: var(--ss-space-3);
+	--ss-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	--ss-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+	/* Existing tone classes use the same five semantic pairs. */
+	--tone-blue: var(--ss-info);
+	--tone-blue-bg: var(--ss-info-soft);
+	--tone-violet: var(--ss-neutral);
+	--tone-violet-bg: var(--ss-neutral-soft);
+	--tone-teal: var(--ss-success);
+	--tone-teal-bg: var(--ss-success-soft);
+	--tone-amber: var(--ss-warning);
+	--tone-amber-bg: var(--ss-warning-soft);
+	--tone-rose: var(--ss-danger);
+	--tone-rose-bg: var(--ss-danger-soft);
+	--tone-green: var(--ss-success);
+	--tone-green-bg: var(--ss-success-soft);
+	--tone-indigo: var(--ss-info);
+	--tone-indigo-bg: var(--ss-info-soft);
+	--tone-orange: var(--ss-warning);
+	--tone-orange-bg: var(--ss-warning-soft);
+	color-scheme: light;
+}
+
+:root:where([data-theme="dark"]) {
+	--ss-brand: #9db4ff;
+	--ss-brand-2: #d4d4d4;
+	--ss-brand-fill: #3a3a3a;
+	--ss-on-brand: #ffffff;
+	--ss-brand-soft: #262b38;
+	--ss-accent: #f5c451;
+	--ss-accent-strong: #f8d57c;
+	--ss-accent-soft: #3a2f1b;
+	--ss-accent-ink: #f5d88d;
+	--ss-bg: #121212;
+	--ss-field: #2a2a2a;
+	--ss-overlay-surface: var(--ss-surface-2);
+	--ss-surface: #1c1c1c;
+	--ss-surface-2: #252525;
+	--ss-border: #333333;
+	--ss-border-strong: #858585;
+	--ss-text: #ededed;
+	--ss-text-2: #c8c8c8;
+	--ss-muted: #a6a6a6;
+	--ss-focus: #f5c451;
+	--ss-success: #5fd3a0;
+	--ss-on-success: #121212;
+	--ss-success-soft: #16372d;
+	--ss-warning: #f2b866;
+	--ss-warning-soft: #3d2e17;
+	--ss-danger: #ff8a98;
+	--ss-on-danger: #121212;
+	--ss-danger-soft: #47222b;
+	--ss-info: #7fb6f5;
+	--ss-info-soft: #1c3a5e;
+	--ss-neutral: #b8b8b8;
+	--ss-neutral-soft: #2c2c2c;
+	--ss-on-warning: #121212;
+	--ss-shadow-sm: 0 1px 2px #0006;
+	--ss-shadow-md: 0 0 0 1px var(--ss-border), 0 1px 3px #0006;
+	--ss-shadow-lg: var(--ss-shadow-sm), 0 5px 12px -3px #0009;
+	color-scheme: dark;
+}
+
+@media (min-width: 768px) {
+	:root {
+		--ss-field-h: 28px;
+		--ss-content-x: var(--ss-space-4);
+	}
+}
+
+@media (min-width: 1180px) {
+	:root { --ss-content-x: var(--ss-space-6); }
+}
+/* ≥768 ขอบซ้าย-ขวาของเนื้อหาทุกหน้า = กรอบเดียวกับหน้าแผนงาน: ห่าง Dock 4px (รวมช่องของ Dock = 16px) ห่างขอบจอขวา 12px
+   ทำให้โหมด "เต็มจอ" ทุกหน้ากว้างเท่าหน้าแผนงาน (ตกลง 2026-12-18) แถบบนและแถบล่างยังใช้ --ss-content-x */
+@media (min-width: 768px) {
+	:root {
+		--ss-content-l: 4px;
+		--ss-content-r: 12px;
+	}
+}
+
+}

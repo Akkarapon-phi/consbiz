@@ -1,0 +1,99 @@
+/* Box-sizing reset, html/body defaults, scrollbars, base interactive elements */
+@layer base {
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* โหมด "เว็บไซต์เวอร์ชันเดสก์ท็อป" บนมือถือไม่สน viewport แล้วเบราว์เซอร์ขยายตัวอักษรในบล็อกกว้างเอง (font boosting) ปิดไว้ให้ขนาดตามที่กำหนด */
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+html,
+body {
+	background: var(--ss-bg);
+	color: var(--ss-text);
+	font-family: "Inter", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+	font-size: var(--ss-fs);
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+}
+@media (pointer: fine) {
+	html { overscroll-behavior-y: none; }
+}
+
+body.ss-locked,
+body:has(> .ss-sheet:not(.ss-sheet-leave-active)) {
+	overflow: hidden;
+}
+html {
+	scroll-padding-top: var(--ss-head-h);
+	/* ตัวเลขทั้งแอปใช้ Inter แบบ tabular (กว้างเท่ากันทุกหลัก) ชุดเดียวกัน: ที่ประกาศ tabular-nums ซ้ำเฉพาะจุดไม่ต้องแล้ว
+	   ที่เคยไม่ประกาศเป็นตัวกว้างไม่เท่ากัน (1 แคบกว่า 0) ทำให้ยอดเงิน จำนวน วันที่ในแต่ละหน้าดูไม่เหมือนกัน */
+	font-variant-numeric: tabular-nums;
+}
+/* scrollbar บาง (จอใช้เมาส์) ใช้คุณสมบัติมาตรฐานทั้งหมด: Chrome 121+ ข้าม ::-webkit-scrollbar ของกล่องที่ตั้ง
+   scrollbar-width/color เอง (ตารางแผน, แผงข้าง ฯลฯ) ทำให้ได้ scrollbar เดิมของระบบ จึงไม่ใช้ ::-webkit-scrollbar
+   scrollbar-color สืบทอดลงทุกกล่อง, scrollbar-width ไม่สืบทอด จึงตั้งที่ * (specificity 0: กล่องที่ตั้งเอง/none ยังชนะ) */
+@media (hover: hover) and (pointer: fine) {
+	:root {
+		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
+	}
+	* {
+		scrollbar-width: thin;
+	}
+	/* หน้าดูเอกสารที่มีคอลัมน์ขวา (.ss-split-side, ตกลง 2026-12-19): scrollbar ของหน้าซ่อนอัตโนมัติ
+	   แถบยังกินที่เท่าเดิม (เปลี่ยนแค่สี ไม่กระตุก) โผล่เมื่อ html[data-scrolling] (AppShell: ขณะเลื่อน / เมาส์ชิดขอบขวา)
+	   ตั้งที่ html = scrollbar ของหน้า, body คืนสีปกติให้กล่องเลื่อนข้างใน (ตาราง ฯลฯ) */
+	html:has(.ss-split-side) {
+		scrollbar-color: transparent transparent;
+	}
+	html[data-scrolling]:has(.ss-split-side) {
+		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
+	}
+	html:has(.ss-split-side) body {
+		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
+	}
+}
+/* คอลัมน์ขวาของหน้าดูเอกสาร: ไม่แสดง scrollbar (ยังเลื่อนด้วยล้อ/นิ้วได้) */
+.ss-split-side {
+	scrollbar-width: none;
+}
+.ss-split-side::-webkit-scrollbar {
+	display: none;
+}
+
+button,
+input,
+textarea,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+	border: 0;
+	background: none;
+	padding: 0;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.ss-icon {
+	flex-shrink: 0;
+	display: block;
+}
+
+}

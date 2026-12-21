@@ -35,7 +35,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 
 - `AppShell.vue` (Dock, bottom bar, project picker, toast), `api.js` (API calls, router, state, formatting),
   `app.js` (`configure()` per-app values: base, storage, sections, routes, views, summary_api), `components/`, `docs/` (purchase/sales docs, `kinds.js` = DOC_KINDS),
-  `style.css` (CSS of all apps, classes `ss-`).
+  `style.css` (entry manifest importing `@layer` modules in `styles/00-layers.css`–`12-width-overrides.css`, classes `ss-`; keep `00-layers.css` first so esbuild declares `@layer tokens, base, app, overrides;` before rules).
 - Each app = `<app>.bundle.js` that calls `configure()` then mounts `AppShell`. Never read `app` at module load time (imports run before configure).
 - No desk: API via own fetch (`api.js`). A request aborted by leaving the page (e.g. switching to another bundle's section) is a silent error (`silent`),
   not "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้". Own router: `<base>/<section>/<view>/<params>`; a section's main page has no `<view>` in the URL, params follow the section.
@@ -131,7 +131,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 ## Layout
 
 - Sizes/colours of top bar, sidebar, bottom bar and controls: DESIGN.md, using shared CSS sizes.
-- All font sizes are `--ss-fs*` variables in `:root` of `style.css` only (touch: content 13px / mouse: 12px, small 11px). No raw px,
+- All font sizes are `--ss-fs*` variables in `:root` of `styles/01-tokens.css` only (touch: content 13px / mouse: 12px, small 11px). No raw px,
   except the `plan-edit` Gantt table (11px, time header 10px).
 - One primary colour for all sections (2026-12-10, DESIGN.md). `data-section` on `<html>` is still set but not used for colour.
 - Responsive, 3 sizes: mobile = bottom menu bar; ≥768 = left icon bar + sheets as centred dialogs; ≥1180 = sidebar + split forms (`.ss-split`).

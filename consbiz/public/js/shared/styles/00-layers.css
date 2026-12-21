@@ -1,0 +1,2 @@
+/* Cascade layer order for ConsERP shared styles (imported first by style.css) */
+@layer tokens, base, app, overrides;

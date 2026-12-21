@@ -1,0 +1,585 @@
+/* Soft (C) theme layer, pull-from-doc, KpiCard, ReportView rows, unified Hover, TimeInput, MonthNav, ConcreteForm grid, FilterButton, wide split caps */
+@layer app {
+/* ================================================================ ชั้นธีม Soft (C) ตกลง 2026-12-10 (DESIGN.md)
+   ต้องอยู่ท้ายไฟล์: ทับกฎเดิมของ shell/เมนู/การ์ดตัวเลข รวมถึงส่วน "ขนาดกระชับ" และกฎกว้างที่มาทีหลัง
+   (ลองย้ายเข้าแต่ละส่วนแล้ว 2026-12-10 หน้าตาเปลี่ยน 400+ จุด) แก้ค่าของ shell/เมนู ให้แก้ที่นี่ ค่าสี/เงา/มุมอยู่ใน :root ต้นไฟล์ */
+:where(input, textarea)::placeholder { color: var(--ss-muted); opacity: 1; }
+
+/* แถบบน + แถบข้างกลืนกับพื้น เมนูนำทางที่เลือก = พื้นทึบมุมมน */
+.ss-topbar { background: color-mix(in srgb, var(--ss-bg) 88%, transparent); border-color: transparent; box-shadow: none; }
+.ss-rail { background: var(--ss-bg); border-color: transparent; box-shadow: none; }
+.ss-rail-row:is(.is-open, .is-active) { background: var(--ss-brand-fill); color: var(--ss-on-brand); border-radius: var(--ss-radius-sm); }
+.ss-rail-row:is(.is-open, .is-active) .ss-rail-text { color: var(--ss-on-brand); }
+/* ปุ่มแถบข้างสูงเท่ากันทุกแถวทั้งตอนพับและกาง ชิดซ้าย: ไอคอน 23px + padding 8.5px = กึ่งกลางแถบพับ 56px จึงไม่กระโดดตอนกาง */
+.ss-rail-row {
+	height: 40px;
+	min-height: 40px;
+	padding: 0 8.5px;
+	overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+	:root { --ss-dur-side: 0.01ms; }
+	.ss-rail-text, .ss-rail-group-title { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
+.ss-sectab { border-radius: var(--ss-radius-sm); padding: 0 var(--ss-space-3); }
+.ss-sectab:is(:hover, .is-open):not(.is-active) { color: var(--ss-text); background: var(--ss-surface-2); }
+.ss-sectab.is-active { color: var(--ss-on-brand); background: var(--ss-brand-fill); }
+.ss-sectab.is-active::after { display: none; }
+.ss-sectab.is-active .ss-sectab-badge { background: color-mix(in srgb, var(--ss-on-brand) 22%, transparent); color: var(--ss-on-brand); }
+/* แถบล่างมือถือ = แคปซูลรอบไอคอน */
+.ss-nav-item.is-active { background: none; color: var(--ss-brand); }
+.ss-nav-item.is-active::before { display: none; }
+.ss-nav-item.is-active .ss-nav-icon { background: var(--ss-brand-fill); color: var(--ss-on-brand); border-radius: 999px; padding: 3px 14px; }
+
+/* หน้าแรก: แถบทักทายกรมท่าทึบ + เส้นทองคม, ไอคอนหมวดสีเดียว ทอง = มีงานรอ */
+.ss-module-icon { border-radius: 16px; background: var(--ss-brand-soft); color: var(--ss-brand); box-shadow: none; transition: transform 0.2s var(--ss-ease), box-shadow 0.2s var(--ss-ease); }
+.ss-module:hover .ss-module-icon { transform: translateY(-2px); box-shadow: var(--ss-shadow-md); }
+
+/* การ์ดตัวเลข: ตัวเลขใหญ่ ไม่มีก้อนสีประดับมุม */
+.ss-stats { gap: var(--ss-space-4); }
+.ss-stat { padding: 18px; }
+.ss-stat::after { display: none; }
+.ss-stat-value { font-size: var(--ss-fs-2xl); font-weight: 800; }
+
+/* ---------------------------------------------------------------- ดึงรายการจากเอกสาร (DocForm.vue, ตกลง 2026-12-11)
+   ตัวกรอง (ค้นหา + วันที่ต้องการ + Switch ทีละรายการ) → ตารางใบ (ติ๊กทั้งใบ) → แถวรายการใต้ใบ (โหมดทีละรายการ) */
+.ss-pull { display: flex; flex-direction: column; gap: var(--ss-space-3); min-height: 0; }
+.ss-pull-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ss-space-2); }
+.ss-pull-filters > .ss-search { flex: 1 1 240px; margin: 0; }
+.ss-pull-filters > :not(.ss-search, .ss-switch) { flex: 0 1 200px; }
+.ss-switch {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ss-space-2);
+	height: var(--ss-field-h);
+	padding: 0 var(--ss-space-2);
+	border-radius: var(--ss-radius-sm);
+	color: var(--ss-text);
+	white-space: nowrap;
+}
+.ss-switch:hover { background: var(--ss-surface-2); }
+.ss-switch-track {
+	position: relative;
+	width: 30px;
+	height: 18px;
+	border-radius: 999px;
+	background: var(--ss-border-strong);
+	transition: background 0.15s var(--ss-ease);
+}
+.ss-switch-track > i {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--ss-surface);
+	transition: transform 0.18s var(--ss-ease);
+}
+.ss-switch[aria-checked="true"] .ss-switch-track { background: var(--ss-brand-fill); }
+.ss-switch[aria-checked="true"] .ss-switch-track > i { transform: translateX(12px); }
+.ss-pull-list {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--ss-border);
+	border-radius: var(--ss-radius);
+	background: var(--ss-surface);
+	overflow: hidden;
+}
+.ss-pull-row,
+.ss-pull-item {
+	display: grid;
+	grid-template-columns: 22px minmax(150px, 1fr) 96px minmax(0, 1.4fr) 100px;
+	align-items: center;
+	gap: var(--ss-space-3);
+	width: 100%;
+	min-height: 44px;
+	padding: var(--ss-space-2) var(--ss-space-3);
+	text-align: left;
+	color: var(--ss-text);
+	font-variant-numeric: tabular-nums;
+}
+.ss-pull-row + .ss-pull-row,
+.ss-pull-items + .ss-pull-row { border-top: 1px solid var(--ss-border); }
+.ss-pull-row:not(.ss-pull-head):hover,
+.ss-pull-item:not(:disabled):hover { background: var(--ss-surface-2); }
+.ss-pull-row.is-active { background: var(--ss-brand-soft); }
+.ss-pull-head {
+	min-height: 32px;
+	background: var(--ss-surface-2);
+	color: var(--ss-muted);
+	font-size: var(--ss-fs-sm);
+	font-weight: 600;
+}
+.ss-pull-no { display: flex; flex-direction: column; min-width: 0; font-weight: 600; white-space: nowrap; }
+.ss-pull-item .ss-pull-no { white-space: normal; }
+.ss-pull-no small { color: var(--ss-muted); font-size: var(--ss-fs-sm); font-weight: 400; }
+.ss-pull-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ss-text-2, var(--ss-text)); }
+.ss-pull-row .is-num,
+.ss-pull-item .is-num { text-align: right; }
+.ss-pull-items { display: flex; flex-direction: column; padding: 0 0 var(--ss-space-2) 34px; background: var(--ss-bg); }
+.ss-pull-item { grid-template-columns: 22px minmax(0, 1fr) 110px 110px; min-height: 40px; }
+.ss-pull-item + .ss-pull-item { border-top: 1px dashed var(--ss-border); }
+.ss-pull-item.is-used { opacity: 0.55; cursor: default; }
+:is(.ss-pull-row.is-active, .ss-pull-item.is-active) .ss-check-box {
+	border-color: var(--ss-brand);
+	background: var(--ss-brand-fill);
+}
+.ss-check-box.is-partial > i { width: 10px; height: 2px; border-radius: 1px; background: var(--ss-on-brand); }
+.ss-pull-foot { display: flex; align-items: center; gap: var(--ss-space-2); width: 100%; }
+.ss-pull-foot > .ss-muted { flex: 1; }
+@media (max-width: 767px) {
+	.ss-pull-head { display: none; }
+	.ss-pull-row { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "c no num" "c date who"; row-gap: 2px; }
+	.ss-pull-row > :nth-child(1) { grid-area: c; }
+	.ss-pull-row > :nth-child(2) { grid-area: no; }
+	.ss-pull-row > :nth-child(3) { grid-area: date; color: var(--ss-muted); font-size: var(--ss-fs-sm); }
+	.ss-pull-row > :nth-child(4) { grid-area: who; font-size: var(--ss-fs-sm); text-align: right; }
+	.ss-pull-row > :nth-child(5) { grid-area: num; }
+	.ss-pull-items { padding-left: var(--ss-space-3); }
+	.ss-pull-item { grid-template-columns: 22px minmax(0, 1fr) auto; }
+	.ss-pull-item > :nth-child(4) { display: none; }
+}
+
+/* ---------------------------------------------------------------- การ์ดตัวเลข KpiCard (แบบเดียวกับ KPI ของ Dashboard โครงการ .ss-pmh-kpi)
+   ใช้ทุก Dashboard: ภาพรวมงานหน้างาน, ภาพรวมบัญชี (shared/components/KpiCard.vue) */
+.ss-kcards {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 9px;
+}
+@media (min-width: 640px) {
+	.ss-kcards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+}
+.ss-kcard {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 5px;
+	min-width: 0;
+	padding: 13px 15px;
+	border: 1px solid var(--ss-border);
+	border-radius: var(--ss-radius);
+	background: var(--ss-surface);
+	color: var(--ss-text);
+	box-shadow: var(--ss-shadow-sm);
+	text-align: left;
+}
+button.ss-kcard { cursor: pointer; transition: background 0.15s var(--ss-ease); }
+button.ss-kcard:hover { background: var(--ss-surface-2); }
+.ss-kcard-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 32px;
+}
+.ss-kcard-label { font-size: 13px; font-weight: 750; }
+.ss-kcard-icon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: var(--tone-bg, var(--ss-brand-soft));
+	color: var(--tone, var(--ss-brand));
+}
+.ss-kcard-number {
+	font-size: 25px;
+	font-weight: 760;
+	line-height: 1.15;
+	letter-spacing: -0.055em;
+	font-variant-numeric: tabular-nums;
+}
+.ss-kcard-number small {
+	color: var(--ss-muted);
+	font-size: 12px;
+	font-weight: 650;
+	letter-spacing: 0;
+}
+.ss-kcard-number.is-zero { color: var(--ss-muted); }
+.ss-kcard-number.is-alert { color: var(--ss-danger); }
+.ss-kcard-note { color: var(--ss-muted); font-size: 12px; }
+@media (max-width: 767px) {
+	.ss-kcard { padding: 10px; }
+	.ss-kcard-label { font-size: 12px; }
+	.ss-kcard-number { font-size: 22px; }
+	.ss-kcard-icon { width: 25px; height: 25px; }
+}
+
+/* ---------------------------------------------------------------- การ์ดตัวเลขเก่า .ss-stat (มีไอคอน) ให้หน้าตาเดียวกับ KpiCard / KPI โครงการ
+   โครงสร้างเดิม icon → value → label → (alert|label รอง) จัดใหม่ด้วย grid: ป้ายซ้าย ไอคอนวงกลมขวา ตัวเลข หมายเหตุ */
+.ss-stats { gap: 9px; }
+@media (min-width: 640px) { .ss-stats { gap: 12px; } }
+.ss-stat:has(> .ss-stat-icon) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas: "label icon" "value value" "note note";
+	align-items: center;
+	align-content: start;
+	gap: 5px 8px;
+	padding: 13px 15px;
+	border: 1px solid var(--ss-border);
+	border-radius: var(--ss-radius);
+	box-shadow: var(--ss-shadow-sm);
+	animation: none;
+}
+.ss-stat:has(> .ss-stat-icon):active { transform: none; }
+button.ss-stat:has(> .ss-stat-icon) { cursor: pointer; transition: background 0.15s var(--ss-ease); }
+button.ss-stat:has(> .ss-stat-icon):hover { background: var(--ss-surface-2); }
+.ss-stat > .ss-stat-icon {
+	grid-area: icon;
+	width: 30px;
+	height: 30px;
+	margin: 0;
+	border-radius: 50%;
+}
+.ss-stat > .ss-stat-icon .ss-icon { width: 16px; height: 16px; }
+.ss-stat:has(> .ss-stat-icon) > .ss-stat-label {
+	grid-area: label;
+	min-height: 32px;
+	display: flex;
+	align-items: center;
+	color: var(--ss-text);
+	font-size: 13px;
+	font-weight: 750;
+}
+.ss-stat:has(> .ss-stat-icon) > .ss-stat-value {
+	grid-area: value;
+	font-size: 25px;
+	font-weight: 760;
+	line-height: 1.15;
+	letter-spacing: -0.055em;
+}
+.ss-stat:has(> .ss-stat-icon) > .ss-stat-label ~ .ss-stat-label,
+.ss-stat:has(> .ss-stat-icon) > .ss-stat-alert {
+	grid-area: note;
+	position: static;
+	min-height: 0;
+	padding: 0;
+	background: none;
+	border-radius: 0;
+	animation: none;
+	color: var(--ss-muted);
+	font-size: 12px;
+	font-weight: 400;
+}
+.ss-stat:has(> .ss-stat-icon) > .ss-stat-alert { color: var(--ss-danger); font-weight: 650; }
+@media (max-width: 767px) {
+	.ss-stat:has(> .ss-stat-icon) { padding: 10px; }
+	.ss-stat:has(> .ss-stat-icon) > .ss-stat-value { font-size: 22px; }
+	.ss-stat > .ss-stat-icon { width: 25px; height: 25px; }
+	.ss-stat > .ss-stat-icon .ss-icon { width: 14px; height: 14px; }
+}
+
+/* ---------------------------------------------------------------- รายงานประจำวัน (ReportView.vue): แถวงานมีแถบความคืบหน้า + รายการทรัพยากร */
+.ss-rv-kpis { margin-bottom: 12px; }
+@media (min-width: 640px) { .ss-rv-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .ss-rv-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ss-rv-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.ss-rv-bar-row .ss-plan-bar { flex: 1 1 160px; position: relative; }
+.ss-rv-bar-prev { background: var(--ss-brand-soft); }
+.ss-rv-bar-today { position: absolute; top: 0; bottom: 0; background: var(--ss-brand-fill); }
+.ss-rv-bar-text { color: var(--ss-muted); font-size: var(--ss-fs-sm); }
+.ss-rv-list { margin: 0 0 8px; padding: 0; list-style: none; }
+.ss-rv-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ss-border); }
+.ss-rv-list li:last-child { border-bottom: 0; }
+.ss-rv-list small { color: var(--ss-muted); }
+.ss-rv-list b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* แบบ A (ตกลง 2026-12-13): การ์ดเดียว งานเป็นแถวตาราง ไม่ใช่การ์ดต่อรายการ */
+.ss-rv-card { padding: 16px 18px; border: 1px solid var(--ss-border); border-radius: var(--ss-radius); background: var(--ss-surface); box-shadow: var(--ss-shadow-sm); }
+.ss-rv-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ss-rv-card-head h2 { margin: 0; font-size: 16px; font-weight: 750; }
+.ss-rv-card-head p { margin: 2px 0 0; color: var(--ss-muted); font-size: var(--ss-fs-sm); }
+.ss-rv-legend { display: flex; gap: 14px; margin: 10px 0 4px; color: var(--ss-muted); font-size: var(--ss-fs-sm); }
+.ss-rv-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; }
+.ss-rv-legend .is-prev { background: var(--ss-brand-soft); box-shadow: inset 0 0 0 1px var(--ss-border); }
+.ss-rv-legend .is-today { background: var(--ss-brand-fill); }
+.ss-rv-rows { margin: 0; padding: 0; list-style: none; }
+.ss-rv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--ss-border); }
+.ss-rv-row:first-child { border-top: 0; }
+.ss-rv-row-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ss-rv-row-name { display: flex; flex-direction: column; min-width: 0; }
+.ss-rv-row-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.ss-rv-row-name small, .ss-rv-row-qty small { color: var(--ss-muted); font-size: var(--ss-fs-sm); }
+.ss-rv-row-bar { grid-column: 1; display: flex; flex-direction: column; gap: 4px; }
+.ss-rv-row-bar .ss-rv-bar-text { display: flex; justify-content: space-between; }
+.ss-rv-row-qty { grid-row: 1; grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.ss-rv-row-qty b { font-variant-numeric: tabular-nums; }
+.ss-rv-row-note { grid-column: 1 / -1; color: var(--ss-muted); font-size: var(--ss-fs-sm); }
+.ss-rv-row-remark { margin-top: 2px; color: var(--ss-text); font-size: var(--ss-fs-sm); white-space: pre-line; }
+.ss-rv-card-tools { display: flex; align-items: center; gap: 8px; }
+.ss-rv-card-head .ss-icon-btn { flex: none; width: 32px; height: 32px; }
+.ss-rv-subhead { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 4px; font-size: var(--ss-fs); font-weight: 700; }
+.ss-rv-pair { display: grid; gap: 0 24px; }
+@media (min-width: 768px) { .ss-rv-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) {
+	.ss-rv-row { grid-template-columns: minmax(0, 1.4fr) minmax(160px, 1fr) 90px; }
+	.ss-rv-row-bar { grid-column: 2; }
+	.ss-rv-row-qty { grid-row: auto; grid-column: 3; }
+}
+
+/* แถบหัวฟอร์มของรายงานประจำวันอยู่กับที่ ไม่เลื่อนตามหน้า */
+.ss-rv-stick { position: sticky; top: calc(var(--ss-head-h) + var(--ss-space-3)); z-index: 6; margin-bottom: 12px; }
+.ss-rv-stick .ss-form-head { margin: 0; }
+/* แถบสรุปหัวรายงาน: การ์ดแถวเดียว คั่นช่องด้วยเส้นตั้ง */
+.ss-doc-head.ss-rv-strip { margin: 0 0 12px; padding: 0; border: 1px solid var(--ss-border); border-radius: var(--ss-radius); background: var(--ss-surface); box-shadow: var(--ss-shadow-sm); }
+.ss-rv-strip .ss-facts { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.ss-rv-strip .ss-fact { flex: 1 1 160px; justify-content: flex-start; padding: 12px 18px; border: 0; border-left: 1px solid var(--ss-border); border-radius: 0; background: none; }
+.ss-rv-strip .ss-fact span { font-size: var(--ss-fs-sm); }
+.ss-rv-strip .ss-fact b { font-size: var(--ss-fs); }
+.ss-rv-strip .ss-fact:first-child { border-left: 0; }
+
+
+/* ปุ่มเลือกโครงการ/บริษัท: พื้นปกติให้กลืนกับพื้นหน้า (เดิม --ss-field เป็นเทา ต่างจากพื้นหน้าโทนฟ้า) ชี้แล้วเป็นฟ้าอ่อน */
+.ss-topbar-project { background: color-mix(in srgb, var(--ss-brand-soft) 45%, var(--ss-bg)); transition: background 0.15s var(--ss-ease); }
+.ss-topbar-project:hover,
+.ss-project-bar:hover { background: var(--ss-brand-soft); }
+
+/* ================================================================ Hover ชุดเดียวกันทั้งแอป (ตกลง 2026-12-13)
+   ปุ่มหลัก = navy สว่างขึ้นเล็กน้อย (เดิม --ss-brand-2 ฟ้าอินดิโกสว่าง ในโหมดมืดกลับเป็นสีอ่อนจ้า)
+   ปุ่มรอง/ไอคอน/เมนู/แถว/การ์ดที่กดได้ = ฟ้าอ่อน --ss-brand-soft  การ์ดไม่ลอยขึ้น (ไม่มี translateY) */
+:root { --ss-hover: var(--ss-brand-soft); }
+@media (hover: hover) {
+	.ss-btn--primary:hover:not(:disabled),
+	.ss-clock.is-out .ss-clock-btn:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--ss-brand-fill) 86%, var(--ss-on-brand));
+	}
+	.ss-btn--soft:hover:not(:disabled) { background: color-mix(in srgb, var(--ss-brand) 14%, var(--ss-brand-soft)); }
+	.ss-btn--ghost:hover:not(:disabled) { background: var(--ss-hover); color: var(--ss-brand); }
+	.ss-pmh-links .ss-btn:hover { background: var(--ss-hover); }
+	.ss-icon-btn:hover,
+	.ss-option:hover:not(.is-active):not(.is-selected):not([aria-selected="true"]),
+	.ss-doc-line:hover,
+	.ss-rail-row:hover:not(.is-open):not(.is-active),
+	.ss-choice:hover:not(.is-active),
+	.ss-th-sort:hover,
+	.ss-rich-tool:hover,
+	.ss-act-person button:hover,
+	.ss-project-filter-clear:hover,
+	.ss-combo-clear:hover,
+	.ss-purchase-more-toggle:hover,
+	.ss-list-search-clear:hover,
+	.ss-switch:hover,
+	.ss-pull-row:not(.ss-pull-head):hover,
+	.ss-pull-item:not(:disabled):hover,
+	.ss-grid tbody tr:hover td,
+	.ss-cal-pop-day:hover,
+	.ss-boq-find:hover,
+	.ss-menu-item:not(.is-selected):hover,
+	.ss-menu-item:not(.is-selected):focus-visible,
+	button.ss-kcard:hover,
+	button.ss-stat:has(> .ss-stat-icon):hover,
+	button.ss-pmh-kpi:hover,
+	.ss-pmh-status-row:hover,
+	.ss-sectab:is(:hover, .is-open):not(.is-active) {
+		background: var(--ss-hover);
+	}
+	button.ss-card:hover,
+	.ss-action:hover:not(:disabled),
+	.ss-stat:hover { transform: none; }
+}
+/* ปุ่มโครงการ/บริษัทที่หัวหน้า: ปกติโปร่งใส (สีเดียวกับพื้นหลัง) ชี้แล้วเป็นฟ้าอ่อน */
+.ss-topbar-project { background: transparent; }
+.ss-topbar-project:hover,
+.ss-project-bar:hover { background: var(--ss-hover); }
+/* ปุ่มค้นหาทั้งระบบที่หัวหน้า: ปกติโปร่งใสเหมือนปุ่มโครงการ (เดิม --ss-field เป็นเทา ต่างจากพื้นหลัง) */
+@media (min-width: 768px) {
+	.ss-global-search-btn { background: transparent; }
+	.ss-topbar .ss-global-search-btn:hover { background: var(--ss-hover); }
+}
+
+/* รูปถ่ายในฟอร์มรายงานประจำวัน (PhotoStrip.vue): รูปย่อสี่เหลี่ยม + ปุ่มเพิ่ม */
+.ss-photostrip { display: flex; flex-wrap: wrap; gap: 8px; }
+.ss-photostrip-item { position: relative; width: 64px; height: 64px; }
+.ss-photostrip-item a { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: var(--ss-radius-sm); background: var(--ss-surface-2); }
+.ss-photostrip-item img { width: 100%; height: 100%; object-fit: cover; }
+.ss-photostrip-del { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ss-text); color: var(--ss-surface); }
+.ss-photostrip-add { display: inline-flex; align-items: center; gap: 6px; min-height: 64px; padding: 0 14px; border: 1px dashed var(--ss-border-strong); border-radius: var(--ss-radius-sm); color: var(--ss-brand); font-size: var(--ss-fs-sm); font-weight: 600; cursor: pointer; }
+.ss-photostrip-add:hover { background: var(--ss-hover); }
+.ss-photostrip-add.is-busy { opacity: 0.6; cursor: progress; }
+
+.ss-task-row .ss-photostrip-add { min-height: 44px; }
+
+.ss-rv-row-photos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.ss-rv-row-photos a { display: block; width: 56px; height: 56px; overflow: hidden; border-radius: var(--ss-radius-sm); background: var(--ss-surface-2); }
+.ss-rv-row-photos img { width: 100%; height: 100%; object-fit: cover; }
+
+/* งานย่อยของงาน (SubWorks.vue) + รูปของงานย่อย; ReportView .ss-rv-seg; แบบพิมพ์ .pf-seg */
+.ss-subworks { display: flex; flex-direction: column; gap: 12px; }
+.ss-subwork { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--ss-border); border-radius: var(--ss-radius-sm); }
+.ss-subwork-fields { display: grid; grid-template-columns: 1.4fr 1fr 84px 64px auto; gap: 4px; align-items: center; }
+@media (max-width: 767px) {
+	.ss-subwork-fields { grid-template-columns: 1fr 76px auto; }
+	.ss-subwork-name, .ss-subwork-note { grid-column: 1 / -1; }
+}
+.ss-photogroup-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border-radius: var(--ss-radius-sm); color: var(--ss-brand); font-size: var(--ss-fs-sm); font-weight: 600; }
+.ss-photogroup-add:hover { background: var(--ss-hover); }
+.ss-rv-seg { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; }
+.ss-rv-seg-name { color: var(--ss-muted); font-weight: 600; }
+
+/* ดูรูปถ่ายเต็มจอ (ImageViewer.vue) ใช้โครง .ss-pdf ร่วมกับตัวดู PDF/HTML: รูปเลื่อนตามนิ้ว + แถบรูปย่อด้านล่าง */
+.ss-imgv-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ss-imgv-track { display: flex; height: 100%; will-change: transform; }
+.ss-imgv-track.is-settle { transition: transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1); }
+.ss-imgv-slide { flex: 0 0 100%; min-width: 0; height: 100%; display: grid; place-items: center; padding: 12px; overflow: hidden; }
+.ss-imgv-slide img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--ss-radius-sm); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18); cursor: zoom-in; -webkit-user-drag: none; }
+.ss-imgv-slide.is-zoom { overflow: auto; place-items: start center; touch-action: auto; }
+.ss-imgv-slide.is-zoom img { max-width: none; max-height: none; width: 220%; cursor: zoom-out; }
+.ss-imgv-nav { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ss-surface); color: var(--ss-text); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25); }
+.ss-imgv-nav.is-prev { left: 12px; }
+.ss-imgv-nav.is-next { right: 12px; }
+.ss-imgv-nav:hover { background: var(--ss-hover); }
+.ss-imgv-caption { margin: 0; padding: 8px 16px; text-align: center; color: var(--ss-text); background: var(--ss-surface); border-top: 1px solid var(--ss-border); }
+.ss-imgv-strip { display: flex; gap: 6px; padding: 8px 12px calc(8px + var(--ss-bottom)); overflow-x: auto; background: var(--ss-surface); border-top: 1px solid var(--ss-border); scrollbar-width: none; }
+.ss-imgv-strip::-webkit-scrollbar { display: none; }
+.ss-imgv-thumb { flex: 0 0 auto; width: 56px; height: 56px; padding: 0; overflow: hidden; border-radius: var(--ss-radius-sm); border: 2px solid transparent; opacity: 0.6; background: var(--ss-surface-2); }
+.ss-imgv-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ss-imgv-thumb:hover { opacity: 1; }
+.ss-imgv-thumb.is-active { opacity: 1; border-color: var(--ss-brand); }
+@media (max-width: 767px) { .ss-imgv-nav { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ss-imgv-track.is-settle { transition: none; } }
+
+/* ช่วงเวลาที่อากาศมีผลในฟอร์มรายงาน + หน้า view */
+.ss-weather-row { display: grid; grid-template-columns: 1fr auto 1fr 1.2fr 1fr auto; gap: 4px; align-items: center; margin-bottom: 4px; }
+.ss-weather-row > span { color: var(--ss-muted); }
+.ss-weather-line { display: block; font-weight: 500; }
+@media (max-width: 767px) { .ss-weather-row { grid-template-columns: 1fr auto 1fr; } .ss-weather-row select { grid-column: 1 / -1; } .ss-weather-lost { grid-column: span 2; } }
+.ss-weather-impact { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 8px; }
+@media (max-width: 767px) { .ss-weather-impact { grid-template-columns: 1fr; } }
+
+/* ช่องเวลา (TimeInput.vue) ใช้แผงเดียวกับปฏิทิน: ชั่วโมง 6 คอลัมน์ x 4 แถว แล้วนาที 4 คอลัมน์ x 3 แถว */
+.ss-time-pop { padding: 0; overflow: hidden; }
+.ss-time-cols { display: flex; }
+.ss-time-col-wrap { flex: 1; min-width: 0; }
+.ss-time-col-wrap + .ss-time-col-wrap { border-left: 1px solid var(--ss-border); }
+.ss-time-col-title { text-align: center; padding: 10px 0 6px; font-size: var(--ss-fs-sm); color: var(--ss-muted); }
+.ss-time-col { height: 208px; overflow-y: auto; padding: 4px 8px; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; }
+.ss-time-col::-webkit-scrollbar { display: none; }
+.ss-time-opt { flex: none; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--ss-text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ss-time-opt:hover:not(.is-selected) { background: var(--ss-hover); }
+.ss-time-opt.is-selected { background: var(--ss-brand-fill); color: var(--ss-on-brand); font-weight: 700; }
+.ss-time-pop .ss-cal-pop-foot { border-top: 1px solid var(--ss-border); padding: 8px 12px; margin: 0; }
+.ss-time.is-empty .ss-select-value { color: var(--ss-muted); }
+
+/* ฟอร์มรายงาน: ขั้นตอนเป็นแท็บที่หัวฟอร์ม ไม่มีแถบซ้าย (กินพื้นที่) เนื้อหาเต็มความกว้าง */
+@media (min-width: 1180px) {
+	.ss-wizard.ss-wizard--tabs { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* หน้า view รายงาน: คอลัมน์เดียว การ์ดเรียงตามแท็บของหน้าแก้ไข (งาน → คน/เครื่องจักร → หมายเหตุ) */
+@media (min-width: 1180px) {
+	.ss-split.ss-split--stack { display: flex; flex-direction: column; gap: 14px; max-width: 1760px; }
+	.ss-split--stack > .ss-split-main, .ss-split--stack > .ss-split-side { width: 100%; }
+	.ss-split--stack > .ss-split-side { position: static; max-height: none; overflow: visible; margin: 0; padding: 0; }
+}
+
+/* เพิ่มตำแหน่ง/เครื่องจักรจากข้อมูลหลัก: ช่องเลือก + ลิงก์ "สร้างใหม่" */
+.ss-res-add .ss-res-pick { flex: 1; min-width: 0; }
+.ss-res-add .ss-link { white-space: nowrap; }
+
+/* แถวบุคลากร/เครื่องจักร: stepper และปุ่มขนาดเดียวกับช่องกรอกอื่น (เล็กลง) */
+.ss-res-row .ss-stepper { height: 38px; border-radius: 10px; min-width: 112px; }
+.ss-res-row .ss-stepper-btn { width: 36px; }
+.ss-res-row .ss-stepper-input { font-size: var(--ss-fs); min-width: 32px; }
+.ss-res-row { grid-template-columns: minmax(0, 1fr) 124px 34px; }
+.ss-res-row--eq { grid-template-columns: minmax(0, 1fr) 112px 74px 30px !important; }
+.ss-res-add .ss-combo-input { min-height: 36px; padding-block: 5px; font-size: var(--ss-fs); }
+.ss-res-add .ss-btn { flex: none; }
+
+/* ขั้นปัญหา/หมายเหตุ: คอลัมน์เดียวเต็มความกว้าง */
+@container (min-width: 720px) {
+	.ss-cols.ss-cols--single { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* เลือกเดือน (MonthNav.vue) / การ์ดใบเทคอนกรีตบนมือถือ (แบบ DocCard, ชื่อคอนกรีตยาวตัดท้าย) */
+.ss-month-nav { display: inline-flex; align-items: center; gap: 4px; }
+.ss-concrete-card .ss-chips { flex-wrap: nowrap; overflow: hidden; }
+.ss-concrete-card .ss-chip { flex: none; }
+.ss-concrete-card .ss-concrete-item { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-concrete-card .ss-doc-money small { color: var(--ss-muted); font-weight: 500; }
+
+/* ฟอร์มเทคอนกรีต (ConcreteForm.vue): จอกว้างจัดช่องเป็นกริดตามความยาวข้อมูล แทนช่องเต็มแถวทุกช่อง
+   งาน (WBS) กว้าง | วันที่เท | ตามแผน (แคบ) / ตำแหน่ง | ชนิดคอนกรีต | ผู้ขาย */
+.ss-concrete-fields { container-type: inline-size; }
+@container (min-width: 640px) {
+	.ss-concrete-fields .ss-form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 170px 130px;
+		grid-template-areas:
+			"wbs wbs date plan"
+			"loc item sup sup"
+			"emp emp emp emp";
+		gap: 12px 12px;
+		max-width: 960px;
+	}
+	.ss-concrete-fields .ss-form-row { display: contents; }
+	.ss-concrete-fields .cf-wbs { grid-area: wbs; }
+	.ss-concrete-fields .cf-loc { grid-area: loc; }
+	.ss-concrete-fields .cf-date { grid-area: date; }
+	.ss-concrete-fields .cf-item { grid-area: item; }
+	.ss-concrete-fields .cf-plan { grid-area: plan; }
+	.ss-concrete-fields .cf-sup { grid-area: sup; }
+	.ss-concrete-fields .cf-emp { grid-area: emp; justify-self: start; }
+}
+/* เทียบแผนใต้หัวข้อตั๋วรถ: แถบบาง 6px + ตัวเลขเล็ก (ไม่ใช้ ss-progress--lg ที่สูง 28px) */
+.ss-concrete-plan { display: flex; align-items: center; gap: 10px; margin: 8px 2px 12px; }
+.ss-concrete-plan .ss-meter { flex: 1 1 auto; margin-top: 0; }
+.ss-concrete-plan small { flex: none; color: var(--ss-muted); font-size: var(--ss-fs-sm); font-variant-numeric: tabular-nums; }
+.ss-concrete-plan small.ss-text-danger { color: var(--ss-danger); }
+
+/* ปุ่มตัวกรองของรายการ (FilterButton.vue): กรวย + "ตัวกรอง" + × ล้าง (ตกลง 2026-12-18) สูงตามแถว (--ss-tool-h) */
+.ss-filter-btn {
+	display: inline-flex;
+	align-items: stretch;
+	flex: none;
+	height: var(--ss-tool-h, 40px);
+	border-radius: var(--ss-radius-sm);
+	background: var(--ss-field);
+	color: var(--ss-text-2);
+	overflow: hidden;
+}
+.ss-list-filterbar--doc > .ss-filter-btn { margin-left: auto; }
+.ss-filter-btn > button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 11px;
+	font-size: var(--ss-fs);
+	font-weight: 500;
+	color: inherit;
+	white-space: nowrap;
+	transition: background 0.2s ease, color 0.2s ease;
+}
+.ss-filter-btn > button:hover { color: var(--ss-text); background: var(--ss-surface-2); }
+.ss-filter-btn > .ss-filter-btn-clear { padding: 0 9px; border-left: 1px solid var(--ss-border); }
+.ss-filter-btn.is-active { color: var(--ss-brand); background: var(--ss-brand-soft); }
+.ss-filter-btn.is-active > button:hover { color: var(--ss-brand); background: color-mix(in srgb, var(--ss-brand) 10%, transparent); }
+/* มือถือ: ช่องค้นหา + ปุ่มตัวกรองอยู่บรรทัดเดียวกันเสมอ (ปุ่มมีข้อความแล้ว ไม่ให้ห่อลงบรรทัดใหม่) */
+.ss-toolbar:has(> .ss-filter-btn) { flex-wrap: nowrap; }
+.ss-toolbar:has(> .ss-filter-btn) > .ss-toolbar-search { flex: 1 1 0; }
+
+/* ความกว้างบนจอกว้างมาก (DESIGN.md "พื้นที่เนื้อหาหลัก"): โหมด "พอดี" ทุกหน้า ≤1760px อยู่กลาง (ตกลง 2026-12-18 ให้หน้ารายการ/หน้าดู/ฟอร์มกว้างเท่ากัน)
+   ฟอร์ม .ss-split ไม่มีแผงข้าง = คอลัมน์เดียว / เอกสารจัดซื้อ (.ss-doc-frame) ใช้เพดานเดียวกัน
+   ยกเว้นปฏิทินรายงาน (--calendar) และหน้าดูรายงานแบบเรียงต่อกัน (--stack มีกฎของตัวเอง) */
+@media (min-width: 1180px) {
+	.ss-split:not(.ss-split--calendar, .ss-split--stack) {
+		width: 100%;
+		max-width: 1760px;
+		margin-inline: auto;
+	}
+	.ss-split:not(.ss-split--calendar, .ss-split--stack):not(:has(> .ss-split-side)) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	/* ฟอร์มในแผงหลักของ .ss-split ใช้ความกว้างเต็มคอลัมน์ (คอลัมน์ถูกจำกัดแล้ว) */
+	.ss-split .ss-concrete-fields .ss-form { max-width: none; }
+	.ss-purchase-content > .ss-doc-frame {
+		width: 100%;
+		max-width: 1760px;
+		margin-inline: auto;
+	}
+}
+
+}
