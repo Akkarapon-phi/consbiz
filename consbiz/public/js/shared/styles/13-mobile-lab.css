@@ -1,5 +1,5 @@
 /* หน้าตามือถือแบบใหม่ (ทดลอง 2026-12-22, shared/mobile/): มีผลเมื่อ html[data-lab] เท่านั้น class ขึ้นต้น m-
-   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดกรมท่าใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / แถบล่างลอย */
+   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดกรมท่าใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / เมนูล่างชิดขอบ */
 @layer overrides {
 :root[data-lab] {
 	/* สีอ้างจากโทเคนของระบบ (01-tokens.css) ปุ่มคำสั่งหลัก = --m-act กรมท่า */
@@ -33,7 +33,7 @@
 	--ss-field: #ebebf0;
 	--ss-surface-2: #f8f8fa;
 	--ss-border: #e6e6ec;
-	--ss-nav-h: 76px;
+	--ss-nav-h: 64px;
 	--ss-head-h: calc(56px + var(--ss-top));
 	overscroll-behavior-y: none;
 }
@@ -94,9 +94,9 @@
 [data-lab] .ss-choice:not(.is-active) { border-color: transparent; background: none; }
 [data-lab] :is(.ss-choice, .ss-list-tab).is-active { border-color: transparent; color: var(--m-on-ink); background: var(--m-ink); }
 
-/* ---------- แถบล่างลอย ---------- */
-[data-lab] .ss-nav { height: calc(var(--ss-nav-h) + var(--ss-bottom)); padding: 0 20px calc(12px + var(--ss-bottom)); border: 0; background: linear-gradient(transparent, var(--ss-bg) 45%); }
-[data-lab] .ss-nav::before { content: ""; position: absolute; z-index: -1; inset: 0 12px calc(10px + var(--ss-bottom)); border-radius: 24px; background: var(--ss-surface); box-shadow: var(--ss-shadow-lg); }
+/* ---------- เมนูล่าง: ชิดขอบ สีเดียวกับแถบระบบของ Android (เว็บสั่งสีแถบระบบไม่ได้ จึงให้เมนูต่อเป็นผืนเดียวกัน) ---------- */
+[data-lab] .ss-nav { height: calc(var(--ss-nav-h) + var(--ss-bottom)); padding: 0 12px var(--ss-bottom); border: 0; border-radius: 24px 24px 0 0; background: var(--ss-surface); box-shadow: 0 -4px 16px #17233f12; }
+[data-lab][data-theme="dark"] .ss-nav { box-shadow: inset 0 1px 0 #ffffff1f, 0 -6px 16px #0008; }
 [data-lab] .ss-nav-item { padding: 2px 0 0; color: var(--ss-muted); }
 /* ที่เลือกอยู่ = เปลี่ยนสีไอคอนอย่างเดียว */
 [data-lab] .ss-nav-item.is-active { color: var(--ss-muted); }
@@ -167,7 +167,7 @@
 .m-empty { display: grid; justify-items: center; gap: 12px; padding: 36px 16px; border-radius: var(--m-radius); background: var(--ss-surface); text-align: center; }
 .m-empty i { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--m-indigo-ink); background: var(--m-indigo-soft); }
 
-.m-fab { position: fixed; z-index: 29; right: 16px; bottom: calc(var(--ss-nav-h) + 8px + var(--ss-bottom)); display: flex; align-items: center; height: 52px; padding: 0 16px; border-radius: var(--m-ctl); color: var(--m-on-act); background: var(--m-act); font-size: 15px; font-weight: 700; box-shadow: var(--ss-shadow-lg); }
+.m-fab { position: fixed; z-index: 29; right: 16px; bottom: calc(var(--ss-nav-h) + 14px + var(--ss-bottom)); display: flex; align-items: center; height: 52px; padding: 0 16px; border-radius: var(--m-ctl); color: var(--m-on-act); background: var(--m-act); font-size: 15px; font-weight: 700; box-shadow: var(--ss-shadow-lg); }
 /* หุบ/กางด้วยความกว้างของคอลัมน์ข้อความ: หุบแล้วเหลือวงกลม 52px */
 .m-fab > span { display: grid; grid-template-columns: 1fr; transition: grid-template-columns 0.28s var(--ss-ease), opacity 0.2s; }
 .m-fab > span > span { min-width: 0; overflow: hidden; padding-left: 8px; white-space: nowrap; transition: padding 0.28s var(--ss-ease); }
