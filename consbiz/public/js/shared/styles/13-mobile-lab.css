@@ -1,5 +1,5 @@
 /* หน้าตามือถือแบบใหม่ (ทดลอง 2026-12-22, shared/mobile/): มีผลเมื่อ html[data-lab] เท่านั้น class ขึ้นต้น m-
-   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดน้ำเงินใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มมุมมนสีกรมท่า / แถบล่างลอย */
+   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดกรมท่าใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / แถบล่างลอย */
 @layer overrides {
 :root[data-lab] {
 	/* สีอ้างจากโทเคนของระบบ (01-tokens.css) ปุ่มคำสั่งหลัก = --m-act กรมท่า */
@@ -7,9 +7,9 @@
 	--m-on-ink: #ffffff;
 	--m-act: var(--ss-navy);
 	--m-on-act: #ffffff;
-	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #5673e6, transparent 62%), linear-gradient(140deg, #283a9d, #3a4eb8);
+	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #34466f, transparent 65%), linear-gradient(140deg, var(--ss-navy), #1f2d50);
 	--m-on-hero: #ffffff;
-	--m-on-hero-2: #e2e7ff;
+	--m-on-hero-2: #c9d1e3;
 	--m-gold: var(--ss-accent);
 	--m-on-gold: var(--ss-navy);
 	--m-line: #3a4eb8;
@@ -21,12 +21,13 @@
 	--m-gold-ink: #7a4700;
 	--m-mint-soft: var(--ss-success-soft);
 	--m-mint-ink: #0b6343;
-	--m-hero-btn: var(--ss-navy);
-	--m-hero-on-btn: #ffffff;
-	--m-hero-btn-2: #ffffff;
-	--m-hero-on-btn-2: var(--ss-navy);
+	--m-hero-btn: #ffffff;
+	--m-hero-on-btn: var(--ss-navy);
+	--m-hero-btn-2: #ffffff24;
+	--m-hero-on-btn-2: #ffffff;
+	--m-chart: var(--m-line);
 	--m-progress: var(--m-gold);
-	--m-ctl: 14px; /* มุมปุ่ม ช่องค้นหา ปุ่มไอคอน */
+	--m-ctl: 99px; /* มือถือ = แคปซูลทั้งหมด: ปุ่ม ช่องค้นหา ปุ่มไอคอน แท็บ */
 	--m-radius: 22px;
 	--ss-bg: #f3f3f7;
 	--ss-field: #ebebf0;
@@ -37,7 +38,7 @@
 	overscroll-behavior-y: none;
 }
 :root[data-lab][data-theme="dark"] {
-	/* โหมดมืด = เทากลางล้วน ขาว = ปุ่มหลัก/สิ่งที่เลือก/เส้นกราฟ สีมีเฉพาะสถานะ (แดง ส้ม เขียว ฟ้า) ห้ามน้ำเงินอมม่วง */
+	/* โหมดมืด = เทากลางล้วน ขาว = ปุ่มหลัก/สิ่งที่เลือก สีมีเฉพาะสถานะ (แดง ส้ม เขียว) กับกราฟ (ฟ้า) ห้ามน้ำเงินอมม่วง */
 	--m-ink: #ededed;
 	--m-on-ink: #171717;
 	--m-act: #ededed;
@@ -51,6 +52,7 @@
 	--m-progress: var(--ss-success);
 	--m-on-gold: #171717;
 	--m-line: #ededed;
+	--m-chart: #4db5ff;
 	--m-indigo-soft: #2e2e2e;
 	--m-indigo-ink: #ededed;
 	--m-rose-soft: #40241f;
@@ -83,8 +85,14 @@
 [data-lab] .ss-topbar-main { font-size: 22px; line-height: 1.2; }
 [data-lab] .ss-topbar-title:has(> .ss-topbar-section) { margin-left: 8px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
 [data-lab] .ss-topbar-section { display: block; color: var(--ss-muted); font-size: 12px; line-height: 1.2; }
-[data-lab] .ss-topbar .ss-icon-btn { width: 44px; height: 44px; margin-inline: 1px; border-radius: var(--m-ctl); color: var(--ss-text); background: var(--ss-surface); }
-[data-lab] .ss-topbar .ss-icon-btn:is(:hover, .is-on) { background: var(--m-indigo-soft); }
+[data-lab] .ss-topbar .ss-icon-btn { width: 44px; height: 44px; margin-inline: 1px; border-radius: var(--m-ctl); color: var(--ss-text); background: none; }
+[data-lab] .ss-topbar .ss-icon-btn:is(:active, .is-on) { background: var(--m-indigo-soft); }
+
+/* ชิ้นส่วนกลางของระบบในหน้าแบบใหม่: แคปซูล ที่ยังไม่เลือกไม่มีพื้น ที่เลือกอยู่ = --m-ink */
+[data-lab] :is(.ss-btn, .ss-icon-btn, .ss-list-tab, .ss-choice, .ss-form-head) { border-radius: var(--m-ctl); }
+[data-lab] .ss-sheet-close { background: none; }
+[data-lab] .ss-choice:not(.is-active) { border-color: transparent; background: none; }
+[data-lab] :is(.ss-choice, .ss-list-tab).is-active { border-color: transparent; color: var(--m-on-ink); background: var(--m-ink); }
 
 /* ---------- แถบล่างลอย ---------- */
 [data-lab] .ss-nav { height: calc(var(--ss-nav-h) + var(--ss-bottom)); padding: 0 20px calc(12px + var(--ss-bottom)); border: 0; background: linear-gradient(transparent, var(--ss-bg) 45%); }
@@ -121,12 +129,14 @@
 
 .m-tabrow { position: sticky; top: var(--ss-head-h); z-index: 20; display: flex; align-items: center; gap: 4px; padding: 6px 12px 8px 0; background: var(--ss-bg); }
 .m-tabs { flex: 1; min-width: 0; display: flex; gap: 6px; padding: 0 20px 0 12px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
-.m-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 99px; color: var(--ss-text-2); background: var(--ss-surface); font-size: 14px; font-weight: 500; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+.m-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 99px; color: var(--ss-text-2); background: none; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background 0.2s, color 0.2s; }
 .m-tabs button span { color: var(--ss-muted); font-size: 12px; font-weight: 700; }
-.m-tabs .is-late:not(.is-active) { color: var(--m-rose-ink); background: var(--m-rose-soft); }
+.m-tabs button:active { background: var(--m-indigo-soft); }
+.m-tabs .is-late:not(.is-active) { color: var(--m-rose-ink); }
 .m-tabs .is-active { color: var(--m-on-ink); background: var(--m-ink); font-weight: 700; }
 .m-tabs :is(.is-late, .is-active) span { color: inherit; }
-.m-filter { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--m-ctl); color: var(--m-indigo-ink); background: var(--m-indigo-soft); }
+.m-filter { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--m-ctl); color: var(--ss-text); background: none; }
+.m-filter:active { background: var(--m-indigo-soft); }
 .m-filter.is-active { color: var(--m-on-act); background: var(--m-act); }
 .m-filter i { position: absolute; top: -3px; right: -3px; min-width: 18px; padding: 0 5px; border-radius: 9px; color: var(--m-on-gold); background: var(--m-gold); font: 700 11px/18px Inter, sans-serif; text-align: center; }
 
@@ -157,8 +167,8 @@
 .m-empty { display: grid; justify-items: center; gap: 12px; padding: 36px 16px; border-radius: var(--m-radius); background: var(--ss-surface); text-align: center; }
 .m-empty i { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--m-indigo-ink); background: var(--m-indigo-soft); }
 
-.m-fab { position: fixed; z-index: 29; right: 16px; bottom: calc(var(--ss-nav-h) + 8px + var(--ss-bottom)); display: flex; align-items: center; height: 52px; padding: 0 16px; border-radius: 16px; color: var(--m-on-act); background: var(--m-act); font-size: 15px; font-weight: 700; box-shadow: var(--ss-shadow-lg); }
-/* หุบ/กางด้วยความกว้างของคอลัมน์ข้อความ: หุบแล้วเหลือสี่เหลี่ยมมุมมน 52px */
+.m-fab { position: fixed; z-index: 29; right: 16px; bottom: calc(var(--ss-nav-h) + 8px + var(--ss-bottom)); display: flex; align-items: center; height: 52px; padding: 0 16px; border-radius: var(--m-ctl); color: var(--m-on-act); background: var(--m-act); font-size: 15px; font-weight: 700; box-shadow: var(--ss-shadow-lg); }
+/* หุบ/กางด้วยความกว้างของคอลัมน์ข้อความ: หุบแล้วเหลือวงกลม 52px */
 .m-fab > span { display: grid; grid-template-columns: 1fr; transition: grid-template-columns 0.28s var(--ss-ease), opacity 0.2s; }
 .m-fab > span > span { min-width: 0; overflow: hidden; padding-left: 8px; white-space: nowrap; transition: padding 0.28s var(--ss-ease); }
 .m-fab.is-small > span { grid-template-columns: 0fr; opacity: 0; }
@@ -166,7 +176,7 @@
 .m-fab svg { flex: none; transition: transform 0.28s var(--ss-ease); }
 .m-fab.is-small svg { transform: rotate(90deg); }
 
-.m-option { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 4px 14px; border-radius: 16px; color: var(--ss-text); font-size: 15px; text-decoration: none; }
+.m-option { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 4px 14px; border-radius: 26px; color: var(--ss-text); font-size: 15px; text-decoration: none; }
 .m-option > span { flex: 1; min-width: 0; }
 .m-option small { display: block; color: var(--ss-muted); font-size: 12px; }
 .m-option em { min-width: 20px; padding: 0 6px; border-radius: 10px; color: var(--ss-on-danger); background: var(--ss-danger); font: 700 11px/20px Inter, sans-serif; text-align: center; }
@@ -234,15 +244,15 @@
 
 .m-chart { position: relative; height: 170px; margin: 10px -8px 0; }
 .m-chart svg { position: absolute; inset: 0 0 26px; width: 100%; height: calc(100% - 26px); overflow: visible; }
-.m-chart-line { fill: none; stroke: var(--m-line); stroke-width: 2.5; stroke-linecap: round; }
-.m-chart-from { stop-color: var(--m-line); stop-opacity: 0.32; }
-.m-chart-to { stop-color: var(--m-line); stop-opacity: 0; }
+.m-chart-line { fill: none; stroke: var(--m-chart); stroke-width: 2.5; stroke-linecap: round; }
+.m-chart-from { stop-color: var(--m-chart); stop-opacity: 0.32; }
+.m-chart-to { stop-color: var(--m-chart); stop-opacity: 0; }
 .m-chart-hits { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .m-chart-hits button { position: relative; margin-bottom: 26px; border-radius: 12px; }
-.m-chart-hits i { position: absolute; left: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--m-line); }
+.m-chart-hits i { position: absolute; left: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--m-chart); }
 .m-chart-hits span { position: absolute; left: 50%; bottom: -25px; padding: 0 8px; border-radius: 99px; color: var(--ss-muted); font-size: 11px; line-height: 22px; white-space: nowrap; transform: translateX(-50%); }
 .m-chart-hits .is-active { background: linear-gradient(var(--m-indigo-soft), transparent); }
-.m-chart-hits .is-active i { width: 14px; height: 14px; margin: -7px; border: 3px solid var(--ss-surface); box-shadow: 0 0 0 2px var(--m-line); }
+.m-chart-hits .is-active i { width: 14px; height: 14px; margin: -7px; border: 3px solid var(--ss-surface); box-shadow: 0 0 0 2px var(--m-chart); }
 .m-chart-hits .is-active span { color: var(--m-on-ink); background: var(--m-ink); font-weight: 700; }
 
 /* ---------- เคลื่อนไหวครั้งแรกที่เปิดหน้า ---------- */
