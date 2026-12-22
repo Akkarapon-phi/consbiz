@@ -1,5 +1,5 @@
 <!-- Dashboard จัดซื้อบนมือถือแบบใหม่ (site_docs.get_purchase_dashboard + ตัวเลขของหมวดใน state.summaries)
-     การ์ดหลักสีจัดใบเดียว = ยอดรอรับของ → งานค้าง 4 ช่อง → ของเข้าไซต์ 7 วัน → ยอดสั่งซื้อรายเดือน -->
+     การ์ดหลักไล่เฉดใบเดียว = ยอดรอรับของ → งานค้าง 4 ช่อง → ของเข้าไซต์ 7 วัน → ยอดสั่งซื้อรายเดือน -->
 <template>
 	<div>
 		<TopBar title="Dashboard" />
@@ -11,8 +11,8 @@
 				<div class="m-meter" role="img" :aria-label="`รับของแล้ว ${received}%`"><i :style="{ width: `${received}%` }"></i></div>
 				<span class="m-hero-note"><span>{{ waiting.count || 0 }} ใบ</span><span>รับแล้ว {{ received }}%</span></span>
 				<div class="m-hero-acts">
-					<button type="button" class="m-pill is-light" @click="go('po', { filter: 'recv' })">ดูรายการ</button>
-					<button v-if="can_doc('po', 'create')" type="button" class="m-pill is-gold" @click="go_doc('po', 'form', { name: 'new' })"><Icon name="plus" :size="18" :stroke="2.6" /> สั่งซื้อ</button>
+					<button type="button" class="m-btn is-light" @click="go('po', { filter: 'recv' })">ดูรายการ</button>
+					<button v-if="can_doc('po', 'create')" type="button" class="m-btn is-act" @click="go_doc('po', 'form', { name: 'new' })"><Icon name="plus" :size="18" :stroke="2.6" /> สั่งซื้อ</button>
 				</div>
 			</section>
 

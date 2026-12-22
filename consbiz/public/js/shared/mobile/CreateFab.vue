@@ -1,9 +1,9 @@
-<!-- ปุ่มสร้างลอยขวาล่าง: เลื่อนลง = หลบ เลื่อนขึ้นหรือถึงท้ายหน้า = กลับมา
+<!-- ปุ่มสร้างลอยขวาล่าง: อยู่ตลอด เลื่อนลง = หุบเหลือ + เลื่อนขึ้น = กางออก
      options มีมากกว่า 1 = เปิดแผ่นให้เลือกวิธีสร้าง [{ key, label, note, icon, onclick }] -->
 <template>
 	<Teleport to="#ss-layer">
-		<button type="button" class="m-fab" :class="{ 'is-away': away }" @click="tap">
-			<Icon name="plus" :size="20" :stroke="2.6" /> {{ label }}
+		<button type="button" class="m-fab" :class="{ 'is-small': small }" :aria-label="label" @click="tap">
+			<Icon name="plus" :size="20" :stroke="2.6" /><span><span>{{ label }}</span></span>
 		</button>
 	</Teleport>
 	<Sheet :open="open" :title="title" @close="open = false">
@@ -23,14 +23,14 @@ import Sheet from "../components/Sheet.vue";
 
 const props = defineProps({ label: String, title: String, options: { type: Array, required: true } });
 const open = ref(false);
-const away = ref(false);
+const small = ref(false);
 let last = 0;
 
 function on_scroll() {
-	const y = window.scrollY;
-	const end = y + window.innerHeight >= document.documentElement.scrollHeight - 8;
-	if (Math.abs(y - last) < 6 && !end) return;
-	away.value = y > last && y > 24 && !end;
+	// ตัดช่วงที่ iPhone เด้งเกินท้ายหน้า ไม่ให้นับเป็นการเลื่อนขึ้น
+	const y = Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
+	if (Math.abs(y - last) < 6) return;
+	small.value = y > last && y > 24;
 	last = y;
 }
 onMounted(() => window.addEventListener("scroll", on_scroll, { passive: true }));
