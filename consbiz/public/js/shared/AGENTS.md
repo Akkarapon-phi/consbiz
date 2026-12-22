@@ -168,9 +168,10 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   `styles/13-mobile-lab.css` (classes `m-`). Everything else must look unchanged when it is off. Visual rules: DESIGN.md "มือถือแบบใหม่".
 - `TopBar.vue` / `AppShell.vue` / `DocList.vue` / `DocsHome.vue` branch on `lab_on`; list state and filters stay in `DocList.vue`, `DocListMobile.vue` only renders.
 - Server: extra list tabs = `DOCS[kind]["tabs"]`, VAT sums with `get_docs(detail=1)`, dashboard = `site_docs.get_purchase_dashboard`.
-- Status bar colour = page background (`PAGE` in `lab.js`, same values as `--ss-bg` in the CSS). Android paints an installed app's
-  navigation bar from the manifest `theme_color` (one value for both colour modes; phones pick up a change late or after reinstalling),
-  so keep it equal to the light page background and bump the manifest `?v=` after editing it.
+- Status bar colour = page background (`PAGE` in `lab.js`, same values as `--ss-bg` in the CSS). The manifest must NOT have `theme_color`:
+  Chrome locks an installed app's Android navigation bar to that one colour in both modes (`WebappIntentDataProvider.getNavigationBarColor`; the manifest has
+  no dark variant). Without it the bar uses the device's own light/dark colour, close to but not exactly the page background; a page cannot set it.
+  The value is baked in at install, so test by reinstalling. Bump the manifest `?v=` after editing it.
 - No pictures (user rejected illustrations 2026-12-22). No line patterns either (rejected the same day): gradients only.
 
 ## Shell behaviour and checks
