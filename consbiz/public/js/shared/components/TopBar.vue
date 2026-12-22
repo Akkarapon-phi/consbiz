@@ -8,7 +8,7 @@
 	>
 		<component
 			:is="show_launcher ? 'button' : 'div'"
-			v-if="section"
+			v-if="section && !lab_on"
 			:type="show_launcher ? 'button' : undefined"
 			class="ss-topbar-module"
 			:class="{ 'has-back': back_to }"
@@ -19,6 +19,16 @@
 			<span v-if="show_tabs" class="ss-topbar-module-name">{{ section.label }}</span>
 		</component>
 		<button
+			v-if="lab_on && !back_to"
+			type="button"
+			class="ss-icon-btn"
+			aria-label="เมนู"
+			aria-haspopup="dialog"
+			@click="open_drawer()"
+		>
+			<Icon name="menu" :size="24" />
+		</button>
+		<button
 			v-if="back_to"
 			type="button"
 			class="ss-icon-btn"
@@ -28,10 +38,11 @@
 			<Icon name="chevron-left" :size="20" :stroke="2.4" />
 		</button>
 		<div class="ss-topbar-title">
+			<small v-if="lab_on && !back_to" class="ss-topbar-section">{{ section.label }}</small>
 			<div class="ss-topbar-main" :title="title">
 				<span v-if="breadcrumb" class="ss-topbar-crumb">{{ breadcrumb }}<span aria-hidden="true">›</span></span>{{ title }}
 			</div>
-			<div v-if="subtitle" class="ss-topbar-sub" :class="{ 'is-project': sub_is_project }">
+			<div v-if="subtitle && !(lab_on && !back_to)" class="ss-topbar-sub" :class="{ 'is-project': sub_is_project }">
 				{{ subtitle }}
 			</div>
 			<!-- ป้ายสถานะของเอกสาร (หน้าดู/ฟอร์ม) ต่อจากเลขที่ -->
@@ -74,7 +85,7 @@
 		<slot name="search" />
 		<!-- ค้นหาทั้งระบบ (GlobalSearch ใน AppShell, Ctrl/⌘ + K) คนละอย่างกับ slot search ของหน้ารายการ -->
 		<button
-			v-if="open_global_search"
+			v-if="open_global_search && !lab_on"
 			type="button"
 			class="ss-global-search-btn"
 			:title="`ค้นหาทั้งระบบ (${search_key})`"
@@ -88,7 +99,7 @@
 		<NotificationBell v-if="!boot.guest" />
 		<slot name="actions" />
 		<button
-			v-if="show_header_user"
+			v-if="show_header_user && !lab_on"
 			ref="header_user_button"
 			type="button"
 			class="ss-header-user"
@@ -105,7 +116,7 @@
 		</button>
 	</header>
 	<!-- มือถือ: ปุ่มบริษัท (กลุ่มออฟฟิศ) / ปุ่มโครงการ เต็มแถวใต้แถบบน -->
-	<button v-if="show_company" type="button" class="ss-project-bar ss-company-bar" @click="open_company()">
+	<button v-if="show_company && !lab_on" type="button" class="ss-project-bar ss-company-bar" @click="open_company()">
 		<span class="ss-avatar" :class="{ 'has-logo': company?.company_logo }">
 			<img v-if="company?.company_logo" :src="company.company_logo" alt="" width="24" height="24" />
 			<Icon v-else-if="!state.company" name="layers" :size="17" />
@@ -139,6 +150,7 @@ import NotificationBell from "./NotificationBell.vue";
 import { app } from "../app.js";
 import { back, boot, initials, project_abbr, state, tone } from "../api.js";
 import { is_company_section, module_list } from "../modules.js";
+import { lab_on } from "../mobile/lab.js";
 
 const props = defineProps({
 	title: String,
@@ -154,6 +166,7 @@ const props = defineProps({
 const open_picker = inject("open_project_picker", null);
 const open_company = inject("open_company_picker", null);
 const open_launcher = inject("open_launcher", null);
+const open_drawer = inject("open_drawer", null);
 const user_menu = inject("user_menu", null);
 const open_global_search = inject("open_global_search", null);
 // ป้ายคีย์ลัดเป็น ⌘K ทุกเครื่อง (ตกลง 2026-11-16) Windows/Linux ไม่มีปุ่ม ⌘ กด Ctrl+K ได้เหมือนกัน (AppShell)

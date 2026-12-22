@@ -5,9 +5,14 @@
 	<div :class="{ 'ss-has-bar': selected.size }">
 		<!-- หน้างาน: ปุ่มเลือกโครงการที่แถบบน (รายการเป็นของโครงการที่เลือกเท่านั้น) / ออฟฟิศ: ตัวกรองโครงการในหัวรายการ -->
 		<TopBar :title="config.label" :subtitle="subtitle" :no_project="app.project_filter">
+			<template v-if="lab_on" #search>
+				<button type="button" class="ss-icon-btn" :aria-label="`ค้นหา${config.label}`" :aria-expanded="searching" @click="searching ? close_search() : (searching = true)">
+					<Icon name="search" :size="20" />
+				</button>
+			</template>
 			<template #actions>
 				<button
-					v-if="!wide"
+					v-if="!wide && !lab_on"
 					type="button"
 					class="ss-icon-btn"
 					:class="{ 'is-spinning': loading }"
@@ -18,7 +23,7 @@
 					<Icon name="refresh" :size="20" />
 				</button>
 				<button
-					v-if="!wide && can_create"
+					v-if="!wide && !lab_on && can_create"
 					type="button"
 					class="ss-btn ss-btn--primary ss-list-create"
 					:aria-label="`สร้าง${config.label}`"
@@ -30,7 +35,42 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content ss-list-page">
+		<!-- มือถือแบบใหม่ (ทดลอง, shared/mobile/) -->
+		<template v-if="lab_on">
+			<DocListMobile
+				v-model="filter"
+				v-model:search="search"
+				:kind="kind"
+				:tabs="lab_tabs"
+				:rows="rows"
+				:total="total"
+				:sums="sums"
+				:more="more"
+				:loading="loading"
+				:failed="failed"
+				:searching="searching"
+				:placeholder="`ค้นหา${config.label}`"
+				:filter_count="filter_count"
+				:empty_text="empty_text"
+				@close-search="close_search"
+				@filters="open_sheet"
+				@reload="reload"
+				@more="load(true)"
+				@clear="clear_all"
+			>
+				<template v-if="active_filters.length" #chips>
+					<div class="ss-active-filters">
+						<span v-for="f in active_filters" :key="f.key" class="ss-filter-chip">
+							{{ f.label }}
+							<button type="button" :aria-label="`ล้าง ${f.label}`" @click="f.clear()"><Icon name="x" :size="13" :stroke="2.6" /></button>
+						</span>
+						<button type="button" class="ss-link" @click="clear_filters">ล้างทั้งหมด</button>
+					</div>
+				</template>
+			</DocListMobile>
+			<CreateFab v-if="can_create" :label="kind === 'po' ? 'สั่งซื้อ' : kind === 'mr' ? 'ขอซื้อ' : 'สร้าง'" :title="`สร้าง${config.label}`" :options="create_options" />
+		</template>
+		<div v-else class="ss-content ss-list-page">
 			<!-- แท็บสถานะ พร้อมจำนวนตามตัวกรองปัจจุบัน -->
 			<!-- มือถือ: แท็บสถานะ / จอ ≥768: แท็บอยู่ในหัวรายการ ต่อเป็นการ์ดเดียวกับตาราง -->
 			<StatusTabs v-if="!wide" v-model="filter" :options="status_options" class="ss-list-tabs--mobile" />
@@ -401,6 +441,10 @@
 					clearable
 					@select="(o) => (party_label = o.label)"
 				/>
+				<div v-if="lab_on" class="ss-field">
+					<span class="ss-field-label">เรียงตาม</span>
+					<SortButton :options="sort_options" :sort="sorting.sort" :order="sorting.order" @sort="lab_sort" />
+				</div>
 				<label v-if="config.due" class="ss-toggle" :class="{ 'is-on': overdue }">
 					<input v-model="overdue" type="checkbox" />
 					<span class="ss-toggle-track"><span></span></span>
@@ -468,6 +512,9 @@ import FilterButton from "../components/FilterButton.vue";
 import ListHead from "../components/ListHead.vue";
 import SortButton from "../components/SortButton.vue";
 import FilterRows from "../components/FilterRows.vue";
+import DocListMobile from "../mobile/DocListMobile.vue";
+import CreateFab from "../mobile/CreateFab.vue";
+import { lab_on } from "../mobile/lab.js";
 import FilterPopover from "../components/FilterPopover.vue";
 import { blank_row, complete_rows } from "../filter_rows.js";
 import StatusTabs from "../components/StatusTabs.vue";
@@ -476,6 +523,7 @@ import { app } from "../app.js";
 import { DOC_KINDS, can_doc, doc_kind, go_doc } from "./kinds.js";
 import {
 	call,
+	go,
 	iso_date,
 	money,
 	post,
@@ -492,6 +540,13 @@ const view = state.route.view;
 const kind = doc_kind(view);
 const config = DOC_KINDS[kind];
 const FILTERS = ["todo", "pending", "draft", "done", "all"];
+// แท็บของมือถือแบบใหม่ (DOCS[].tabs ใน site_docs.py) สั่งซื้อแยก "รอรับ/วางบิล" เป็นสองแท็บ
+const LAB_TABS = {
+	po: [["late", "เกินกำหนด"], ["recv", "รอรับของ"], ["bill", "รอวางบิล"]],
+	pi: [["late", "เกินกำหนด"], ["todo", config.todo]],
+	mr: [["todo", config.todo]],
+}[kind] || [["todo", config.todo]];
+const LAB_ONLY = ["late", "recv", "bill"];
 const RANGES = [
 	{ value: "", label: "ทุกวันที่" },
 	{ value: "month", label: "เดือนนี้" },
@@ -528,8 +583,34 @@ const prefs = (() => {
 	}
 })();
 
-const filter = ref(
-	FILTERS.includes(state.route.params.filter) ? state.route.params.filter : "todo"
+function first_filter(value) {
+	if (lab_on.value) {
+		if (!value) return "all";
+		if (kind === "po" && value === "todo") return "recv";
+		if (LAB_TABS.some(([key]) => key === value)) return value;
+	} else if (LAB_ONLY.includes(value)) return "todo";
+	return FILTERS.includes(value) ? value : "todo";
+}
+const filter = ref(first_filter(state.route.params.filter));
+// เปิด/ปิดหน้าตาใหม่หรือหมุนจอ: แท็บที่อีกแบบไม่มี = แท็บใกล้เคียง
+watch(lab_on, () => {
+	const next = first_filter(filter.value);
+	if (next !== filter.value) filter.value = next;
+	else reload();
+});
+const searching = ref(false);
+function close_search() {
+	searching.value = false;
+	search.value = "";
+}
+const lab_tabs = computed(() =>
+	[
+		["all", "ทั้งหมด"],
+		...LAB_TABS,
+		...(config.pending ? [["pending", config.pending]] : []),
+		["draft", "ร่าง"],
+		["done", "เสร็จแล้ว"],
+	].map(([value, label]) => ({ value, label, count: counts.value?.[value] }))
 );
 const search = ref("");
 const range = ref("");
@@ -661,6 +742,29 @@ function clear_all() {
 	search.value = "";
 	clear_filters();
 }
+// มือถือแบบใหม่: แท็บที่รอดำเนินการเรียงตามกำหนด (ช้าสุดก่อน) จนกว่าผู้ใช้เลือกเรียงเอง
+const picked_sort = ref(null);
+const sorting = computed(() => {
+	if (!lab_on.value) return { sort: sort.value, order: order.value };
+	if (picked_sort.value) return picked_sort.value;
+	return config.due && ["late", "recv", "bill", "todo"].includes(filter.value)
+		? { sort: "due", order: "asc" }
+		: { sort: "date", order: "desc" };
+});
+function lab_sort(key) {
+	const now = sorting.value;
+	picked_sort.value =
+		now.sort === key
+			? { sort: key, order: now.order === "asc" ? "desc" : "asc" }
+			: { sort: key, order: ["name", "party", "due"].includes(key) ? "asc" : "desc" };
+	reload();
+}
+const create_options = [
+	...(kind === "po" && can_doc("mr")
+		? [{ key: "mr", label: "จากใบขอซื้อ", note: "เลือกใบที่รอสั่งซื้อ แล้วกดสร้างใบสั่งซื้อ", icon: "inbox", onclick: () => go("mr", { filter: "todo" }) }]
+		: []),
+	{ key: "new", label: "กรอกใหม่", note: "เริ่มจากใบเปล่า", icon: "pen", onclick: () => create_new() },
+];
 const create_new = () => go_doc(kind, "form", { name: "new" });
 function clear_filters() {
 	range.value = "";
@@ -718,8 +822,8 @@ function args(extra = {}) {
 		...scope_args(),
 		filter: filter.value,
 		search: search.value.trim() || undefined,
-		sort: sort.value,
-		order: order.value,
+		...sorting.value,
+		detail: lab_on.value ? 1 : undefined,
 		date_from: from || undefined,
 		date_to: to || undefined,
 		party: party.value || undefined,

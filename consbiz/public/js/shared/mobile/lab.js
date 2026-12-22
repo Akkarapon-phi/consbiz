@@ -1,0 +1,71 @@
+// หน้าตามือถือแบบใหม่ (ทดลอง, 2026-12-22): เปิดที่ บัญชีของฉัน > การแสดงผล จำในเครื่อง
+// มีผลเฉพาะจอ <768 และหมวดใน LAB_SECTIONS หน้าอื่นใช้แบบเดิมทั้งหมด
+import { computed, ref, watch } from "vue";
+import { state } from "../api.js";
+
+const KEY = "consbiz.lab.mobile";
+const LAB_SECTIONS = ["purchase"];
+// สีหัวและแถบล่าง (--m-head ใน styles/13-mobile-lab.css) ใช้กับแถบสถานะของเครื่องด้วย
+const HEAD = "#0f1836";
+
+function saved() {
+	try {
+		return localStorage.getItem(KEY) === "1";
+	} catch {
+		return false;
+	}
+}
+export const lab = ref(saved());
+export function set_lab(value) {
+	lab.value = value;
+	try {
+		if (value) localStorage.setItem(KEY, "1");
+		else localStorage.removeItem(KEY);
+	} catch {
+		// เก็บไม่ได้ (โหมดส่วนตัว) ใช้เฉพาะหน้านี้
+	}
+}
+
+const mq = window.matchMedia("(max-width: 767px)");
+const narrow = ref(mq.matches);
+mq.addEventListener("change", () => (narrow.value = mq.matches));
+export const lab_on = computed(() => lab.value && narrow.value && LAB_SECTIONS.includes(state.section));
+
+// AppShell เรียกครั้งเดียว: html[data-lab] (CSS) + สีแถบสถานะของเครื่องให้ต่อกับหัว
+export function install_lab() {
+	const root = document.documentElement;
+	const apply_theme = window.__consbiz_theme;
+	const paint = () => {
+		apply_theme?.();
+		const meta = document.getElementById("theme-color");
+		if (meta && lab_on.value) meta.content = HEAD;
+	};
+	window.__consbiz_theme = paint;
+	// www/*.html ฟังโหมดสีของเครื่องด้วยฟังก์ชันเดิม: ทาสีหัวทับหลังจากนั้น
+	const dark = window.matchMedia("(prefers-color-scheme: dark)");
+	const repaint = () => setTimeout(paint);
+	dark.addEventListener("change", repaint);
+	const stop = watch(
+		lab_on,
+		(on) => {
+			if (on) root.dataset.lab = "";
+			else delete root.dataset.lab;
+			paint();
+		},
+		{ immediate: true }
+	);
+	return () => {
+		stop();
+		dark.removeEventListener("change", repaint);
+		delete root.dataset.lab;
+		window.__consbiz_theme = apply_theme;
+	};
+}
+
+// ภาพเคลื่อนไหวตอนเปิดเล่นครั้งแรกของแต่ละหน้าเท่านั้น กลับมาหน้าเดิมไม่เล่นซ้ำ
+const played = new Set();
+export function first_play(key) {
+	if (played.has(key)) return false;
+	played.add(key);
+	return true;
+}

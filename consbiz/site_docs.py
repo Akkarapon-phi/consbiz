@@ -25,7 +25,10 @@ from consbiz.warehouse_delivery import get_doc_delivery
 PAGE = 30
 SOON_DAYS = 7
 
+PO_RECEIVE = {"docstatus": 1, "status": ("in", ("To Receive and Bill", "To Receive"))}
+
 # kind → ค่าของเอกสาร (todo = รอดำเนินการ ต่อจากเอกสารนี้)
+# tabs = แท็บเพิ่มของรายการแบบมือถือใหม่ (late = เพิ่มเงื่อนไขเลยกำหนดให้เอง ใน list_filters)
 DOCS = {
 	"mr": {
 		"doctype": "Material Request",
@@ -51,6 +54,7 @@ DOCS = {
 		"amount": "grand_total",
 		"progress": ("per_received", "per_billed"),
 		"todo": {"docstatus": 1, "status": ("in", ("To Receive and Bill", "To Receive", "To Bill"))},
+		"tabs": {"late": PO_RECEIVE, "recv": PO_RECEIVE, "bill": {"docstatus": 1, "status": "To Bill"}},
 	},
 	"pi": {
 		"doctype": "Purchase Invoice",
@@ -63,6 +67,7 @@ DOCS = {
 		"outstanding": "outstanding_amount",
 		"extra": ("bill_no",),
 		"todo": {"docstatus": 1, "outstanding_amount": (">", 0)},
+		"tabs": {"late": {"docstatus": 1, "outstanding_amount": (">", 0)}},
 	},
 	"qtn": {
 		"doctype": "Quotation",
@@ -286,6 +291,8 @@ def decorate(rows, config):
 # คอลัมน์ที่เรียงได้ (key ของแอป → ช่องของเอกสาร ตาม config)
 SORTS = ("date", "due", "name", "party", "amount", "outstanding", "status", "modified")
 PAGE_SIZES = (30, 50, 100)
+# ช่องภาษีรวมต่อชนิด None = ช่องมาตรฐานของ ERPNext (ก่อนภาษี = ยอดรวม - ภาษี รวมสินค้าที่ไม่คิดภาษีด้วย)
+TAX_FIELD = {"mr": "custom_vat", None: "total_taxes_and_charges"}
 EXPORT_LIMIT = 5000
 
 
@@ -331,6 +338,10 @@ def list_filters(
 		filters[config["due"]] = ("<", getdate(nowdate()))
 	if filter == "todo":
 		filters.update(config["todo"])
+	elif filter in config.get("tabs", {}):
+		filters.update(config["tabs"][filter])
+		if filter == "late":
+			filters[config["due"]] = ("<", getdate(nowdate()))
 	elif filter == "draft":
 		filters["docstatus"] = 0
 	elif filter == "pending":
@@ -425,9 +436,11 @@ def get_docs(
 	export=0,
 	company=None,
 	advanced=None,
+	detail=0,
 ):
 	"""รายการเอกสาร ล่าสุดก่อน (เรียงตาม sort/order ได้)
 	คืน rows + total (จำนวนตามตัวกรอง) + sums (ยอดรวมทั้งชุด) + counts (จำนวนของแต่ละแท็บ)
+	detail = 1: เพิ่มยอดก่อนภาษี/ภาษีใน sums และจำนวนของแท็บใน DOCS[].tabs (รายการแบบมือถือใหม่)
 	export = 1: คืนทุกแถว (ไม่เกิน EXPORT_LIMIT) สำหรับส่งออก CSV"""
 	from urllib.parse import quote_plus
 
@@ -468,7 +481,8 @@ def get_docs(
 		frappe.has_permission(doctype, "export", throw=True)
 		return {"rows": rows}
 
-	sum_fields = [f for f in (config["amount"], config.get("outstanding")) if f]
+	tax_field = TAX_FIELD.get(kind, TAX_FIELD[None]) if cint(detail) else None
+	sum_fields = [f for f in (config["amount"], config.get("outstanding"), tax_field) if f]
 	sums = {}
 	if sum_fields:
 		result = frappe.get_list(
@@ -482,9 +496,12 @@ def get_docs(
 			"amount": flt(result.get(config["amount"])) if config["amount"] else None,
 			"outstanding": flt(result.get(config.get("outstanding"))) if config.get("outstanding") else None,
 		}
+		if tax_field:
+			sums["tax"] = flt(result.get(tax_field))
+			sums["net"] = flt(sums["amount"]) - sums["tax"]
+	tabs = ("todo", "draft", "done", "all", *(config.get("tabs", ()) if cint(detail) else ()))
 	counts = {
-		tab: count(doctype, list_filters(config, project, scope, tab, **extra), or_filters)
-		for tab in ("todo", "draft", "done", "all")
+		tab: count(doctype, list_filters(config, project, scope, tab, **extra), or_filters) for tab in tabs
 	}
 	if doctype in APPROVAL_DOCTYPES:
 		counts["pending"] = count(
@@ -669,6 +686,64 @@ def get_summary(section, project=None, scope="project", company=None):
 			),
 		}
 	frappe.throw(_("ไม่รองรับหมวด {0}").format(section))
+
+
+DELIVERY_DAYS = 7
+TREND_MONTHS = 6
+
+
+@frappe.whitelist()
+def get_purchase_dashboard(project=None, scope="project", company=None):
+	"""Dashboard จัดซื้อแบบมือถือใหม่: ของที่จะส่งใน 7 วัน + ยอดเลยกำหนด/รอวางบิล + ยอดสั่งซื้อรายเดือน (เอกสารที่ยืนยันแล้ว)"""
+	from frappe.utils import add_months, get_first_day
+
+	config = DOCS["po"]
+	frappe.has_permission(config["doctype"], "read", throw=True)
+	today = getdate(nowdate())
+	scoped = scope_filters(config, project, scope, company)
+
+	def rows(filters, fields, **kwargs):
+		return frappe.get_list(
+			config["doctype"], filters={**scoped, **filters}, fields=fields, limit_page_length=0, **kwargs
+		)
+
+	deliveries = rows(
+		{**PO_RECEIVE, "schedule_date": ("between", (today, getdate(add_days(today, DELIVERY_DAYS - 1))))},
+		["name", "supplier_name as party", "project", "grand_total as amount", "schedule_date as due"],
+		order_by="schedule_date asc, creation asc",
+	)
+	projects = {r.project for r in deliveries if r.project}
+	names = (
+		dict(
+			frappe.get_all(
+				"Project",
+				filters={"name": ("in", list(projects))},
+				fields=["name", "project_name"],
+				as_list=True,
+			)
+		)
+		if projects
+		else {}
+	)
+	for row in deliveries:
+		row.project_name = names.get(row.project)
+
+	first = getdate(get_first_day(add_months(today, 1 - TREND_MONTHS)))
+	months = {str(getdate(add_months(first, i)))[:7]: 0 for i in range(TREND_MONTHS)}
+	for row in rows(
+		{"docstatus": 1, "transaction_date": (">=", first)}, ["transaction_date", "grand_total"]
+	):
+		key = str(row.transaction_date)[:7]
+		if key in months:
+			months[key] += flt(row.grand_total)
+
+	return {
+		"today": str(today),
+		"deliveries": deliveries,
+		"late": count_and_sum("po", {**scoped, **PO_RECEIVE, "schedule_date": ("<", today)}, "grand_total"),
+		"bill": count_and_sum("po", {**scoped, **config["tabs"]["bill"]}, "grand_total"),
+		"months": [{"month": k, "amount": v} for k, v in months.items()],
+	}
 
 
 # ---------------------------------------------------------------- รายละเอียด

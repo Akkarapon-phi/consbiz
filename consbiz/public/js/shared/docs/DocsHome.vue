@@ -1,7 +1,8 @@
 <!-- หน้าหลักของหมวดจัดซื้อ / ขาย (ชุดเดียวกัน ข้อมูลจาก site_docs.get_summary)
      หมวดของออฟฟิศ (purchase/sales) ใช้ชุดเอกสารตาม sections[].docs -->
 <template>
-	<div>
+	<PurchaseDashboard v-if="lab_on && family === 'buy'" />
+	<div v-else>
 		<Hero />
 
 		<div class="ss-content">
@@ -63,6 +64,8 @@ import KpiCard from "../components/KpiCard.vue";
 import Hero from "../components/Hero.vue";
 import LoadError from "../components/LoadError.vue";
 import DocCard from "./DocCard.vue";
+import PurchaseDashboard from "../mobile/PurchaseDashboard.vue";
+import { lab_on } from "../mobile/lab.js";
 import { app } from "../app.js";
 import { DOC_KINDS, can_doc, in_app } from "./kinds.js";
 import { go, money, scope_key, state } from "../api.js";

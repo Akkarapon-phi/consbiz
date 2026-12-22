@@ -133,7 +133,7 @@
 				>
 					<span class="ss-nav-icon">
 						<Icon
-							:name="tab.icon"
+							:name="nav_look(tab).icon"
 							:size="22"
 							:stroke="tab.view === active_view ? 2.4 : 2"
 						/>
@@ -147,7 +147,7 @@
 							>
 						</Transition>
 					</span>
-					<span class="ss-nav-label">{{ tab.label }}</span>
+					<span class="ss-nav-label">{{ nav_look(tab).label }}</span>
 				</button>
 			</nav>
 		</Transition>
@@ -285,6 +285,15 @@
 		</Sheet>
 
 		<SectionLauncher :open="launcher" @close="launcher = false" />
+		<AppDrawer
+			v-if="lab_on"
+			:open="drawer"
+			:groups="rail_groups"
+			:user_items="user_groups.flatMap((g) => g.items)"
+			:search="boot.guest ? null : () => (search_open = true)"
+			:company="() => (company_picker = true)"
+			@close="drawer = false"
+		/>
 		<ConfirmDialog />
 
 		<div class="ss-toasts" aria-live="polite">
@@ -328,6 +337,8 @@
 
 <script setup>
 import { install_overlay_scroll } from "./overlay_scroll.js";
+import { install_lab, lab_on } from "./mobile/lab.js";
+import AppDrawer from "./mobile/AppDrawer.vue";
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import Icon from "./components/Icon.vue";
 import Sheet from "./components/Sheet.vue";
@@ -460,6 +471,8 @@ const tabs = computed(() => {
 const group_members = (group) => all_tabs.value.filter((t) => t.group === group);
 const group_label = (group) => section.value?.groups?.[group]?.label || "";
 const group_sheet = ref(null);
+// แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰)
+const nav_look = (tab) => (lab_on.value && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
 function tap_nav(tab) {
 	if (tab.view === MORE) more_open.value = true;
 	else if (tab.menu)
@@ -767,6 +780,10 @@ onBeforeUnmount(() => window.removeEventListener("keydown", on_help_key));
 
 // scrollbar แบบลอยทับเนื้อหา ซ่อนเอง ไม่กินพื้นที่
 onBeforeUnmount(install_overlay_scroll());
+// หน้าตามือถือแบบใหม่ (ทดลอง): เมนู ☰ แทนปุ่มเปลี่ยนหมวด/บริษัท/ผู้ใช้บนแถบบน
+onBeforeUnmount(install_lab());
+const drawer = ref(false);
+provide("open_drawer", () => (drawer.value = true));
 provide("user_menu", { open: user_menu, toggle: toggle_header_user_menu });
 // เมนูของหมวดบนแถบบน (SectionTabs.vue ใน TopBar จอ ≥768)
 provide("section_nav", { tabs, active_view, open_tab, group_members, group_label });

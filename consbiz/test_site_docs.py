@@ -79,6 +79,32 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		for bad in ({"field": "owner", "op": "=", "value": "x"}, {"field": "name", "op": ">", "value": "x"}):
 			self.assertRaises(frappe.ValidationError, self.names, advanced=json.dumps([bad]))
 
+	def test_mobile_tabs_tax_and_dashboard(self):
+		po = make_po(self.project)
+		today = frappe.utils.nowdate()
+
+		def due(days):
+			frappe.db.set_value("Purchase Order", po.name, "schedule_date", frappe.utils.add_days(today, days))
+
+		due(-3)
+		self.assertIn(po.name, self.names(filter="late"))
+		self.assertIn(po.name, self.names(filter="recv"))
+		self.assertNotIn(po.name, self.names(filter="bill"))
+		data = site_docs.get_docs("po", project=self.project, filter="late", detail=1)
+		self.assertEqual(data["total"], data["counts"]["late"])
+		self.assertAlmostEqual(data["sums"]["net"] + data["sums"]["tax"], data["sums"]["amount"], places=2)
+		# ไม่ขอ detail = ผลเดิม
+		self.assertNotIn("late", site_docs.get_docs("po", project=self.project)["counts"])
+
+		board = site_docs.get_purchase_dashboard(project=self.project)
+		self.assertEqual(board["late"]["count"], 1)
+		self.assertNotIn(po.name, [r.name for r in board["deliveries"]])
+		due(2)
+		board = site_docs.get_purchase_dashboard(project=self.project)
+		self.assertIn(po.name, [r.name for r in board["deliveries"]])
+		self.assertEqual(board["late"]["count"], 0)
+		self.assertEqual(len(board["months"]), site_docs.TREND_MONTHS)
+
 	def test_scope_and_submit(self):
 		po = make_po(self.project)
 		po.cancel()

@@ -49,6 +49,15 @@
 					</button>
 				</div>
 			</div>
+			<div class="as-row">
+				<div class="as-label">
+					<b id="lab-label">หน้าตามือถือแบบใหม่ (ทดลอง)</b>
+					<small>ใช้กับหมวดจัดซื้อบนจอมือถือเท่านั้น ปิดกลับเป็นแบบเดิมได้ตลอด</small>
+				</div>
+				<button type="button" class="ss-switch" role="switch" aria-labelledby="lab-label" :aria-checked="lab" @click="set_lab(!lab)">
+					<span class="ss-switch-track" aria-hidden="true"><i></i></span>
+				</button>
+			</div>
 		</div>
 	</div>
 </template>
@@ -56,6 +65,7 @@
 <script setup>
 import { ref } from "vue";
 import { get_theme, get_width, set_theme, set_width } from "../../theme.js";
+import { lab, set_lab } from "../../mobile/lab.js";
 
 const OPTIONS = [
 	{ value: "auto", label: "ตามเครื่อง" },

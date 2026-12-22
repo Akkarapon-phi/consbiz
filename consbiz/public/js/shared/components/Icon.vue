@@ -23,6 +23,8 @@ defineProps({
 });
 
 const paths = {
+	menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+	chart: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
 	home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
 	receive:
 		'<path d="M12 3v10"/><path d="m8 9 4 4 4-4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',

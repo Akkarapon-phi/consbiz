@@ -642,6 +642,13 @@
    มือถือ: ปุ่มอยู่แถบล่าง (.ss-form-bar) หัวเหลือแท็บ ไม่มีแท็บ = ไม่แสดงหัว
    หัวฟอร์มเป็นแถบแยก เว้นห่างจากการ์ดด้านล่างตามระยะของหน้าเสมอ ไม่ต่อกับตาราง/การ์ด (ตกลง 2026-11-17)
    กฎ "ต่อกับตาราง" ของหัวรายการจึงใส่ :not(.ss-form-head) ไว้ */
+/* มือถือ: ปุ่มรองตั้งแต่ 2 ปุ่ม = ปุ่มหลักลงแถวของตัวเอง (เดิมล้นขอบจอ กดไม่ได้) */
+@media (max-width: 767px) {
+	.ss-form-bar:has(> .ss-btn--soft ~ .ss-btn--soft) { flex-wrap: wrap; }
+	.ss-form-bar:has(> .ss-btn--soft ~ .ss-btn--soft) > .ss-btn--soft { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+	.ss-form-bar:has(> .ss-btn--soft ~ .ss-btn--soft) > .ss-grow { flex: 1 0 100%; }
+	.ss-app:has(.ss-form-bar > .ss-btn--soft ~ .ss-btn--soft) .ss-stage > .ss-view { padding-bottom: calc(136px + var(--ss-bottom)); }
+}
 .ss-form-head.is-empty {
 	display: none;
 }
