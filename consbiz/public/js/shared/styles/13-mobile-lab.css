@@ -21,6 +21,11 @@
 	--m-gold-ink: #7a4700;
 	--m-mint-soft: var(--ss-success-soft);
 	--m-mint-ink: #0b6343;
+	--m-hero-btn: var(--ss-navy);
+	--m-hero-on-btn: #ffffff;
+	--m-hero-btn-2: #ffffff;
+	--m-hero-on-btn-2: var(--ss-navy);
+	--m-progress: var(--m-gold);
 	--m-ctl: 14px; /* มุมปุ่ม ช่องค้นหา ปุ่มไอคอน */
 	--m-radius: 22px;
 	--ss-bg: #f3f3f7;
@@ -32,19 +37,43 @@
 	overscroll-behavior-y: none;
 }
 :root[data-lab][data-theme="dark"] {
-	--m-ink: #eceef6;
-	--m-on-ink: #17191f;
-	--m-act: #4358c9;
-	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #4058c4, transparent 62%), linear-gradient(140deg, #222f7c, #2e3f9c);
-	--m-line: #8fa0ff;
-	--m-rose-ink: #ffb3bb;
-	--m-gold-ink: #ffd88a;
-	--m-mint-ink: #9fe3c4;
+	/* โหมดมืด = เทากลางล้วน ขาว = ปุ่มหลัก/สิ่งที่เลือก/เส้นกราฟ สีมีเฉพาะสถานะ (แดง ส้ม เขียว ฟ้า) ห้ามน้ำเงินอมม่วง */
+	--m-ink: #ededed;
+	--m-on-ink: #171717;
+	--m-act: #ededed;
+	--m-on-act: #171717;
+	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #4d4d4d, transparent 62%), linear-gradient(140deg, #2a2a2a, #363636);
+	--m-on-hero-2: #c8c8c8;
+	--m-hero-btn: #ededed;
+	--m-hero-on-btn: #171717;
+	--m-hero-btn-2: #ffffff24;
+	--m-hero-on-btn-2: #ffffff;
+	--m-progress: var(--ss-success);
+	--m-on-gold: #171717;
+	--m-line: #ededed;
+	--m-indigo-soft: #2e2e2e;
+	--m-indigo-ink: #ededed;
+	--m-rose-soft: #40241f;
+	--m-rose-ink: #ff9e8f;
+	--m-gold-soft: #3a2e1a;
+	--m-gold-ink: #f2b866;
+	--m-mint-soft: #1b3529;
+	--m-mint-ink: #5fd3a0;
+	--ss-brand: #ededed;
+	--ss-brand-fill: #ededed;
+	--ss-on-brand: #171717;
+	--ss-brand-soft: #2e2e2e;
+	--ss-backdrop: #0009;
+	--ss-danger: #ff8f80;
+	--ss-danger-soft: #40241f;
 	--ss-bg: #121212;
 	--ss-field: #2a2a2a;
 	--ss-surface-2: #252525;
 	--ss-border: #333333;
 }
+
+/* สวิตช์ที่เปิดอยู่: รางเขียว เพราะหัวสวิตช์เป็นสีขาว */
+[data-lab][data-theme="dark"] .ss-toggle.is-on .ss-toggle-track { background: #2f9c6e; }
 
 /* body มีสีพื้นของตัวเองใน www/*.html */
 :root[data-lab], :root[data-lab] :is(body, .ss-app) { background: var(--ss-bg); }
@@ -72,13 +101,13 @@
 .m-hero-label { color: var(--m-on-hero-2); font-size: 13px; }
 .m-hero-value { display: block; font-size: 32px; line-height: 1.2; letter-spacing: -0.03em; }
 .m-meter { height: 8px; margin-top: 14px; border-radius: 99px; background: color-mix(in srgb, var(--m-on-hero) 28%, transparent); overflow: hidden; }
-.m-meter i { display: block; height: 100%; border-radius: 99px; background: var(--m-gold); transition: width 0.6s var(--ss-ease); }
+.m-meter i { display: block; height: 100%; border-radius: 99px; background: var(--m-progress); transition: width 0.6s var(--ss-ease); }
 .m-hero-note { display: flex; justify-content: space-between; margin-top: 6px; color: var(--m-on-hero-2); font-size: 12px; }
 .m-hero-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 16px; }
 .m-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 18px; border-radius: var(--m-ctl); font-weight: 700; transition: transform 0.15s; }
 .m-btn:active, .m-tile:active { transform: scale(0.97); }
-.m-btn.is-light { color: #17233f; background: #ffffff; }
-.m-btn.is-act { color: #ffffff; background: #17233f; /* บนการ์ดน้ำเงิน ใช้กรมท่าทั้งสองโหมด */ }
+.m-btn.is-light { color: var(--m-hero-on-btn-2); background: var(--m-hero-btn-2); }
+.m-btn.is-act { color: var(--m-hero-on-btn); background: var(--m-hero-btn); }
 
 /* ---------- รายการ ---------- */
 .m-hero--sum { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 4px 12px 6px; padding: 14px 16px; border-radius: var(--m-radius); transition: opacity 0.2s; }
@@ -103,6 +132,7 @@
 
 .m-find { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 2px 12px 8px; padding: 0 4px 0 16px; border-radius: var(--m-ctl); color: var(--ss-muted); background: var(--ss-surface); font-size: 15px; }
 .m-find.is-button { width: 100%; margin: 0; padding-right: 16px; color: #566579; background: #ffffff; }
+[data-theme="dark"] .m-find.is-button { color: var(--m-on-hero-2); background: var(--m-hero-btn-2); }
 .m-find input { flex: 1; min-width: 0; height: 46px; border: 0; outline: 0; color: var(--ss-text); background: none; font-size: 16px; /* ต่ำกว่า 16 iPhone ซูมหน้า */ }
 .m-find:focus-within { box-shadow: 0 0 0 2px var(--m-line); }
 .m-find input::-webkit-search-cancel-button { display: none; }
@@ -171,6 +201,11 @@
 .m-tile > span { font-size: 14px; font-weight: 600; }
 .m-tile > small { font-size: 12px; }
 .m-tile > .m-tile-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+/* โหมดมืด: การ์ดเทา สีอยู่ที่ไอคอนกับตัวเลขเท่านั้น */
+[data-theme="dark"] .m-tile { background: linear-gradient(150deg, var(--ss-surface), #2c2c2c); }
+[data-theme="dark"] .m-tile > span:not(.m-tile-top) { color: var(--ss-text); }
+[data-theme="dark"] .m-tile > small { color: var(--ss-muted); }
+[data-theme="dark"] .m-tile-top i { background: var(--tint); }
 .m-tile-top i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--ss-surface); }
 .m-tile-top b { font-size: 28px; line-height: 1; }
 .m-tile-top small { margin-left: 4px; font-size: 12px; font-weight: 600; }
