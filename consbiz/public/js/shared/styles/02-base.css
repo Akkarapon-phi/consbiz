@@ -36,36 +36,41 @@ html {
 	   ที่เคยไม่ประกาศเป็นตัวกว้างไม่เท่ากัน (1 แคบกว่า 0) ทำให้ยอดเงิน จำนวน วันที่ในแต่ละหน้าดูไม่เหมือนกัน */
 	font-variant-numeric: tabular-nums;
 }
-/* scrollbar บาง (จอใช้เมาส์) ใช้คุณสมบัติมาตรฐานทั้งหมด: Chrome 121+ ข้าม ::-webkit-scrollbar ของกล่องที่ตั้ง
-   scrollbar-width/color เอง (ตารางแผน, แผงข้าง ฯลฯ) ทำให้ได้ scrollbar เดิมของระบบ จึงไม่ใช้ ::-webkit-scrollbar
-   scrollbar-color สืบทอดลงทุกกล่อง, scrollbar-width ไม่สืบทอด จึงตั้งที่ * (specificity 0: กล่องที่ตั้งเอง/none ยังชนะ) */
+/* จอใช้เมาส์: ซ่อน scrollbar ของเบราว์เซอร์ทุกกล่อง (ไม่กินพื้นที่ ไม่ดันเนื้อหา) ใช้แถบลอย .ss-sbar จาก overlay_scroll.js แทน
+   จอสัมผัส: ใช้ของระบบ (ลอยและซ่อนเองอยู่แล้ว) */
 @media (hover: hover) and (pointer: fine) {
-	:root {
-		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
-	}
 	* {
-		scrollbar-width: thin;
-	}
-	/* หน้าดูเอกสารที่มีคอลัมน์ขวา (.ss-split-side, ตกลง 2026-12-19): scrollbar ของหน้าซ่อนอัตโนมัติ
-	   แถบยังกินที่เท่าเดิม (เปลี่ยนแค่สี ไม่กระตุก) โผล่เมื่อ html[data-scrolling] (AppShell: ขณะเลื่อน / เมาส์ชิดขอบขวา)
-	   ตั้งที่ html = scrollbar ของหน้า, body คืนสีปกติให้กล่องเลื่อนข้างใน (ตาราง ฯลฯ) */
-	html:has(.ss-split-side) {
-		scrollbar-color: transparent transparent;
-	}
-	html[data-scrolling]:has(.ss-split-side) {
-		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
-	}
-	html:has(.ss-split-side) body {
-		scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
+		scrollbar-width: none;
 	}
 }
-/* คอลัมน์ขวาของหน้าดูเอกสาร: ไม่แสดง scrollbar (ยังเลื่อนด้วยล้อ/นิ้วได้) */
-.ss-split-side {
-	scrollbar-width: none;
+.ss-sbar {
+	position: fixed;
+	z-index: 200;
+	opacity: 0;
+	pointer-events: none;
+	touch-action: none;
+	transition: opacity 0.25s var(--ss-ease);
 }
-.ss-split-side::-webkit-scrollbar {
-	display: none;
+.ss-sbar--y { width: 11px; }
+.ss-sbar--x { height: 11px; }
+/* แถบที่เห็นบางกว่าพื้นที่จับ */
+.ss-sbar::after {
+	content: "";
+	position: absolute;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--ss-text) 38%, transparent);
+	transition: inset 0.15s var(--ss-ease), background 0.15s var(--ss-ease);
 }
+.ss-sbar--y::after { inset: 0 2px 0 5px; }
+.ss-sbar--x::after { inset: 5px 0 2px 0; }
+.ss-sbar.is-on,
+.ss-sbar.is-drag {
+	opacity: 1;
+	pointer-events: auto;
+}
+.ss-sbar:is(:hover, .is-drag)::after { background: color-mix(in srgb, var(--ss-text) 58%, transparent); }
+.ss-sbar--y:is(:hover, .is-drag)::after { inset: 0 2px; }
+.ss-sbar--x:is(:hover, .is-drag)::after { inset: 2px 0; }
 
 button,
 input,

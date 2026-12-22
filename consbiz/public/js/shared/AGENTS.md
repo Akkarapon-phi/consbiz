@@ -164,6 +164,9 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 
 ## Shell behaviour and checks
 
+- Scrollbars on mouse screens: native ones are hidden in `styles/02-base.css`; `overlay_scroll.js` (installed by AppShell) draws one floating thumb per axis for
+  whichever box is scrolled or hovered. Boxes under 80px get none. Exception: `.pl-grid-bar` (planner) is itself a scrollbar and stays native.
+
 - Sidebar lists every permitted section by group (same for the mobile home button). Expand/collapse animates `--ss-side` (`@property` `<length>`, 0.24s)
   so sidebar, content and top bar move together; labels and group headings fade after. Buttons are 40px high, left aligned in both states.
 - Colour mode (device / light / dark) is chosen at avatar → บัญชีของฉัน → การแสดงผล.

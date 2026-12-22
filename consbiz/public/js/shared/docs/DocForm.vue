@@ -16,7 +16,7 @@
 				<FormHead
 					v-if="form"
 					model-value="main"
-					:tabs="[{ value: 'main', label: sheet_view ? 'รายละเอียด' : config.label }]"
+					:tabs="wide ? [{ value: 'main', label: sheet_view ? 'รายละเอียด' : config.label }] : []"
 					:actions="form_actions"
 					:menu="form_menu"
 					:on-print="form.pdf_url ? print : undefined"

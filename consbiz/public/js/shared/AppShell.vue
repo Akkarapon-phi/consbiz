@@ -327,6 +327,7 @@
 </template>
 
 <script setup>
+import { install_overlay_scroll } from "./overlay_scroll.js";
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import Icon from "./components/Icon.vue";
 import Sheet from "./components/Sheet.vue";
@@ -764,23 +765,8 @@ if (!boot.guest) {
 window.addEventListener("keydown", on_help_key);
 onBeforeUnmount(() => window.removeEventListener("keydown", on_help_key));
 
-// scrollbar ของหน้าซ่อนอัตโนมัติ (CSS: html[data-scrolling] ใน style.css): แสดงขณะเลื่อน และขณะเมาส์อยู่ชิดขอบขวา (จะลากแถบได้)
-let scroll_timer = null;
-function show_scrollbar() {
-	document.documentElement.dataset.scrolling = "";
-	clearTimeout(scroll_timer);
-	scroll_timer = setTimeout(() => delete document.documentElement.dataset.scrolling, 900);
-}
-function near_scrollbar(event) {
-	if (event.clientX >= document.documentElement.clientWidth - 4) show_scrollbar();
-}
-window.addEventListener("scroll", show_scrollbar, { passive: true });
-window.addEventListener("mousemove", near_scrollbar, { passive: true });
-onBeforeUnmount(() => {
-	window.removeEventListener("scroll", show_scrollbar);
-	window.removeEventListener("mousemove", near_scrollbar);
-	clearTimeout(scroll_timer);
-});
+// scrollbar แบบลอยทับเนื้อหา ซ่อนเอง ไม่กินพื้นที่
+onBeforeUnmount(install_overlay_scroll());
 provide("user_menu", { open: user_menu, toggle: toggle_header_user_menu });
 // เมนูของหมวดบนแถบบน (SectionTabs.vue ใน TopBar จอ ≥768)
 provide("section_nav", { tabs, active_view, open_tab, group_members, group_label });

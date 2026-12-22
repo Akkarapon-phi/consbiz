@@ -143,7 +143,7 @@
 									:editable="!!edit[field.fieldname]"
 									:save="(value) => save_field(field.fieldname, value)"
 								/>
-								<PurchaseField :label="doc.approval?.words.who || (is_mr ? 'ผู้อนุมัติ' : 'ผู้ลงนาม')" :value="signer_name" />
+								<PurchaseField v-if="signer_name" :label="doc.approval?.words.who || (is_mr ? 'ผู้อนุมัติ' : 'ผู้ลงนาม')" :value="signer_name" />
 								<PurchaseField v-if="is_mr" label="ผู้ขอซื้อ" :value="doc.request_by" />
 							</template>
 							<div v-else>
@@ -380,7 +380,7 @@
 
 				<div class="ss-doc-foot">
 					<div class="ss-doc-foot-notes">
-						<section class="ss-doc-notes" :class="{ 'ss-doc-card': sheet_view }">
+						<section v-if="!sheet_view || doc.remarks || edit[remarks_field]" class="ss-doc-notes" :class="{ 'ss-doc-card': sheet_view }">
 							<h2 v-if="sheet_view" class="ss-doc-card-title"><Icon name="message" :size="18" /> หมายเหตุ</h2>
 							<div v-if="sheet_view || doc.remarks || edit[remarks_field]" class="ss-doc-remarks">
 								<span v-if="!sheet_view" class="ss-doc-remarks-label"><Icon name="message" :size="17" /> หมายเหตุ</span>
@@ -399,7 +399,7 @@
 								</div>
 							</div>
 						</section>
-						<section v-if="sheet_view && doc.delivery" class="ss-doc-card">
+						<section v-if="sheet_view && (doc.delivery?.warehouse || doc.delivery?.warehouse_name || doc.delivery?.place?.length)" class="ss-doc-card">
 							<h2 class="ss-doc-card-title"><Icon name="truck" :size="18" /> สถานที่จัดส่ง</h2>
 							<PurchaseDelivery :delivery="doc.delivery" />
 						</section>
@@ -437,7 +437,7 @@
 					</div>
 				</div>
 
-				<section v-if="sheet_view" class="ss-doc-card ss-purchase-more">
+				<section v-if="sheet_view && additional_fields.length" class="ss-doc-card ss-purchase-more">
 					<h2 class="ss-doc-card-title">
 						<button type="button" class="ss-purchase-more-toggle" :aria-expanded="show_more" aria-controls="purchase-more-fields" @click="show_more = !show_more">
 							เพิ่มเติม
@@ -445,7 +445,7 @@
 						</button>
 					</h2>
 					<div v-show="show_more" id="purchase-more-fields" class="ss-purchase-more-fields">
-						<dl v-if="additional_fields.length" class="ss-doc-fields ss-purchase-accounting">
+						<dl class="ss-doc-fields ss-purchase-accounting">
 							<PurchaseField
 								v-for="field in additional_fields"
 								:key="field.fieldname"
@@ -454,7 +454,6 @@
 								:save="(value) => save_field(field.fieldname, value)"
 							/>
 						</dl>
-						<span v-else class="ss-muted">—</span>
 					</div>
 				</section>
 			</div>
@@ -849,9 +848,15 @@ const extra_fields = computed(() => (after.value?.fields || []).filter(
 		!(f.fieldname === "title" && !config.party)
 ));
 const purchase = computed(() => doc.value?.purchase_view || {});
-const purchasing_fields = computed(() => purchase_header_fields(purchase.value));
-const accounting_fields = computed(() => purchase_accounting(purchase.value));
-const additional_fields = computed(() => purchase_additional(purchase.value));
+// หน้าดู: ช่องที่ว่างและแก้ไม่ได้ไม่ต้องแสดง
+const has_value = (f) => (f.value != null && f.value !== "") || !!edit.value[f.fieldname];
+const purchasing_fields = computed(() => purchase_header_fields(purchase.value).filter(has_value));
+const accounting_fields = computed(() => {
+	const fields = purchase_accounting(purchase.value).filter(has_value);
+	// เหลือแต่ภาษี 0.00 = ไม่มีข้อมูลบัญชี
+	return !is_mr && fields.length === 1 && !Number(purchase.value.vat_amount) && !purchase.value.tax_label ? [] : fields;
+});
+const additional_fields = computed(() => purchase_additional(purchase.value).filter(has_value));
 const show_more = ref(state.route.params.tab === "more");
 const item_date_field = computed(
 	() => (after.value?.items || []).find((f) => ["schedule_date", "delivery_date"].includes(f)) || null

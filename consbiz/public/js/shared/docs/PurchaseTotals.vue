@@ -18,7 +18,8 @@
 				<span>จำนวนเงิน (ตัวอักษร)</span>
 				<span>{{ summary.in_words }}</span>
 			</div>
-			<div v-if="summary.net !== undefined" class="is-net">
+			<!-- ไม่มีรายการหัก = เท่ายอดรวม ไม่แสดงซ้ำ -->
+			<div v-if="summary.net !== undefined && summary.net !== summary.grand" class="is-net">
 				<span>{{ summary.net_label }}</span><b>{{ money(summary.net) }}</b>
 			</div>
 			<div v-if="outstanding" class="is-due">

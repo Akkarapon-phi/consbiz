@@ -325,8 +325,6 @@ a.ss-btn--soft {
 	min-width: 0;
 	padding: 8px 4px;
 	overflow-x: auto;
-	scrollbar-width: thin;
-	scrollbar-color: color-mix(in srgb, var(--ss-text) 28%, transparent) transparent;
 }
 .pl-tools.is-collapsed {
 	--pl-tool-height: 36px;
@@ -1617,7 +1615,19 @@ a.ss-btn--soft {
 	height: 11px;
 	overflow-x: auto;
 	overflow-y: hidden;
-	scrollbar-width: thin;
+	/* กล่องนี้คือ scrollbar แนวนอนของตารางเอง ต้องเห็นเสมอ (แบบไม่มีลูกศร) */
+	scrollbar-width: auto;
+}
+.pl-grid-bar::-webkit-scrollbar {
+	height: 11px;
+}
+.pl-grid-bar::-webkit-scrollbar-button {
+	display: none;
+}
+.pl-grid-bar::-webkit-scrollbar-thumb {
+	border: 3px solid transparent;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--ss-text) 38%, transparent) content-box;
 }
 .pl-grid-bar > div {
 	height: 1px;

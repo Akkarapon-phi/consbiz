@@ -1769,10 +1769,6 @@
 	--ss-purchase-card-shadow: var(--ss-shadow-sm);
 }
 @media (min-width: 768px) {
-	/* Reserve the page scrollbar width when the rail changes the height of the cards. */
-	html:has(.ss-purchase-page) {
-		scrollbar-gutter: stable;
-	}
 	.ss-purchase-page {
 		--ss-field-h: 28px;
 	}
@@ -1858,6 +1854,9 @@
 .ss-purchase-content .ss-doc-foot-notes {
 	display: grid;
 	gap: inherit;
+}
+@container (max-width: 719px) {
+	.ss-purchase-content .ss-doc-foot-notes:empty { display: none; }
 }
 @container (min-width: 720px) {
 	.ss-purchase-content .ss-doc-cards {
