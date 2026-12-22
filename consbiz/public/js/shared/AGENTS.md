@@ -168,8 +168,9 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   `styles/13-mobile-lab.css` (classes `m-`). Everything else must look unchanged when it is off. Visual rules: DESIGN.md "มือถือแบบใหม่".
 - `TopBar.vue` / `AppShell.vue` / `DocList.vue` / `DocsHome.vue` branch on `lab_on`; list state and filters stay in `DocList.vue`, `DocListMobile.vue` only renders.
 - Server: extra list tabs = `DOCS[kind]["tabs"]`, VAT sums with `get_docs(detail=1)`, dashboard = `site_docs.get_purchase_dashboard`.
-- Head colour is repeated in `lab.js`, the CSS and the manifest `theme_color`; change all three and bump the manifest `?v=`.
-- Empty-state pictures: `public/images/mobile/*.webp` (background exactly the head colour).
+- Status bar colour = page background (`PAGE` in `lab.js`, same values as `--ss-bg` in the CSS). The manifest has no `theme_color` on purpose, so Android's
+  navigation bar can follow the device theme; bump the manifest `?v=` after editing it.
+- No pictures (user rejected illustrations 2026-12-22). `--m-lines` is an inline SVG used as a mask: the bundler cannot resolve `/assets/...` URLs in CSS.
 
 ## Shell behaviour and checks
 

@@ -25,7 +25,7 @@
 						</span>
 						<span class="m-who-name"><b>{{ boot.full_name }}</b><small>บัญชีของฉัน</small></span>
 					</button>
-					<button type="button" class="m-find" @click="run(search)">
+					<button type="button" class="m-find is-button" @click="run(search)">
 						<Icon name="search" :size="18" /> ค้นหาทั้งระบบ
 					</button>
 				</div>

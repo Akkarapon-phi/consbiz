@@ -1,23 +1,22 @@
-<!-- รายการเอกสารบนมือถือแบบใหม่: สรุปยอด/VAT + แท็บเป็นตัวกรอง ต่อจากแถบบนสีเดียวกัน แล้วเป็นรายการยาว
+<!-- รายการเอกสารบนมือถือแบบใหม่: การ์ดสรุปยอด/VAT → แท็บเป็นตัวกรอง (ค้างบนจอเมื่อเลื่อน) → รายการยาว
      ข้อมูลและตัวกรองทั้งหมดเป็นของ DocList.vue -->
 <template>
 	<div class="m-page">
-		<section class="m-hero m-hero--stick">
-			<label v-if="searching" class="m-find m-find--row">
-				<Icon name="search" :size="18" />
-				<input ref="input" type="search" :value="search" :placeholder="placeholder" enterkeyhint="search" @input="$emit('update:search', $event.target.value)" />
-				<button type="button" aria-label="ปิดค้นหา" @click="$emit('close-search')"><Icon name="x" :size="18" /></button>
-			</label>
-			<div class="m-sum" :class="{ 'is-stale': loading }">
-				<div>
-					<span>รวม {{ total ?? "…" }} ใบ (บาท)</span>
-					<b><CountUp :value="sums.amount || 0" /></b>
-				</div>
-				<dl>
-					<dt>ก่อน VAT</dt><dd>{{ money(sums.net) }}</dd>
-					<dt>VAT</dt><dd>{{ money(sums.tax) }}</dd>
-				</dl>
+		<label v-if="searching" class="m-find">
+			<Icon name="search" :size="18" />
+			<input ref="input" type="search" :value="search" :placeholder="placeholder" enterkeyhint="search" @input="$emit('update:search', $event.target.value)" />
+			<button type="button" aria-label="ปิดค้นหา" @click="$emit('close-search')"><Icon name="x" :size="18" /></button>
+		</label>
+		<section class="m-hero m-hero--sum" :class="{ 'is-stale': loading }">
+			<div>
+				<span class="m-hero-label">รวม {{ total ?? "…" }} ใบ (บาท)</span>
+				<b class="m-hero-value"><CountUp :value="sums.amount || 0" /></b>
 			</div>
+			<dl>
+				<div><dt>ก่อน VAT</dt><dd>{{ money(sums.net) }}</dd></div>
+				<div><dt>VAT</dt><dd>{{ money(sums.tax) }}</dd></div>
+			</dl>
+		</section>
 			<div class="m-tabrow">
 				<div ref="strip" class="m-tabs" role="tablist" aria-label="สถานะ">
 					<button
@@ -37,14 +36,13 @@
 					<i v-if="filter_count">{{ filter_count }}</i>
 				</button>
 			</div>
-		</section>
 
 		<div class="m-list">
 			<slot name="chips" />
 			<Skeleton v-if="rows === null" :rows="6" />
 			<LoadError v-else-if="failed" @retry="$emit('reload')" />
 			<div v-else-if="!rows.length" class="m-empty">
-				<img :src="ART" alt="" width="900" height="713" loading="lazy" />
+				<i><Icon :name="config.icon" :size="26" /></i>
 				<b>ไม่มี{{ config.label }}{{ empty_text ? "ที่ตรงกับตัวกรอง" : "ในแท็บนี้" }}</b>
 				<button v-if="empty_text" type="button" class="ss-btn ss-btn--soft" @click="$emit('clear')">ล้างคำค้นและตัวกรอง</button>
 			</div>
@@ -76,7 +74,6 @@ import { DOC_KINDS, go_doc } from "../docs/kinds.js";
 import { today, money, thai_date } from "../api.js";
 import { first_play } from "./lab.js";
 
-const ART = "/assets/consbiz/images/mobile/empty-list.webp";
 const props = defineProps({
 	kind: String,
 	modelValue: String,

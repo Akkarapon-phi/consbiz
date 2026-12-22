@@ -5,8 +5,8 @@ import { state } from "../api.js";
 
 const KEY = "consbiz.lab.mobile";
 const LAB_SECTIONS = ["purchase"];
-// สีหัวและแถบล่าง (--m-head ใน styles/13-mobile-lab.css) ใช้กับแถบสถานะของเครื่องด้วย
-const HEAD = "#0f1836";
+// แถบสถานะของเครื่อง = สีพื้นหน้า (--ss-bg ใน styles/13-mobile-lab.css) ตามโหมดสี
+const PAGE = { light: "#f3f3f7", dark: "#121212" };
 
 function saved() {
 	try {
@@ -38,10 +38,10 @@ export function install_lab() {
 	const paint = () => {
 		apply_theme?.();
 		const meta = document.getElementById("theme-color");
-		if (meta && lab_on.value) meta.content = HEAD;
+		if (meta && lab_on.value) meta.content = PAGE[root.dataset.theme === "dark" ? "dark" : "light"];
 	};
 	window.__consbiz_theme = paint;
-	// www/*.html ฟังโหมดสีของเครื่องด้วยฟังก์ชันเดิม: ทาสีหัวทับหลังจากนั้น
+	// www/*.html ฟังโหมดสีของเครื่องด้วยฟังก์ชันเดิม: ทาสีพื้นของแบบใหม่ทับหลังจากนั้น
 	const dark = window.matchMedia("(prefers-color-scheme: dark)");
 	const repaint = () => setTimeout(paint);
 	dark.addEventListener("change", repaint);
