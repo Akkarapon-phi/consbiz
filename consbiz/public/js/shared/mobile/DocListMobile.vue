@@ -49,10 +49,10 @@
 			<div v-else class="m-rows" :class="{ 'is-first': first }">
 				<button v-for="(row, i) in rows" :key="row.name" type="button" class="m-row" :style="{ '--i': Math.min(i, 10) }" @click="go_doc(kind, 'doc', { name: row.name })">
 					<span class="m-line"><b>{{ row.party || row.title || row.name }}</b><b v-if="row.amount != null">{{ money(row.amount) }}</b></span>
+					<span class="m-line is-sub"><span>{{ row.project_name || row.project || "ไม่ระบุโครงการ" }}</span></span>
 					<span class="m-line is-sub">
-						<span>{{ [row.name, row.project_name || row.project].filter(Boolean).join(" · ") }}</span>
-						<em v-if="partial(row)" class="is-part">{{ partial(row) }}</em>
-						<em :class="note(row).tone">{{ note(row).text }}</em>
+						<span>{{ [row.name, note(row).detail].filter(Boolean).join(" · ") }}</span>
+						<em class="m-status" :class="`is-${note(row).tone}`">{{ note(row).text }}</em>
 					</span>
 				</button>
 			</div>
@@ -96,16 +96,17 @@ const first = first_play(`list:${props.kind}`);
 
 const DAY = 86400000;
 const days_to = (date) => Math.round((new Date(String(date).slice(0, 10)) - new Date(today())) / DAY);
-// เอกสารที่ยังรอดำเนินการ = บอกกำหนด, นอกนั้นบอกสถานะ
+// บรรทัดสาม: ป้ายสถานะ (สีตามความหมาย) + รายละเอียดข้างเลขที่ เรื่องด่วนกว่าขึ้นป้ายก่อน: ช้า > วันนี้ > ทำไปบางส่วน > สถานะ
 function note(row) {
-	const waiting = row.docstatus === 1 && ["amber", "rose"].includes(row.status_tone);
+	const waiting = row.docstatus === 1 && (row.overdue || ["amber", "rose"].includes(row.status_tone));
 	const received = props.kind === "po" && Number(row.per_received) >= 100;
-	if (!waiting || !row.due || received) return { text: row.status_label, tone: "" };
+	const part = partial(row);
+	if (!waiting || !row.due || received) return { text: part || row.status_label, tone: part ? "blue" : row.status_tone, detail: thai_date(row.date) };
 	const days = days_to(row.due);
 	const verb = props.kind === "po" ? "ส่ง" : props.kind === "pi" ? "จ่าย" : "ใช้";
-	if (days < 0) return { text: `ช้า ${-days} วัน`, tone: "is-late" };
-	if (days === 0) return { text: `${verb}วันนี้`, tone: "is-today" };
-	return { text: `${verb} ${thai_date(row.due, { year: days > 180 })}`, tone: "" };
+	if (days < 0) return { text: `ช้า ${-days} วัน`, tone: "rose", detail: part };
+	if (days === 0) return { text: `${verb}วันนี้`, tone: "amber", detail: part };
+	return { text: part || row.status_label, tone: part ? "blue" : row.status_tone, detail: `${verb} ${thai_date(row.due, { year: days > 180 })}` };
 }
 function partial(row) {
 	const [field, label] = { po: ["per_received", "รับ"], mr: ["per_ordered", "สั่ง"] }[props.kind] || [];

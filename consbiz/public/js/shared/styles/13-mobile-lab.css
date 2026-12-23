@@ -158,11 +158,15 @@
 .m-line > :first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-line b { font-weight: 600; }
 .m-line.is-sub { margin-top: 2px; color: var(--ss-muted); font-size: 12px; }
+.m-row .is-sub { margin-top: 3px; font-size: 13px; }
+.m-row .m-status { font-size: 12px; }
 .m-line em { flex: none; font-style: normal; }
-.m-line :is(.is-late, .is-today, .is-part) { padding: 0 8px; border-radius: 99px; font-weight: 600; line-height: 20px; }
-.m-line .is-late { color: var(--m-rose-ink); background: var(--m-rose-soft); }
-.m-line .is-today { color: var(--m-gold-ink); background: var(--m-gold-soft); }
-.m-line .is-part { color: var(--m-indigo-ink); background: var(--m-indigo-soft); }
+/* ป้ายสถานะ: เทา = ร่าง/ยกเลิก เหลือง = รอ น้ำเงิน = บางส่วน เขียว = ครบ แดง = ช้า */
+.m-status { padding: 0 10px; border-radius: 99px; color: var(--ss-neutral); background: var(--ss-neutral-soft); font-weight: 600; line-height: 21px; }
+.m-status.is-rose { color: var(--m-rose-ink); background: var(--m-rose-soft); }
+.m-status.is-amber { color: var(--m-gold-ink); background: var(--m-gold-soft); }
+.m-status.is-blue { color: var(--ss-info); background: var(--ss-info-soft); }
+.m-status.is-green { color: var(--m-mint-ink); background: var(--m-mint-soft); }
 .m-more { display: grid; place-items: center; width: 100%; min-height: 48px; margin-top: 8px; color: var(--ss-text-2); font-weight: 600; }
 .m-empty { display: grid; justify-items: center; gap: 12px; padding: 36px 16px; border-radius: var(--m-radius); background: var(--ss-surface); text-align: center; }
 .m-empty i { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; color: var(--m-indigo-ink); background: var(--m-indigo-soft); }
