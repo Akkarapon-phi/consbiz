@@ -1,5 +1,5 @@
 /* หน้าตามือถือแบบใหม่ (ทดลอง 2026-12-22, shared/mobile/): มีผลเมื่อ html[data-lab] เท่านั้น class ขึ้นต้น m-
-   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดฟ้าอ่อนใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / เมนูล่างชิดขอบ */
+   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดกรมท่าใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / เมนูล่างชิดขอบ */
 @layer overrides {
 :root[data-lab] {
 	/* สีอ้างจากโทเคนของระบบ (01-tokens.css) ปุ่มคำสั่งหลัก = --m-act กรมท่า */
@@ -7,12 +7,13 @@
 	--m-on-ink: #ffffff;
 	--m-act: var(--ss-navy);
 	--m-on-act: #ffffff;
-	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #a9d6f5, transparent 65%), linear-gradient(140deg, #e3f2fd, #cbe6f9);
-	--m-on-hero: var(--ss-navy);
-	--m-on-hero-2: #38506b;
-	--m-hero-line: #17233f1f;
-	--m-hero-chip: #ffffff;
-	--m-seg-now: #d98f00;
+	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #34466f, transparent 65%), linear-gradient(140deg, var(--ss-navy), #1f2d50);
+	--m-on-hero: #ffffff;
+	--m-on-hero-2: #c9d1e3;
+	--m-hero-line: #ffffff24;
+	--m-hero-chip: #ffffff24;
+	--m-hero-done: #5fd3a0;
+	--m-seg-now: #f5c451;
 	--m-gold: var(--ss-accent);
 	--m-on-gold: var(--ss-navy);
 	--m-line: #3a4eb8;
@@ -24,12 +25,12 @@
 	--m-gold-ink: #7a4700;
 	--m-mint-soft: var(--ss-success-soft);
 	--m-mint-ink: #0b6343;
-	--m-hero-btn: var(--ss-navy);
-	--m-hero-on-btn: #ffffff;
-	--m-hero-btn-2: #ffffffb3;
-	--m-hero-on-btn-2: var(--ss-navy);
+	--m-hero-btn: #ffffff;
+	--m-hero-on-btn: var(--ss-navy);
+	--m-hero-btn-2: #ffffff24;
+	--m-hero-on-btn-2: #ffffff;
 	--m-chart: var(--m-line);
-	--m-progress: var(--ss-success);
+	--m-progress: var(--m-hero-done);
 	--m-ctl: 99px; /* มือถือ = แคปซูลทั้งหมด: ปุ่ม ช่องค้นหา ปุ่มไอคอน แท็บ */
 	--m-radius: 22px;
 	--ss-bg: #f3f3f7;
@@ -200,12 +201,11 @@
 .m-hero--doc { margin: 4px 12px 10px; padding: 16px; border-radius: var(--m-radius); }
 .m-hero--doc .m-hero-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-hero--doc .m-status { flex: none; font-size: 12px; font-style: normal; }
-:root:not([data-theme="dark"]) .m-hero--doc .m-status { background: #ffffff; }
 .m-hero-sub { display: block; overflow: hidden; color: var(--m-on-hero-2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .m-segs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; margin: 14px 0 0; padding: 0; color: var(--m-on-hero-2); font-size: 12px; list-style: none; }
 .m-segs li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-segs i { display: block; height: 6px; margin-bottom: 5px; overflow: hidden; border-radius: 99px; background: var(--m-hero-line); }
-.m-segs u { display: block; height: 100%; border-radius: 99px; background: var(--ss-success); }
+.m-segs u { display: block; height: 100%; border-radius: 99px; background: var(--m-hero-done); }
 .m-segs .is-current u { background: var(--m-seg-now); }
 .m-segs .is-error u { background: var(--ss-danger); }
 .m-segs b { margin-left: 3px; color: var(--m-on-hero); }
