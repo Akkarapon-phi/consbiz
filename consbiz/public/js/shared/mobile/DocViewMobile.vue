@@ -61,24 +61,27 @@
 		</div>
 
 		<div v-else-if="tab === 'info'" class="m-body" role="tabpanel" aria-label="ข้อมูล">
+			<!-- กลุ่ม ชื่อ และลำดับช่องต้องตรงกับฟอร์ม (DocForm.vue): ช่องว่างแสดง — เพื่อให้ตำแหน่งไม่ขยับ -->
 			<section class="m-card">
-				<h2>ความคืบหน้า</h2>
-				<ol class="m-events">
-					<li v-for="e in events" :key="e.title" :class="`is-${e.state}`">
-						<i><Icon :name="e.icon" :size="16" :stroke="2.4" /></i>
-						<div>
-							<b>{{ e.title }}</b><small v-if="e.text">{{ e.text }}</small>
-							<span v-if="e.links?.length" class="m-links"><button v-for="l in e.links" :key="l.name" type="button" @click="m.open_link(l)">{{ l.name }}</button></span>
-						</div>
-					</li>
-				</ol>
+				<h2><Icon name="file" :size="18" /> ข้อมูลเอกสาร</h2>
+				<dl class="m-fields">
+					<PurchaseField v-if="m.party_label" class="is-wide" :label="m.party_label" :value="doc.party" />
+					<PurchaseField v-if="m.is_mr" class="is-wide" label="เรื่อง" :value="doc.title" :editable="!!m.edit.title" :save="(v) => m.save_field('title', v)" />
+					<PurchaseField label="วันที่เอกสาร" :value="doc.date" fieldtype="Date" />
+					<PurchaseField label="บริษัท" :value="doc.company" />
+					<PurchaseField class="is-wide" label="โครงการ" :value="doc.project_name || doc.project" />
+					<PurchaseField v-if="m.has_cost_center" label="ศูนย์ต้นทุน" :value="m.cost_center" />
+					<PurchaseField label="ผู้จัดทำ" :value="doc.owner_name" />
+				</dl>
+				<p v-if="doc.revision" class="m-words">Rev.{{ doc.revision.revision }} · {{ doc.revision.note || "ฉบับตามสัญญาเดิม" }}
+					<template v-if="!doc.revision.pending && doc.revision.sent_by_name">· ส่งโดย {{ doc.revision.sent_by_name }} {{ thai_date(doc.revision.sent_on, { year: "full" }) }}</template>
+					<template v-for="f in doc.revision.snapshots" :key="f.file_url"> · <a :href="f.file_url" target="_blank" rel="noopener noreferrer">{{ f.file_name }}</a></template>
+				</p>
 			</section>
 			<section class="m-card">
-				<h2>ข้อมูลเอกสาร</h2>
+				<h2><Icon name="cart" :size="18" /> รายละเอียดการจัดซื้อ</h2>
 				<dl class="m-fields">
-					<div class="is-wide"><dt>โครงการ</dt><dd>{{ doc.project_name || doc.project || "—" }}</dd></div>
-					<div v-if="doc.purpose" class="is-wide"><dt>วัตถุประสงค์</dt><dd>{{ doc.purpose }}</dd></div>
-					<div><dt>วันที่เอกสาร</dt><dd>{{ thai_date(doc.date, { year: "full" }) || "—" }}</dd></div>
+					<PurchaseField v-if="doc.purpose" class="is-wide" label="วัตถุประสงค์" :value="doc.purpose" />
 					<div>
 						<dt>{{ m.due_label }}</dt>
 						<dd :class="{ 'is-late': status.late }">
@@ -97,23 +100,32 @@
 							<template v-else>{{ thai_date(doc.due, { year: "full" }) || "—" }}</template>
 						</dd>
 					</div>
-					<PurchaseField label="บริษัท" :value="doc.company" />
-					<PurchaseField v-if="m.cost_center" label="ศูนย์ต้นทุน" :value="m.cost_center" />
-					<PurchaseField label="ผู้จัดทำ" :value="doc.owner_name" />
-					<PurchaseField v-if="doc.request_by" label="ผู้ขอซื้อ" :value="doc.request_by" />
-					<PurchaseField v-if="m.signer_name" :label="doc.approval?.words.who || 'ผู้ลงนาม'" :value="m.signer_name" />
-					<PurchaseField v-for="f in m.fields" :key="f.fieldname || f.label" v-bind="f" :editable="!!m.edit[f.fieldname]" :save="(v) => m.save_field(f.fieldname, v)" />
+					<PurchaseField v-for="f in m.fields" :key="f.fieldname" v-bind="f" :editable="!!m.edit[f.fieldname]" :save="(v) => m.save_field(f.fieldname, v)" />
+					<PurchaseField v-if="doc.approval" :label="doc.approval.words.who" :value="m.signer_name" />
+					<PurchaseField v-if="m.is_mr" label="ผู้ขอซื้อ" :value="doc.request_by" />
 				</dl>
-				<p v-if="doc.revision" class="m-words">Rev.{{ doc.revision.revision }} · {{ doc.revision.note || "ฉบับตามสัญญาเดิม" }}
-					<template v-if="!doc.revision.pending && doc.revision.sent_by_name">· ส่งโดย {{ doc.revision.sent_by_name }} {{ thai_date(doc.revision.sent_on, { year: "full" }) }}</template>
-					<template v-for="f in doc.revision.snapshots" :key="f.file_url"> · <a :href="f.file_url" target="_blank" rel="noopener noreferrer">{{ f.file_name }}</a></template>
-				</p>
 			</section>
+			<section v-if="m.accounting.length" class="m-card">
+				<h2><Icon name="calculator" :size="18" /> บัญชี</h2>
+				<dl class="m-fields"><PurchaseField v-for="f in m.accounting" :key="f.label" v-bind="f" /></dl>
+			</section>
+			<section v-if="has_place" class="m-card"><h2><Icon name="truck" :size="18" /> สถานที่จัดส่ง</h2><PurchaseDelivery :delivery="doc.delivery" /></section>
 			<details v-if="m.more_fields.length" class="m-card m-fold">
 				<summary>เพิ่มเติม <Icon name="chevron-down" :size="18" /></summary>
 				<dl class="m-fields"><PurchaseField v-for="f in m.more_fields" :key="f.fieldname" v-bind="f" :editable="!!m.edit[f.fieldname]" :save="(v) => m.save_field(f.fieldname, v)" /></dl>
 			</details>
-			<section v-if="has_place" class="m-card"><h2>สถานที่จัดส่ง</h2><PurchaseDelivery :delivery="doc.delivery" /></section>
+			<section class="m-card">
+				<h2>ความคืบหน้า</h2>
+				<ol class="m-events">
+					<li v-for="e in events" :key="e.title" :class="`is-${e.state}`">
+						<i><Icon :name="e.icon" :size="16" :stroke="2.4" /></i>
+						<div>
+							<b>{{ e.title }}</b><small v-if="e.text">{{ e.text }}</small>
+							<span v-if="e.links?.length" class="m-links"><button v-for="l in e.links" :key="l.name" type="button" @click="m.open_link(l)">{{ l.name }}</button></span>
+						</div>
+					</li>
+				</ol>
+			</section>
 			<PurchaseViewTab v-if="m.tab_content.address" :tab="m.tab_content.address" :currency="doc.currency" />
 		</div>
 
@@ -213,7 +225,7 @@ const alerts = computed(() => {
 		const left = d.items.filter((it) => done_of(it)?.left > 0);
 		const units = new Set(left.map((it) => it.uom));
 		const what = units.size === 1 ? `${num(left.reduce((sum, it) => sum + done_of(it).left, 0))} ${[...units][0]}` : `${left.length} รายการ`;
-		const when = d.due ? `กำหนดส่ง ${thai_date(d.due, { year: Math.abs(days_to(d.due)) > 180 })}` : "";
+		const when = d.due ? `${props.m.due_label} ${thai_date(d.due, { year: Math.abs(days_to(d.due)) > 180 })}` : "";
 		out.push({ tone: late ? "rose" : "amber", icon: "truck", title: "ยังรับของไม่ครบ", text: [left.length && `ค้างอีก ${what}`, when, late && `เลยมา ${late} วัน`].filter(Boolean).join(" · ") });
 	} else if (late) {
 		out.push({

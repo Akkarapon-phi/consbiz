@@ -260,6 +260,9 @@
 .m-fields dd.is-late { color: var(--ss-danger); }
 .m-fields dd > svg { display: none; }
 
+/* หัวข้อมีไอคอนเหมือนการ์ดในฟอร์ม */
+.m-card h2:has(> svg) { align-items: center; justify-content: flex-start; }
+.m-card h2 > svg { color: var(--m-indigo-ink); }
 .m-card.m-fold { padding-block: 0; }
 .m-fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-size: 16px; font-weight: 700; list-style: none; cursor: pointer; }
 .m-fold summary::-webkit-details-marker { display: none; }
