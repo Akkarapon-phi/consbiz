@@ -748,7 +748,8 @@ def get_purchase_dashboard(project=None, scope="project", company=None):
 
 # ---------------------------------------------------------------- รายละเอียด
 
-PO_VIEW_ITEM_FIELDS = (
+# ช่องของแถวรายการในหน้าดู ทุกชนิดเอกสาร (get_doc กรองตามช่องที่มีจริง)
+VIEW_ITEM_FIELDS = (
 	"name",
 	"custom_vat_nocal",
 	"custom_wbs",
@@ -765,6 +766,8 @@ PO_VIEW_ITEM_FIELDS = (
 	"ordered_qty",
 	"delivered_qty",
 	"billed_amt",
+	"warehouse",
+	"material_request",
 )
 
 # เอกสารต้นทาง/ปลายทาง: (DocType ของแถวลูก, ช่องที่อ้างเอกสารนี้, DocType แม่)
@@ -1061,9 +1064,8 @@ def get_doc(kind, name):
 	)
 	label, tone = (approval and approval_status(state, doc.doctype)) or status_of(doc.status, doc.docstatus)
 	before, after = links_of(doc)
-	item_fields = PO_VIEW_ITEM_FIELDS if kind == "po" else ITEM_FIELDS
 	items = [
-		{"name": row.name, **{field: row.get(field) for field in item_fields if row.meta.has_field(field)}}
+		{"name": row.name, **{field: row.get(field) for field in VIEW_ITEM_FIELDS if row.meta.has_field(field)}}
 		for row in doc.items
 	]
 	if employer_supplied(doc):

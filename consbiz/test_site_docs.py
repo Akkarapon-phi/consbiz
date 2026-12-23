@@ -105,6 +105,22 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		self.assertEqual(board["late"]["count"], 0)
 		self.assertEqual(len(board["months"]), site_docs.TREND_MONTHS)
 
+	def test_view_items_have_quantity_and_price(self):
+		# เดิมใบขอซื้อ/แจ้งหนี้/เอกสารขายได้ช่องของ Item master แทน จำนวนกับราคาจึงหาย
+		from erpnext.buying.doctype.purchase_order.purchase_order import make_purchase_invoice
+
+		po = make_po(self.project)
+		invoice = make_purchase_invoice(po.name)
+		invoice.bill_no = "_T-VIEW-1"
+		invoice.insert(ignore_mandatory=True)
+		for kind, doc in (("po", po), ("pi", invoice)):
+			row = site_docs.get_doc(kind, doc.name)["items"][0]
+			source = doc.items[0]
+			self.assertEqual(
+				(row["item_code"], row["qty"], row["uom"], row["rate"], row["amount"]),
+				(source.item_code, source.qty, source.uom, source.rate, source.amount),
+			)
+
 	def test_scope_and_submit(self):
 		po = make_po(self.project)
 		po.cancel()
