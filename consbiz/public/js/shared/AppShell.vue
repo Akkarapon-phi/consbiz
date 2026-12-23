@@ -395,8 +395,10 @@ const route_key = computed(() => {
 });
 const desktop = computed(() => is_desktop(state.section));
 // ออฟฟิศ / หน้าแรก: แสดงทั้งเปลือกแอปและหน้าโดยไม่ต้องเลือกโครงการ
+// หน้าที่ระบุโครงการมาเอง (รับของจากใบสั่งซื้อ: receive-form/<doctype>/<name>/<project>) ก็ไม่ต้องเลือก
+const route_project = computed(() => !!state.route.params?.project);
 const has_shell = computed(
-	() => !!(state.project || app.project_filter || app.no_project || desktop.value)
+	() => !!(state.project || route_project.value || app.project_filter || app.no_project || desktop.value)
 );
 // หน้าแสดงหลัง AppShell อยู่ในหน้าเว็บแล้ว: TopBar ของหน้า Teleport ไป #ss-header ซึ่งต้องหาเจอใน document ตอน mount
 // (Vue 3.3 ไม่มี Teleport defer และ render แรกสร้างลูกก่อนใส่ .ss-app ลงหน้าเว็บ)
@@ -601,9 +603,9 @@ function close_picker() {
 }
 // เปิดหมวดของหน้างานโดยยังไม่เลือกโครงการ: ถามโครงการ
 watch(
-	() => state.section,
-	(section) => {
-		if (projects.value && !app.project_filter && !app.no_project && !state.project && !is_desktop(section))
+	() => [state.section, route_project.value],
+	([section, own]) => {
+		if (projects.value && !own && !app.project_filter && !app.no_project && !state.project && !is_desktop(section))
 			picker.value = true;
 	}
 );
@@ -831,7 +833,7 @@ onMounted(async () => {
 	} else if (!state.project && projects.value.length === 1) {
 		choose_project(projects.value[0]);
 	} else if (!state.project) {
-		picker.value = !desktop.value;
+		picker.value = !desktop.value && !route_project.value;
 		// หน้าแรก: หมวดออฟฟิศโหลดตัวเลขได้โดยไม่ต้องมีโครงการ (หมวดหน้างานข้ามเอง ใน load_summary)
 		load_summaries();
 	} else {

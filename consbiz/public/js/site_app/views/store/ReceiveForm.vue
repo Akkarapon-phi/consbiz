@@ -184,7 +184,7 @@
 				{{ source?.employer ? "คำขอ" : "ใบสั่งซื้อ" }} อย่างเดียว
 			</p>
 			<p v-else class="ss-note">
-				รับเข้าคลังของโครงการทันที ยอดตีกลับยังค้างที่ใบสั่งซื้อให้ผู้ขายส่งใหม่
+				รับเข้าคลังของโครงการ{{ params.project ? ` ${params.project} ` : "" }}ทันที ยอดตีกลับยังค้างที่ใบสั่งซื้อให้ผู้ขายส่งใหม่
 			</p>
 			<template #footer>
 				<button
@@ -229,6 +229,8 @@ const reload_summary = inject("reload_summary");
 const params = state.route.params;
 
 const source = ref(null);
+// เปิดจากใบสั่งซื้อ (หมวดจัดซื้อ) = โครงการของใบ ไม่ใช่โครงการที่เลือกค้างไว้ในแอป
+const project = computed(() => params.project || state.project?.name || source.value?.project);
 const rows = ref([]);
 const photos = ref([]);
 const confirm = ref(false);
@@ -285,7 +287,7 @@ async function submit() {
 		const result = await post("submit_receipt", {
 			doctype: params.doctype,
 			name: params.name,
-			project: state.project.name,
+			project: project.value,
 			items: touched.value.map((r) => ({
 				row: r.row,
 				qty: r.qty,
@@ -298,7 +300,8 @@ async function submit() {
 		confirm.value = false;
 		reload_summary();
 		await celebrate(result.rejected_only ? "บันทึกการตีกลับแล้ว" : "รับของเรียบร้อย", result.name);
-		if (result.rejected_only) back("receive");
+		// มาจากใบสั่งซื้อ: กลับไปใบนั้น (เห็นยอดรับล่าสุด)
+		if (result.rejected_only || params.project) back("receive");
 		else go("receipt", { doctype: result.doctype, name: result.name }, { replace: true });
 	} catch (error) {
 		show_error(error);

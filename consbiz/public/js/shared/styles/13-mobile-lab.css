@@ -1,5 +1,5 @@
 /* หน้าตามือถือแบบใหม่ (ทดลอง 2026-12-22, shared/mobile/): มีผลเมื่อ html[data-lab] เท่านั้น class ขึ้นต้น m-
-   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดกรมท่าใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / เมนูล่างชิดขอบ */
+   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดฟ้าอ่อนใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / เมนูล่างชิดขอบ */
 @layer overrides {
 :root[data-lab] {
 	/* สีอ้างจากโทเคนของระบบ (01-tokens.css) ปุ่มคำสั่งหลัก = --m-act กรมท่า */
@@ -7,9 +7,12 @@
 	--m-on-ink: #ffffff;
 	--m-act: var(--ss-navy);
 	--m-on-act: #ffffff;
-	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #34466f, transparent 65%), linear-gradient(140deg, var(--ss-navy), #1f2d50);
-	--m-on-hero: #ffffff;
-	--m-on-hero-2: #c9d1e3;
+	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #a9d6f5, transparent 65%), linear-gradient(140deg, #e3f2fd, #cbe6f9);
+	--m-on-hero: var(--ss-navy);
+	--m-on-hero-2: #38506b;
+	--m-hero-line: #17233f1f;
+	--m-hero-chip: #ffffff;
+	--m-seg-now: #d98f00;
 	--m-gold: var(--ss-accent);
 	--m-on-gold: var(--ss-navy);
 	--m-line: #3a4eb8;
@@ -21,12 +24,12 @@
 	--m-gold-ink: #7a4700;
 	--m-mint-soft: var(--ss-success-soft);
 	--m-mint-ink: #0b6343;
-	--m-hero-btn: #ffffff;
-	--m-hero-on-btn: var(--ss-navy);
-	--m-hero-btn-2: #ffffff24;
-	--m-hero-on-btn-2: #ffffff;
+	--m-hero-btn: var(--ss-navy);
+	--m-hero-on-btn: #ffffff;
+	--m-hero-btn-2: #ffffffb3;
+	--m-hero-on-btn-2: var(--ss-navy);
 	--m-chart: var(--m-line);
-	--m-progress: var(--m-gold);
+	--m-progress: var(--ss-success);
 	--m-ctl: 99px; /* มือถือ = แคปซูลทั้งหมด: ปุ่ม ช่องค้นหา ปุ่มไอคอน แท็บ */
 	--m-radius: 22px;
 	--ss-bg: #f3f3f7;
@@ -44,7 +47,11 @@
 	--m-act: #ededed;
 	--m-on-act: #171717;
 	--m-hero-bg: radial-gradient(120% 150% at 100% 100%, #4d4d4d, transparent 62%), linear-gradient(140deg, #2a2a2a, #363636);
+	--m-on-hero: #ffffff;
 	--m-on-hero-2: #c8c8c8;
+	--m-hero-line: #ffffff24;
+	--m-hero-chip: #ffffff24;
+	--m-seg-now: #f5c451;
 	--m-hero-btn: #ededed;
 	--m-hero-on-btn: #171717;
 	--m-hero-btn-2: #ffffff24;
@@ -121,11 +128,11 @@
 .m-hero--sum { margin: 4px 12px 6px; padding: 14px 16px; border-radius: var(--m-radius); transition: opacity 0.2s; }
 .m-hero--sum.is-stale { opacity: 0.7; }
 .m-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.m-hero-chip { padding: 0 10px; border-radius: 99px; background: #ffffff24; font-size: 13px; font-weight: 600; line-height: 22px; }
+.m-hero-chip { padding: 0 10px; border-radius: 99px; background: var(--m-hero-chip); font-size: 13px; font-weight: 600; line-height: 22px; }
 /* ยอดรวมเต็มบรรทัด รองรับหลักหมื่นล้านที่จอ 360 */
 .m-hero--sum .m-hero-value { font-size: 30px; }
-.m-hero--sum dl { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid #ffffff24; }
-.m-hero--sum dl > div + div { padding-left: 14px; border-left: 1px solid #ffffff24; }
+.m-hero--sum dl { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--m-hero-line); }
+.m-hero--sum dl > div + div { padding-left: 14px; border-left: 1px solid var(--m-hero-line); }
 .m-hero--sum dt { color: var(--m-on-hero-2); font-size: 12px; }
 .m-hero--sum dd { margin: 0; font-size: 14px; font-weight: 600; }
 
@@ -188,6 +195,98 @@
 .m-option em { min-width: 20px; padding: 0 6px; border-radius: 10px; color: var(--ss-on-danger); background: var(--ss-danger); font: 700 11px/20px Inter, sans-serif; text-align: center; }
 .m-option:active { background: var(--ss-surface-2); }
 .m-option.is-active { color: var(--m-on-ink); background: var(--m-ink); font-weight: 600; }
+
+/* ---------- หน้าดูเอกสาร (DocViewMobile.vue) ---------- */
+.m-hero--doc { margin: 4px 12px 10px; padding: 16px; border-radius: var(--m-radius); }
+.m-hero--doc .m-hero-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-hero--doc .m-status { flex: none; font-size: 12px; font-style: normal; }
+:root:not([data-theme="dark"]) .m-hero--doc .m-status { background: #ffffff; }
+.m-hero-sub { display: block; overflow: hidden; color: var(--m-on-hero-2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.m-segs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; margin: 14px 0 0; padding: 0; color: var(--m-on-hero-2); font-size: 12px; list-style: none; }
+.m-segs li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-segs i { display: block; height: 6px; margin-bottom: 5px; overflow: hidden; border-radius: 99px; background: var(--m-hero-line); }
+.m-segs u { display: block; height: 100%; border-radius: 99px; background: var(--ss-success); }
+.m-segs .is-current u { background: var(--m-seg-now); }
+.m-segs .is-error u { background: var(--ss-danger); }
+.m-segs b { margin-left: 3px; color: var(--m-on-hero); }
+
+.m-alert { display: flex; align-items: center; gap: 12px; margin: 0 12px 10px; padding: 12px 16px; border-radius: var(--m-radius); color: var(--m-gold-ink); background: var(--m-gold-soft); }
+.m-alert.is-rose { color: var(--m-rose-ink); background: var(--m-rose-soft); }
+.m-alert > span { flex: 1; min-width: 0; }
+.m-alert > svg { flex: none; }
+.m-alert b, .m-alert small { display: block; }
+.m-alert small { font-size: 13px; }
+
+.m-doc .m-body { padding-bottom: 24px; }
+.m-item .m-line > :first-child { overflow-wrap: anywhere; white-space: normal; }
+.m-memo { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--ss-muted); font-size: 13px; }
+.m-memo svg { flex: none; }
+.m-memo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-bar { display: block; height: 5px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: var(--ss-field); }
+.m-bar u { display: block; height: 100%; border-radius: 99px; background: var(--ss-info); }
+.m-bar.is-full u { background: var(--ss-success); }
+
+.m-sum, .m-pairs { margin: 0; font-size: 14px; }
+.m-sum > div, .m-pairs > div { display: flex; justify-content: space-between; gap: 16px; }
+.m-sum > div { padding: 2px 0; }
+.m-sum dt, .m-pairs dt { color: var(--ss-muted); }
+.m-sum dd, .m-pairs dd { margin: 0; font-weight: 600; text-align: right; }
+.m-sum .is-grand { padding: 6px 0; font-size: 17px; font-weight: 700; }
+.m-sum .is-grand dt { color: var(--ss-text); }
+.m-sum .is-due dd { color: var(--ss-danger); }
+.m-words { margin: 6px 0 0; color: var(--ss-muted); font-size: 13px; }
+.m-pairs { margin-top: 6px; }
+.m-pairs > div { padding: 10px 0; }
+.m-pairs > div + div { border-top: 1px solid var(--ss-border); }
+
+.m-events { margin: 8px 0 0; padding: 0; list-style: none; }
+.m-events li { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
+.m-events li:last-child { padding-bottom: 0; }
+.m-events li:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 30px; bottom: 0; width: 2px; background: var(--ss-border); }
+.m-events i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--ss-muted); background: var(--ss-field); }
+.m-events .is-done i { color: var(--m-mint-ink); background: var(--m-mint-soft); }
+.m-events .is-current i { color: var(--m-on-ink); background: var(--m-ink); }
+.m-events .is-error i { color: var(--m-rose-ink); background: var(--m-rose-soft); }
+.m-events .is-todo b { color: var(--ss-muted); font-weight: 500; }
+.m-events b, .m-events small { display: block; }
+.m-events small { color: var(--ss-muted); font-size: 13px; }
+.m-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.m-links button { min-height: 36px; padding: 0 14px; border-radius: 99px; color: var(--m-indigo-ink); background: var(--m-indigo-soft); font-size: 13px; font-weight: 600; }
+
+.m-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 10px 0 0; }
+.m-fields > .is-wide { grid-column: 1 / -1; }
+.m-fields dt { color: var(--ss-muted); font-size: 12px; }
+.m-fields dd { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.m-fields dd.is-late { color: var(--ss-danger); }
+.m-fields dd > svg { display: none; }
+
+.m-card.m-fold { padding-block: 0; }
+.m-fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-size: 16px; font-weight: 700; list-style: none; cursor: pointer; }
+.m-fold summary::-webkit-details-marker { display: none; }
+.m-fold[open] summary svg { transform: rotate(180deg); }
+.m-fold .m-fields { margin: 0 0 16px; }
+/* การ์ดของ PurchaseViewTab / DocActivity ให้หน้าตาเดียวกับ .m-card */
+.m-doc .ss-purchase-tab { display: grid; gap: 12px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.m-doc .ss-purchase-tab.m-terms { padding: 4px 12px 24px; }
+.m-doc .ss-purchase-tab .ss-doc-card { margin: 0; padding: 16px; border: 0; border-radius: var(--m-radius); background: var(--ss-surface); box-shadow: none; }
+.m-doc .ss-purchase-tab .ss-doc-card-title { margin: 0 0 8px; font-size: 16px; }
+.m-files > * { overflow: hidden; border-radius: var(--m-radius); background: var(--ss-surface); }
+.m-detail-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.m-detail-top b { font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; }
+.m-detail-top span { color: var(--ss-muted); font-size: 14px; }
+.m-qty { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: var(--ss-field); }
+.m-qty dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+.m-qty dt { color: var(--ss-muted); font-size: 12px; }
+.m-qty dd { margin: 0; font-size: 17px; font-weight: 700; }
+.m-qty .is-left dd { color: var(--m-gold-ink); }
+.m-qty .is-full dd { color: var(--m-mint-ink); }
+.m-qty .m-bar { background: var(--ss-surface); }
+.m-memo-full { margin: 12px 0 0; border-radius: 18px; font-size: 14px; }
+
+[data-lab] .ss-bottom-bar.ss-form-bar { flex-wrap: nowrap; padding: 10px 12px calc(10px + var(--ss-bottom)); border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 16px #17233f12; }
+[data-lab][data-theme="dark"] .ss-bottom-bar.ss-form-bar { box-shadow: inset 0 1px 0 #ffffff1f, 0 -6px 16px #0008; }
+[data-lab] .ss-form-bar > .ss-btn--lg { min-height: 48px; border-radius: var(--m-ctl); }
+[data-lab] .ss-form-bar > .ss-form-more { width: 48px; margin: 0; padding: 0; }
 
 /* ---------- ☰ ---------- */
 .m-veil { position: fixed; inset: 0; z-index: 58; background: var(--ss-backdrop); }

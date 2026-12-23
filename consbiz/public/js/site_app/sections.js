@@ -116,7 +116,7 @@ export const ROUTES = {
 	// สโตร์
 	home: { section: "store", params: [] },
 	receive: { section: "store", params: ["tab"] },
-	"receive-form": { section: "store", params: ["doctype", "name"] },
+	"receive-form": { section: "store", params: ["doctype", "name", "project"] },
 	receipt: { section: "store", params: ["doctype", "name"] },
 	issue: { section: "store", params: ["tab"] },
 

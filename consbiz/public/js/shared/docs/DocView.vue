@@ -3,7 +3,7 @@
 <div :class="{ 'ss-purchase-page': sheet_view }">
 		<TopBar :title="config.label" :breadcrumb="sheet_view ? 'จัดซื้อ' : undefined" :subtitle="params.name" :back_to="list_view">
 			<template #status>
-				<span v-if="doc" class="ss-tag" :class="`tone-${doc.status_tone}`">{{ doc.status_label }}</span>
+				<span v-if="doc && !mobile_view" class="ss-tag" :class="`tone-${doc.status_tone}`">{{ doc.status_label }}</span>
 			</template>
 			<template #actions>
 				<!-- เปิด/ปิด sidebar ขวา (มอบหมาย ไฟล์แนบ ความคิดเห็น ความเคลื่อนไหว) -->
@@ -22,7 +22,14 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content ss-docview" :class="{ 'ss-purchase-view ss-purchase-content': sheet_view }">
+		<div v-if="mobile_view">
+			<div v-if="!doc" class="ss-content"><Skeleton :rows="3" /></div>
+			<template v-else>
+				<DocViewMobile :m="mobile" @rail="mobile_rail = $event" />
+				<FormHead :actions="mobile_bar.actions" :menu="mobile_bar.menu" :busy="busy" />
+			</template>
+		</div>
+		<div v-else class="ss-content ss-docview" :class="{ 'ss-purchase-view ss-purchase-content': sheet_view }">
 			<div class="ss-doc-frame" :class="{ 'has-dock': sheet_view && doc && xl, 'has-rail': sheet_view && doc && xl && side_open }">
 			<div v-if="doc" ref="doc_stick" class="ss-doc-stick" :class="{ 'is-stuck': purchase_stuck }">
 				<FormHead
@@ -467,7 +474,7 @@
 
 		<Sheet
 			v-if="sheet_view"
-			:open="!!doc && side_open && !xl"
+			:open="!!doc && side_open && !xl && !mobile_view"
 			:side="wide"
 			:half="!wide"
 			title="ข้อมูลเพิ่มเติม"
@@ -725,7 +732,7 @@
 </template>
 
 <script setup>
-import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, reactive, ref, watch } from "vue";
 import Icon from "../components/Icon.vue";
 import FormHead from "../components/FormHead.vue";
 import MiniSteps from "../components/MiniSteps.vue";
@@ -744,6 +751,8 @@ import PurchaseField from "./PurchaseField.vue";
 import PurchaseTotals from "./PurchaseTotals.vue";
 import { purchase_accounting, purchase_additional, purchase_header_fields, purchase_tabs, use_purchase_sticky } from "./purchase_view.js";
 import PaymentSheet from "./PaymentSheet.vue";
+import DocViewMobile from "../mobile/DocViewMobile.vue";
+import { lab_on } from "../mobile/lab.js";
 import InlineEdit from "../components/InlineEdit.vue";
 import SelectBox from "../components/SelectBox.vue";
 import ComboBox from "../components/ComboBox.vue";
@@ -776,6 +785,7 @@ const form_target = doc_target(DOC_KINDS[params.kind] ? params.kind : "po", "for
 const config = DOC_KINDS[params.kind] || DOC_KINDS.po;
 const sheet_view = !!config.sheet_view;
 const view = state.route.view;
+const mobile_view = computed(() => sheet_view && lab_on.value);
 
 const doc = ref(null);
 const { doc_stick, purchase_stuck } = use_purchase_sticky(sheet_view);
@@ -902,7 +912,8 @@ const activity_count = ref(null);
 const hidden_rail = ref(null);
 const docked_rail = ref(null);
 const sheet_rail = ref(null);
-const rail_target = computed(() => (xl.value ? docked_rail.value : sheet_rail.value) || hidden_rail.value);
+const mobile_rail = ref(null);
+const rail_target = computed(() => mobile_rail.value || (xl.value ? docked_rail.value : sheet_rail.value) || hidden_rail.value);
 const rail_label = computed(() => {
 	const count = activity_count.value;
 	return !side_open.value && count !== null ? `ข้อมูลเพิ่มเติม (${count} ไฟล์แนบและความเห็น)` : "ข้อมูลเพิ่มเติม";
@@ -981,11 +992,19 @@ const actions = computed(() => {
 				run: () =>
 					go_doc(next_kind.value, "form", { name: "new", source: params.name }),
 			},
+			can_receive.value && {
+				key: "receive",
+				label: "รับของ",
+				icon: "truck",
+				tone: next_kind.value ? "soft" : "primary",
+				run: () => go("receive-form", { doctype: config.doctype, name: params.name, project: d.project }),
+			},
 		],
 		extra: [
 			// ลงนามแทน (ตกลง 2026-11-19): ผู้ที่ไม่ใช่ผู้ลงนามที่ระบุ ใช้กับเอกสารที่ลงนามบนกระดาษแล้ว
 			ap?.can_record && { key: "record", label: "ลงนามแทน", icon: "pen", run: open_record },
 			d.can_edit && {
+				key: "edit",
 				label: "แก้ไข",
 				icon: "pen",
 				tone: d.can_submit || ap?.can_send ? "soft" : "primary",
@@ -994,10 +1013,11 @@ const actions = computed(() => {
 		],
 	});
 });
-const menu = computed(() => {
+const make_menu = (items = []) => {
 	const d = doc.value;
 	if (!d) return [];
 	return doc_menu({
+		items,
 		duplicate:
 			can_duplicate(config.doctype) &&
 			(() => duplicate_doc(config.doctype, params.name, form_target.view, { kind: form_target.kind })),
@@ -1005,6 +1025,35 @@ const menu = computed(() => {
 		desk: boot.desk !== false ? [config.doctype, params.name] : null,
 		remove: d.can_delete && (() => (deleting.value = true)),
 	});
+};
+const menu = computed(() => make_menu());
+
+// ---------------------------------------------------------------- มือถือแบบใหม่ (shared/mobile/DocViewMobile.vue)
+const to_receive = computed(
+	() => params.kind === "po" && doc.value?.docstatus === 1 && ["To Receive and Bill", "To Receive"].includes(doc.value.status)
+);
+// รับของต้องรู้โครงการของใบ (ของเข้าคลังโครงการนั้น) ใบที่ไม่ระบุโครงการรับจากหมวดสโตร์
+const can_receive = computed(
+	() => mobile_view.value && to_receive.value && !!doc.value.project && !!boot.can?.receive && boot.sections.includes("store")
+);
+// แถบล่างแถวเดียว: ⋯ + ปุ่มรอง 1 + ปุ่มหลัก 1 ที่เหลือ (และพิมพ์ ถ้าไม่มีที่) อยู่ใน ⋯
+const SECOND = ["send", "reject", "receive", "withdraw", "decline", "edit", "record"];
+const rank = (a) => (SECOND.indexOf(a.key) + 1 || 99);
+const mobile_bar = computed(() => {
+	const all = actions.value;
+	const main = all.find((a) => a.tone === "primary");
+	const rest = all.filter((a) => a !== main).sort((a, b) => rank(a) - rank(b));
+	const print_action = { key: "print", label: "พิมพ์", icon: "printer", tone: main || rest.length ? "soft" : "primary", onClick: print };
+	const second = rest.shift();
+	const room = !main || !second;
+	return {
+		actions: [room && print_action, second, main].filter(Boolean),
+		menu: make_menu([
+			...rest.map((a) => ({ key: a.key, label: a.label, icon: a.icon, run: a.onClick, danger: a.tone === "danger" })),
+			!room && { key: "print", label: "พิมพ์", icon: "printer", run: print },
+			{ key: "export", label: "ดาวน์โหลดรายการ", icon: "download", run: export_items },
+		]),
+	};
 });
 
 // รับ/จ่ายชำระ: หน้ารายการของหมวดบัญชี (เปิดรายการที่สร้างในแอปถ้าเข้าหมวดบัญชีได้)
@@ -1273,6 +1322,33 @@ async function submit() {
 		busy.value = false;
 	}
 }
+
+const mobile = reactive({
+	kind: params.kind,
+	is_mr,
+	doc,
+	busy,
+	overdue,
+	edit,
+	due_field,
+	due_label: params.kind === "pi" ? config.due || "กำหนดจ่าย" : params.kind === "po" ? "กำหนดส่ง" : "วันที่ต้องการ",
+	remarks_field,
+	item_date_field,
+	item_date_label,
+	save_field,
+	save_item,
+	cost_center: computed(() => purchase.value.cost_center),
+	signer_name,
+	fields: computed(() => [...purchasing_fields.value, ...accounting_fields.value]),
+	more_fields: additional_fields,
+	tab_content,
+	approval_banner,
+	submit_word,
+	to_receive,
+	mark_sent,
+	open_link,
+	activity_count,
+});
 
 load();
 

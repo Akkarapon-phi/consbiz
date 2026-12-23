@@ -49,8 +49,8 @@
 					<span class="m-line"><b>{{ row.party || row.title || row.name }}</b><b v-if="row.amount != null">{{ money(row.amount) }}</b></span>
 					<span class="m-line is-sub"><span>{{ row.project_name || row.project || "ไม่ระบุโครงการ" }}</span></span>
 					<span class="m-line is-sub">
-						<span>{{ [row.name, note(row).detail].filter(Boolean).join(" · ") }}</span>
-						<em class="m-status" :class="`is-${note(row).tone}`">{{ note(row).text }}</em>
+						<span>{{ [row.name, note(kind, row).detail].filter(Boolean).join(" · ") }}</span>
+						<em class="m-status" :class="`is-${note(kind, row).tone}`">{{ note(kind, row).text }}</em>
 					</span>
 				</button>
 			</div>
@@ -69,7 +69,8 @@ import LoadError from "../components/LoadError.vue";
 import Skeleton from "../components/Skeleton.vue";
 import CountUp from "./CountUp.vue";
 import { DOC_KINDS, go_doc } from "../docs/kinds.js";
-import { today, money, thai_date } from "../api.js";
+import { money } from "../api.js";
+import { note } from "./doc_note.js";
 import { first_play } from "./lab.js";
 
 const props = defineProps({
@@ -91,26 +92,6 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue", "update:search", "close-search", "filters", "reload", "more", "clear"]);
 const config = computed(() => DOC_KINDS[props.kind]);
 const first = first_play(`list:${props.kind}`);
-
-const DAY = 86400000;
-const days_to = (date) => Math.round((new Date(String(date).slice(0, 10)) - new Date(today())) / DAY);
-// บรรทัดสาม: ป้ายสถานะ (สีตามความหมาย) + รายละเอียดข้างเลขที่ เรื่องด่วนกว่าขึ้นป้ายก่อน: ช้า > วันนี้ > ทำไปบางส่วน > สถานะ
-function note(row) {
-	const waiting = row.docstatus === 1 && (row.overdue || ["amber", "rose"].includes(row.status_tone));
-	const received = props.kind === "po" && Number(row.per_received) >= 100;
-	const part = partial(row);
-	if (!waiting || !row.due || received) return { text: part || row.status_label, tone: part ? "blue" : row.status_tone, detail: thai_date(row.date) };
-	const days = days_to(row.due);
-	const verb = props.kind === "po" ? "ส่ง" : props.kind === "pi" ? "จ่าย" : "ใช้";
-	if (days < 0) return { text: `ช้า ${-days} วัน`, tone: "rose", detail: part };
-	if (days === 0) return { text: `${verb}วันนี้`, tone: "amber", detail: part };
-	return { text: part || row.status_label, tone: part ? "blue" : row.status_tone, detail: `${verb} ${thai_date(row.due, { year: days > 180 })}` };
-}
-function partial(row) {
-	const [field, label] = { po: ["per_received", "รับ"], mr: ["per_ordered", "สั่ง"] }[props.kind] || [];
-	const value = Math.round(Number(row[field]) || 0);
-	return row.docstatus === 1 && value > 0 && value < 100 ? `${label} ${value}%` : "";
-}
 
 const input = ref(null);
 watch(() => props.searching, (on) => on && nextTick(() => input.value?.focus()));
