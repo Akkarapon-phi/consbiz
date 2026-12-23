@@ -1,5 +1,5 @@
 /* หน้าตามือถือแบบใหม่ (ทดลอง 2026-12-22, shared/mobile/): มีผลเมื่อ html[data-lab] เท่านั้น class ขึ้นต้น m-
-   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดกรมท่าใบเดียวต่อหน้า / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / เมนูล่างชิดขอบ */
+   สูตร: หัวสว่างโล่ง / การ์ดหลักไล่เฉดกรมท่าเฉพาะ Dashboard/รายการ / การ์ดรองไล่เฉดอ่อนตามความหมาย / ปุ่มแคปซูลสีกรมท่า ที่ยังไม่เลือกไม่มีพื้น / เมนูล่างชิดขอบ */
 @layer overrides {
 :root[data-lab] {
 	/* สีอ้างจากโทเคนของระบบ (01-tokens.css) ปุ่มคำสั่งหลัก = --m-act กรมท่า */
@@ -13,7 +13,6 @@
 	--m-hero-line: #ffffff24;
 	--m-hero-chip: #ffffff24;
 	--m-hero-done: #5fd3a0;
-	--m-seg-now: #f5c451;
 	--m-gold: var(--ss-accent);
 	--m-on-gold: var(--ss-navy);
 	--m-line: #3a4eb8;
@@ -52,7 +51,6 @@
 	--m-on-hero-2: #c8c8c8;
 	--m-hero-line: #ffffff24;
 	--m-hero-chip: #ffffff24;
-	--m-seg-now: #f5c451;
 	--m-hero-btn: #ededed;
 	--m-hero-on-btn: #171717;
 	--m-hero-btn-2: #ffffff24;
@@ -198,17 +196,19 @@
 .m-option.is-active { color: var(--m-on-ink); background: var(--m-ink); font-weight: 600; }
 
 /* ---------- หน้าดูเอกสาร (DocViewMobile.vue) ---------- */
-.m-hero--doc { margin: 4px 12px 10px; padding: 16px; border-radius: var(--m-radius); }
-.m-hero--doc .m-hero-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-hero--doc .m-status { flex: none; font-size: 12px; font-style: normal; }
-.m-hero-sub { display: block; overflow: hidden; color: var(--m-on-hero-2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.m-segs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; margin: 14px 0 0; padding: 0; color: var(--m-on-hero-2); font-size: 12px; list-style: none; }
+.m-dochead { padding: 6px 20px 16px; }
+.m-dochead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.m-dochead h2 { min-width: 0; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.m-dochead .m-status { flex: none; font-size: 13px; font-style: normal; line-height: 24px; }
+.m-dochead-total { display: block; margin-top: 2px; font-size: 34px; line-height: 1.25; letter-spacing: -0.03em; }
+.m-dochead-sub { display: block; color: var(--ss-muted); font-size: 13px; }
+.m-segs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; margin: 14px 0 0; padding: 0; color: var(--ss-muted); font-size: 12px; list-style: none; }
 .m-segs li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-segs i { display: block; height: 6px; margin-bottom: 5px; overflow: hidden; border-radius: 99px; background: var(--m-hero-line); }
-.m-segs u { display: block; height: 100%; border-radius: 99px; background: var(--m-hero-done); }
-.m-segs .is-current u { background: var(--m-seg-now); }
+.m-segs i { display: block; height: 6px; margin-bottom: 5px; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--ss-text) 12%, transparent); }
+.m-segs u { display: block; height: 100%; border-radius: 99px; background: var(--ss-success); }
+.m-segs .is-current u { background: var(--ss-accent); }
 .m-segs .is-error u { background: var(--ss-danger); }
-.m-segs b { margin-left: 3px; color: var(--m-on-hero); }
+.m-segs b { margin-left: 3px; color: var(--ss-text); }
 
 .m-alert { display: flex; align-items: center; gap: 12px; margin: 0 12px 10px; padding: 12px 16px; border-radius: var(--m-radius); color: var(--m-gold-ink); background: var(--m-gold-soft); }
 .m-alert.is-rose { color: var(--m-rose-ink); background: var(--m-rose-soft); }

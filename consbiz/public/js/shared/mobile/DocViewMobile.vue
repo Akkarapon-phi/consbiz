@@ -1,21 +1,22 @@
-<!-- หน้าดูเอกสารจัดซื้อบนมือถือแบบใหม่ (ตกลง 2026-12-23): การ์ดหลัก + ขั้นตอน → แถบเรื่องที่ค้าง → แท็บ รายการ/ข้อมูล/เงื่อนไข/ไฟล์
+<!-- หน้าดูเอกสารจัดซื้อบนมือถือแบบใหม่ (ตกลง 2026-12-23): หัวเอกสาร (ไม่มีการ์ด) + ขั้นตอน → แถบเรื่องที่ค้าง → แท็บ รายการ/ข้อมูล/เงื่อนไข/ไฟล์
      ข้อมูล การบันทึก และปุ่มทั้งหมดเป็นของ DocView.vue (m = ค่าที่ส่งมาเป็นก้อนเดียว) หน้านี้แสดงผลอย่างเดียว -->
 <template>
 	<div class="m-page m-doc">
-		<section class="m-hero m-hero--doc">
-			<span class="m-hero-top">
-				<span class="m-hero-label">{{ doc.party || doc.title || doc.name }}</span>
+		<!-- ไม่ใช้การ์ด (ตกลง 2026-12-23): การ์ดกรมท่ามีเฉพาะ Dashboard กับหน้ารายการ -->
+		<header class="m-dochead">
+			<div class="m-dochead-top">
+				<h2>{{ doc.party || doc.title || doc.name }}</h2>
 				<em class="m-status" :class="`is-${status.tone}`">{{ status.text }}</em>
-			</span>
-			<b class="m-hero-value">{{ money(doc.summary.grand) }}</b>
-			<span class="m-hero-sub">{{ [doc.project_name || doc.project || "ไม่ระบุโครงการ", status.detail].filter(Boolean).join(" · ") }}</span>
+			</div>
+			<b class="m-dochead-total">{{ money(doc.summary.grand) }}</b>
+			<span class="m-dochead-sub">{{ [doc.project_name || doc.project || "ไม่ระบุโครงการ", status.detail].filter(Boolean).join(" · ") }}</span>
 			<ol class="m-segs" :style="{ '--n': steps.length }" aria-label="ขั้นตอน">
 				<li v-for="s in steps" :key="s.label" :class="`is-${s.state}`" :aria-current="s.state === 'current' ? 'step' : undefined">
 					<i><u :style="{ width: `${fill(s)}%` }"></u></i>
 					{{ s.label }}<b v-if="s.pct != null && doc.docstatus === 1"> {{ Math.round(Math.min(s.pct, 100)) }}%</b>
 				</li>
 			</ol>
-		</section>
+		</header>
 
 		<div v-for="a in alerts" :key="a.title" class="m-alert" :class="`is-${a.tone}`" role="status">
 			<Icon :name="a.icon" :size="22" />
