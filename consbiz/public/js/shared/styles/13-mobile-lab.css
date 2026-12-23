@@ -118,14 +118,16 @@
 .m-btn.is-act { color: var(--m-hero-on-btn); background: var(--m-hero-btn); }
 
 /* ---------- รายการ ---------- */
-.m-hero--sum { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 4px 12px 6px; padding: 14px 16px; border-radius: var(--m-radius); transition: opacity 0.2s; }
+.m-hero--sum { margin: 4px 12px 6px; padding: 14px 16px; border-radius: var(--m-radius); transition: opacity 0.2s; }
 .m-hero--sum.is-stale { opacity: 0.7; }
-.m-hero--sum > div { flex: 1 0 auto; }
-.m-hero--sum .m-hero-value { font-size: 25px; }
-.m-hero--sum dl { margin: 0; font-size: 12px; }
-.m-hero--sum dl > div { display: flex; justify-content: space-between; gap: 10px; }
-.m-hero--sum dt { color: var(--m-on-hero-2); }
-.m-hero--sum dd { margin: 0; font-weight: 600; }
+.m-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.m-hero-chip { padding: 0 10px; border-radius: 99px; background: #ffffff24; font-size: 13px; font-weight: 600; line-height: 22px; }
+/* ยอดรวมเต็มบรรทัด รองรับหลักหมื่นล้านที่จอ 360 */
+.m-hero--sum .m-hero-value { font-size: 30px; }
+.m-hero--sum dl { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid #ffffff24; }
+.m-hero--sum dl > div + div { padding-left: 14px; border-left: 1px solid #ffffff24; }
+.m-hero--sum dt { color: var(--m-on-hero-2); font-size: 12px; }
+.m-hero--sum dd { margin: 0; font-size: 14px; font-weight: 600; }
 
 .m-tabrow { position: sticky; top: var(--ss-head-h); z-index: 20; display: flex; align-items: center; gap: 4px; padding: 6px 12px 8px 0; background: var(--ss-bg); }
 .m-tabs { flex: 1; min-width: 0; display: flex; gap: 6px; padding: 0 20px 0 12px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }

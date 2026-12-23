@@ -8,10 +8,8 @@
 			<button type="button" aria-label="ปิดค้นหา" @click="$emit('close-search')"><Icon name="x" :size="18" /></button>
 		</label>
 		<section class="m-hero m-hero--sum" :class="{ 'is-stale': loading }">
-			<div>
-				<span class="m-hero-label">รวม {{ total ?? "…" }} ใบ (บาท)</span>
-				<b class="m-hero-value"><CountUp :value="sums.amount || 0" /></b>
-			</div>
+			<span class="m-hero-top"><span class="m-hero-label">ยอดรวม (บาท)</span><span class="m-hero-chip">{{ total ?? "…" }} ใบ</span></span>
+			<b class="m-hero-value"><CountUp :value="sums.amount || 0" /></b>
 			<dl>
 				<div><dt>ก่อน VAT</dt><dd>{{ money(sums.net) }}</dd></div>
 				<div><dt>VAT</dt><dd>{{ money(sums.tax) }}</dd></div>
