@@ -175,6 +175,8 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   The value is baked in at install, so test by reinstalling. Bump the manifest `?v=` after editing it.
 - Document view: `DocView.vue` keeps data, saving, sheets and actions; `mobile/DocViewMobile.vue` only renders (one `m` object). The bar is cut to 1 soft + 1 main
   action in `mobile_bar` (`SECOND` = priority), the rest goes to ⋯. Status pill text comes from `mobile/doc_note.js` (list and view).
+- Document form: `DocForm.vue` is unchanged in fields and saving; on `lab_on` the `FormHead` bar is replaced by `mobile/FormTotalBar.vue` (running total, expandable
+  summary, save) and "ดึงรายการจาก" moves under the items.
 - "รับของ" on a PO opens `receive-form/<doctype>/<name>/<project>`: the project is the PO's own, not the one selected in the app (goods go to that project's warehouse).
   The button needs `boot.can.receive`, the store section and a project on the PO.
 - No pictures (user rejected illustrations 2026-12-22). No line patterns either (rejected the same day): gradients only.

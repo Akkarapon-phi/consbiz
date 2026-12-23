@@ -288,6 +288,39 @@
 [data-lab] .ss-form-bar > .ss-btn--lg { min-height: 48px; border-radius: var(--m-ctl); }
 [data-lab] .ss-form-bar > .ss-form-more { width: 48px; margin: 0; padding: 0; }
 
+/* ---------- ฟอร์มเอกสาร (DocForm.vue + FormTotalBar.vue) ---------- */
+[data-lab] .ss-docform .ss-doc-card { padding: 16px; border: 0; border-radius: var(--m-radius); box-shadow: none; }
+[data-lab] .ss-docform .ss-doc-card-title { font-size: 16px; }
+[data-lab] .ss-docform .ss-doc-card--items > * { padding-inline: 0; }
+[data-lab] .ss-docform .ss-doc-items-foot { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 0; }
+[data-lab] .ss-docform .ss-doc-items-foot > .ss-grow { display: none; }
+[data-lab] .ss-docform .ss-doc-items-foot > .ss-btn--primary { grid-column: 1 / -1; }
+[data-lab] .ss-docform .ss-doc-items-btn { padding-inline: 8px; }
+.m-barspace { height: calc(84px + var(--ss-bottom)); }
+.ss-bottom-bar.m-sumbar { display: block; padding: 0 12px calc(12px + var(--ss-bottom)); border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 16px #17233f1f; touch-action: none; }
+[data-theme="dark"] .ss-bottom-bar.m-sumbar { box-shadow: inset 0 1px 0 #ffffff1f, 0 -6px 16px #0008; }
+.m-grip { display: grid; place-items: center; width: 100%; height: 20px; }
+.m-grip i { width: 40px; height: 4px; border-radius: 99px; background: var(--ss-border-strong); opacity: 0.6; }
+/* กาง/หุบด้วยความสูงของแถวกริด เนื้อหาสูงเท่าไรก็ได้ */
+.m-sum-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s var(--ss-ease); }
+.m-sum-more.is-open { grid-template-rows: 1fr; }
+.m-sum-more > div { min-height: 0; max-height: 50vh; overflow: hidden; padding: 0 8px; }
+.m-sum-more.is-open > div { overflow-y: auto; }
+.m-sum-more .m-sum { padding-bottom: 12px; font-size: 15px; }
+.m-sum-more .m-sum > div { padding: 5px 0; }
+.m-sum-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.m-sum-head h2 { margin: 0; font-size: 16px; }
+.m-sum-head button { min-height: 44px; color: var(--m-indigo-ink); font-size: 14px; font-weight: 600; }
+.m-sumbar-row { display: flex; align-items: center; gap: 6px; }
+.m-sumbar-more { flex: none; width: 48px; min-height: 48px; padding: 0; }
+.m-sumbar-total { flex: 1; min-width: 0; padding-left: 8px; color: var(--ss-text); text-align: left; transition: opacity 0.2s; }
+.m-sumbar-total.is-stale { opacity: 0.55; }
+.m-sumbar-total small, .m-sumbar-total b { display: block; }
+.m-sumbar-total small { color: var(--ss-muted); font-size: 12px; line-height: 1.3; }
+.m-sumbar-total b { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; }
+/* จอ 360 ที่มีปุ่ม ⋯ ต้องพอสำหรับหลักร้อยล้าน */
+.m-sumbar-row > .ss-btn--lg { flex: none; min-height: 48px; padding-inline: clamp(12px, 5vw, 26px); }
+
 /* ---------- ☰ ---------- */
 .m-veil { position: fixed; inset: 0; z-index: 58; background: var(--ss-backdrop); }
 .m-drawer { position: fixed; inset: 0 auto 0 0; z-index: 59; width: min(320px, 84vw); display: flex; flex-direction: column; border-radius: 0 28px 28px 0; background: var(--ss-surface); outline: 0; overflow: hidden; touch-action: pan-y; }
@@ -368,7 +401,7 @@
 	.m-rows.is-first .m-row { animation: m-up 0.35s var(--ss-ease) backwards; animation-delay: calc(var(--i) * 0.028s); }
 }
 @media (prefers-reduced-motion: reduce) {
-	.m-drawer, .m-veil, .m-fab *, .m-meter i, .m-btn, .m-tile { transition: none !important; }
+	.m-drawer, .m-veil, .m-fab *, .m-sum-more, .m-meter i, .m-btn, .m-tile { transition: none !important; }
 }
 @keyframes m-up { from { transform: translateY(18px); opacity: 0; } }
 }

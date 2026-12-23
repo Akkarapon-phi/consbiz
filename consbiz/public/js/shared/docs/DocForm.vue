@@ -12,7 +12,7 @@
 			<!-- แท็บ (ติดบนจอ) + การ์ดเนื้อหาเป็นชิ้นเดียวกัน (ตกลง 2026-11-18) -->
 			<div class="ss-doc-frame">
 			<!-- ติดบนจอ: กล่องเหลี่ยมพื้นหน้ารองแถวแท็บ มุมโค้งจึงไม่เห็นเนื้อหาที่เลื่อนผ่าน -->
-			<div v-if="form" ref="doc_stick" class="ss-doc-stick" :class="{ 'is-stuck': purchase_stuck }">
+			<div v-if="form && !mobile_form" ref="doc_stick" class="ss-doc-stick" :class="{ 'is-stuck': purchase_stuck }">
 				<FormHead
 					v-if="form"
 					model-value="main"
@@ -25,10 +25,10 @@
 			</div>
 			<Skeleton v-if="!form" :rows="3" />
 			<div v-else class="ss-doc-sheet" :class="{ 'ss-purchase-paper ss-po-layout': sheet_view }">
-			<header v-if="sheet_view" class="ss-purchase-head">
+			<header v-if="sheet_view && !mobile_form" class="ss-purchase-head">
 				<MiniSteps :steps="form.steps" show-progress />
 			</header>
-			<MiniSteps v-else :steps="form.steps" />
+			<MiniSteps v-else-if="!sheet_view" :steps="form.steps" />
 			<div class="ss-docform-body" :class="{ 'has-insight': xl }">
 				<div class="ss-docform-main">
 					<div v-if="from_plan" class="ss-notice tone-blue">
@@ -256,6 +256,10 @@
 							<button type="button" class="ss-btn ss-btn--ghost ss-doc-items-btn" @click="item_sheet = true">
 								<Icon name="list-checks" :size="15" /> เลือกหลายรายการ
 							</button>
+							<!-- มือถือแบบใหม่: แถบล่างเหลือยอดรวมกับบันทึก ปุ่มดึงรายการจึงอยู่ตรงนี้ -->
+							<button v-if="mobile_form && pull_options.length" type="button" class="ss-btn ss-btn--ghost ss-doc-items-btn" @click="open_pull">
+								<Icon name="inbox" :size="15" /> ดึงรายการจาก
+							</button>
 							<template v-if="picked_count">
 								<button
 									type="button"
@@ -394,7 +398,7 @@
 						</PurchaseTotals>
 					</div>
 
-					<section v-if="sheet_view && (has_discount || additional_fields.length)" class="ss-doc-card ss-purchase-more">
+					<section v-if="sheet_view && (has_discount || additional_fields.length)" ref="more_card" class="ss-doc-card ss-purchase-more">
 						<h2 class="ss-doc-card-title">
 							<button type="button" class="ss-purchase-more-toggle" :aria-expanded="show_more" aria-controls="purchase-form-more-fields" @click="show_more = !show_more">
 								เพิ่มเติม
@@ -653,6 +657,16 @@
 			</template>
 		</Sheet>
 
+		<FormTotalBar
+			v-if="form && mobile_form"
+			:summary="form.summary"
+			:action="form_actions.find((a) => a.tone === 'primary')"
+			:menu="mobile_menu"
+			:previewing="previewing"
+			:busy="saving"
+			:discount="has_discount ? open_discount : undefined"
+		/>
+
 		<PullDocSheet
 			:open="pull_sheet"
 			:kind="kind"
@@ -724,6 +738,8 @@ import Empty from "../components/Empty.vue";
 import ComboBox from "../components/ComboBox.vue";
 import Sheet from "../components/Sheet.vue";
 import PullDocSheet from "./PullDocSheet.vue";
+import FormTotalBar from "../mobile/FormTotalBar.vue";
+import { lab_on } from "../mobile/lab.js";
 import LineEditor from "./LineEditor.vue";
 import ItemInsight from "./ItemInsight.vue";
 import MoneyInput from "../components/MoneyInput.vue";
@@ -750,6 +766,19 @@ const is_mr = kind === "mr";
 const sheet_view = !!config.sheet_view;
 const { doc_stick, purchase_stuck } = use_purchase_sticky(sheet_view);
 const show_more = ref(false);
+// มือถือแบบใหม่: ช่องและลำดับเดิมทุกอย่าง ต่างที่แถบล่าง (FormTotalBar) และหน้าตาการ์ด
+const mobile_form = computed(() => sheet_view && lab_on.value);
+const mobile_menu = computed(() => [
+	form.value?.pdf_url && { key: "print", label: "พิมพ์", icon: "printer", onClick: print },
+	...form_menu.value,
+].filter(Boolean));
+const more_card = ref(null);
+async function open_discount() {
+	show_more.value = true;
+	await nextTick();
+	more_card.value?.scrollIntoView({ behavior: "smooth", block: "center" });
+	more_card.value?.querySelector("input")?.focus({ preventScroll: true });
+}
 // สถานที่จัดส่งที่แก้เองเฉพาะใบนี้ (ใบสั่งซื้อ: ช่อง custom_delivery_override) ว่าง = ใช้ข้อมูลจากคลัง
 const editing_delivery = ref(false);
 const delivery_draft = ref("");
