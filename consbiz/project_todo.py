@@ -275,9 +275,17 @@ def get_todo(name):
 CALENDAR_LIMIT = 300
 
 
+def holiday_list_of(company, start, end):
+	"""รายการวันหยุดของบริษัท บริษัทยังไม่ได้ตั้ง = ใช้รายการเดียวที่มีในช่วงนั้น (มีหลายรายการ = ไม่เดา)"""
+	if company and (name := frappe.get_cached_value("Company", company, "default_holiday_list")):
+		return name
+	names = frappe.get_all("Holiday List", filters={"from_date": ("<=", end), "to_date": (">=", start)}, pluck="name", limit=2)
+	return names[0] if len(names) == 1 else None
+
+
 @frappe.whitelist()
 def get_calendar(start, end, project=None):
-	"""เรื่องอื่นที่แสดงในปฏิทินร่วมกับงาน (ผู้ใช้เปิดปิดเอง) เฉพาะเอกสารที่ผู้ใช้อ่านได้ ไม่เกิน 62 วัน
+	"""เรื่องอื่นที่แสดงในปฏิทินร่วมกับงาน เฉพาะเอกสารที่ผู้ใช้อ่านได้ ไม่เกิน 62 วัน
 	คืน [{kind: holiday/leave/delivery/bill, date, title, doctype?, name?}]"""
 	start, end = getdate(start), getdate(end)
 	if not 0 <= date_diff(end, start) <= 62:
@@ -288,7 +296,7 @@ def get_calendar(start, end, project=None):
 	company = (
 		frappe.db.get_value("Project", project, "company") if project else None
 	) or frappe.defaults.get_user_default("Company")
-	holiday_list = frappe.get_cached_value("Company", company, "default_holiday_list") if company else None
+	holiday_list = holiday_list_of(company, start, end)
 	if holiday_list:
 		for r in frappe.get_all(
 			"Holiday",
