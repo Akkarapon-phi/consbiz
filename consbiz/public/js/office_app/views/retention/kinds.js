@@ -57,8 +57,25 @@ function side_kind(view, side, label) {
 		party_label: t.party,
 		date: "due_date",
 		date_label: "ครบกำหนด",
+		date_short: "กำหนด",
 		amount: "amount",
 		amount_label: "ยอด",
+		fab_label: `ทำใบ${t.claim_short}`,
+		alert_tab: "due",
+		// การ์ดสรุปบนมือถือ: เงินประกันที่ยังถือไว้ (amount ของ source = ยอดที่ยังไม่ได้ทำใบ) ไม่รวมกับยอดในใบคืน จะได้ไม่นับซ้ำ
+		summary: (rows) => {
+			const sum = (list) => list.reduce((total, r) => total + Number(r.amount || 0), 0);
+			const held = rows.filter((r) => source(r) && r.docstatus === 1 && r.amount > 0);
+			return {
+				label: "เงินประกันคงค้าง (บาท)",
+				count: held.length,
+				value: sum(held),
+				parts: [
+					{ label: side === "in" ? "ถึงกำหนดขอคืน" : "ถึงกำหนดคืน", value: sum(held.filter((r) => r.status === "Overdue")) },
+					{ label: side === "in" ? "รอรับเงิน" : "รอจ่ายเงิน", value: sum(rows.filter((r) => claim(r) && ["Unpaid", "Overdue"].includes(r.status))) },
+				],
+			};
+		},
 		...(view.startsWith("acc-") ? {
 			table_pair: {
 				project: true,

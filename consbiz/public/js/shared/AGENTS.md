@@ -173,6 +173,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   no dark variant). Without it the bar uses the device's own light/dark colour, which matches
   `--ss-surface`, not the page background (seen on the user's phone), and a page cannot set it. So the bottom menu is docked in `--ss-surface` to blend with it.
   The value is baked in at install, so test by reinstalling. Bump the manifest `?v=` after editing it.
+- Generic lists: `KindList.vue` renders `mobile/KindListMobile.vue` on `lab_on`; optional per kind: `summary(rows)` (top card), `alert_tab`, `fab_label`.
 - Document view: `DocView.vue` keeps data, saving, sheets and actions; `mobile/DocViewMobile.vue` only renders (one `m` object). The bar is cut to 1 soft + 1 main
   action in `mobile_bar` (`SECOND` = priority), the rest goes to ⋯. Status pill text comes from `mobile/doc_note.js` (list and view).
 - `mobile/DocSumBar.vue` is the bottom bar of both view (`stacked`: total on its own line above the buttons) and form; the view shows the total nowhere else.

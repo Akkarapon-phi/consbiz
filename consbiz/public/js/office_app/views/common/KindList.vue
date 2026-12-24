@@ -3,9 +3,14 @@
 <template>
 	<div>
 		<TopBar :title="kind.label">
+			<template v-if="lab_on" #search>
+				<button type="button" class="ss-icon-btn" :aria-label="`ค้นหา${kind.label}`" :aria-expanded="searching" @click="searching ? close_search() : (searching = true)">
+					<Icon name="search" :size="20" />
+				</button>
+			</template>
 			<template #actions>
 				<button
-					v-if="!wide"
+					v-if="!wide && !lab_on"
 					type="button"
 					class="ss-icon-btn"
 					:class="{ 'is-spinning': loading }"
@@ -15,7 +20,7 @@
 					<Icon name="refresh" :size="20" />
 				</button>
 				<button
-					v-if="!wide && can_create"
+					v-if="!wide && !lab_on && can_create"
 					type="button"
 					class="ss-btn ss-btn--primary ss-list-create"
 					:aria-label="`สร้าง${kind.create_label || kind.label}`"
@@ -26,7 +31,26 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content">
+		<!-- มือถือแบบใหม่ (ทดลอง, shared/mobile/) -->
+		<template v-if="lab_on">
+			<KindListMobile
+				v-model="filter"
+				v-model:search="txt"
+				:view="view"
+				:kind="kind"
+				:tabs="tabs"
+				:rows="rows"
+				:shown="shown"
+				:loading="loading || rows === null"
+				:failed="failed"
+				:searching="searching"
+				@close-search="close_search"
+				@open="open"
+				@reload="load"
+			/>
+			<CreateFab v-if="can_create" :label="kind.fab_label || 'สร้าง'" :title="`สร้าง${kind.create_label || kind.label}`" :options="[{ key: 'new', label: `สร้าง${kind.create_label || kind.label}`, icon: 'plus', onclick: create }]" />
+		</template>
+		<div v-else class="ss-content">
 			<ListHead
 				v-model:search="txt"
 				:search_placeholder="`ค้นหา${kind.label}`"
@@ -170,6 +194,9 @@ import RowSocial from "../../../shared/components/RowSocial.vue";
 import DataTable from "../../../shared/components/DataTable.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
 import ListCard from "../../../shared/components/ListCard.vue";
+import KindListMobile from "../../../shared/mobile/KindListMobile.vue";
+import CreateFab from "../../../shared/mobile/CreateFab.vue";
+import { lab_on } from "../../../shared/mobile/lab.js";
 import { matches, use_wide } from "../../../shared/table.js";
 import {
 	boot,
@@ -236,6 +263,11 @@ const rows = ref(null);
 const loading = ref(false);
 const failed = ref(false);
 const txt = ref("");
+const searching = ref(false);
+function close_search() {
+	searching.value = false;
+	txt.value = "";
+}
 const default_filter = kind.filters[0].value;
 const filter = ref(
 	kind.filters.some((f) => f.value === state.route.params.tab)
