@@ -124,10 +124,10 @@
 					:key="`${state.section}:${tab.view}`"
 					type="button"
 					class="ss-nav-item"
-					:class="{ 'is-active': tab.view === MORE ? more_active : tab.view === active_view }"
+					:class="{ 'is-active': nav_active(tab) }"
 					:title="tab.label"
 					:aria-haspopup="tab.view === MORE || tab.menu ? 'dialog' : undefined"
-					:aria-current="tab.view === active_view ? 'page' : undefined"
+					:aria-current="nav_active(tab) ? 'page' : undefined"
 					:aria-expanded="tab.view === MORE ? more_open : tab.menu ? group_sheet?.group === tab.group : undefined"
 					@click="tap_nav(tab)"
 				>
@@ -135,7 +135,7 @@
 						<Icon
 							:name="nav_look(tab).icon"
 							:size="22"
-							:stroke="tab.view === active_view ? 2.4 : 2"
+							:stroke="nav_active(tab) ? 2.4 : 2"
 						/>
 						<Transition name="ss-pop">
 							<span
@@ -342,7 +342,7 @@ import { install_lab, lab_on } from "./mobile/lab.js";
 import AppDrawer from "./mobile/AppDrawer.vue";
 import MeSheet from "./mobile/MeSheet.vue";
 import { has_module } from "./mobile/home.js";
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from "vue";
 import Icon from "./components/Icon.vue";
 import Sheet from "./components/Sheet.vue";
 import DockMenu from "./components/DockMenu.vue";
@@ -418,7 +418,7 @@ const show_nav = computed(
 	() =>
 		is_tab(state.route.view) &&
 		has_shell.value &&
-		(home_nav.value || (!desktop.value && mobile_tabs.value.length > 1))
+		(home_nav.value || page_nav.value || (!desktop.value && mobile_tabs.value.length > 1))
 );
 
 // tab.when(boot) = เมนูที่เห็นตามสิทธิ์ (ไม่มี when = ทุกคน)
@@ -514,7 +514,11 @@ const more_tabs = computed(() => (mobile_tabs.value.length > NAV_MAX ? mobile_ta
 const more_active = computed(() => more_tabs.value.some((t) => t.view === active_view.value));
 // Home แบบใหม่มีเมนูล่างของตัวเอง (อนุมัติ = เฉพาะผู้มีสิทธิ์ ตัวเลขโหลดใน HomeMobile.vue)
 const me_open = ref(false);
-const home_nav = computed(() => lab_on.value && (desktop.value || state.section === "todo"));
+const home_nav = computed(() => lab_on.value && (desktop.value || active_view.value === "todo"));
+// หน้าที่มีเมนูล่างของตัวเอง (แอปงาน: มุมมอง) ใส่ [{ view, label, icon, badge?, badge_tone?, active, run }] เอง และล้างตอนออกจากหน้า
+const page_nav = shallowRef(null);
+provide("page_nav", page_nav);
+const nav_active = (tab) => tab.active ?? (tab.view === MORE ? more_active.value : tab.view === active_view.value);
 const home_tabs = computed(() =>
 	[
 		{ view: "desktop", label: "Home", icon: "home" },
@@ -527,8 +531,7 @@ const home_tabs = computed(() =>
 			run: () => (window.location.href = "/conserp/approve"),
 		},
 		has_module("todo") && {
-			view: state.route.view === "todo-all" ? "todo-all" : "todo",
-			run: () => go("todo", {}, { replace: is_tab(state.route.view) }),
+			view: "todo",
 			label: "งาน",
 			icon: "list-checks",
 			badge: SECTIONS.todo?.badge(state.summaries.todo) || 0,
@@ -538,6 +541,7 @@ const home_tabs = computed(() =>
 	].filter(Boolean)
 );
 const nav_tabs = computed(() => {
+	if (page_nav.value) return page_nav.value;
 	if (home_nav.value) return home_tabs.value;
 	if (!more_tabs.value.length) return mobile_tabs.value;
 	const badge = more_tabs.value.reduce((sum, t) => sum + (Number(t.badge) || 0), 0);

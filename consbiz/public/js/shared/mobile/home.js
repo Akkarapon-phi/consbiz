@@ -1,12 +1,14 @@
 // ข้อมูลของ Home มือถือแบบใหม่ (HomeMobile.vue): งานที่รอผู้ใช้ + ทางลัดที่เลือกเองได้
 // งานรอทำ อ่านจาก state.summaries ชุดเดียวกับตัวเลขบนเมนู (AppShell โหลดให้ทุกหมวด) + approve / self ที่ HomeMobile โหลดเอง
 import { app } from "../app.js";
-import { boot, go, post, state } from "../api.js";
+import { boot, go, post, state, switch_section } from "../api.js";
 import { can_doc, go_doc } from "../docs/kinds.js";
 import { KINDS } from "../approvals/kinds.js";
 import { module_list } from "../modules.js";
 
 export const has_module = (section) => module_list().some((m) => m.section === section);
+// เปิดหมวดจาก Home / ☰: แอปงานเปิดหน้าเต็ม (หน้าวันนี้อยู่ที่เมนูล่าง "งาน" ของ Home แล้ว)
+export const open_module = (section) => (section === "todo" ? go("todo-all") : switch_section(section));
 const open_url = (url) => () => (window.location.href = url);
 
 // ---------------------------------------------------------------- รอคุณทำ

@@ -17,6 +17,9 @@ Backend `consbiz/project_todo.py`, DocTypes `Project Todo` + `Project Todo Assig
 - Pages (agreed 2026-12-24): `todo` = "วันนี้" (`TodoToday.vue`, only my work: 7-day strip, overdue always on top, waiting for my review, the chosen day).
   `todo-all` (all projects, own project filter) and `pm-todo` (menu in the project section, selected project) = `TodoAll.vue` with 4 views over the same rows and
   filters: list, board, calendar, timeline. Last view is kept in `consbiz.todo.mode`. Timeline only ≥768px. No separate calendar page and no Inbox view.
+- New mobile look: `todo` belongs to Home (Home bottom bar). `todo-all` is its own app: back arrow, bottom bar = its views + "รอตรวจ" (the `review` tab), set through
+  `inject("page_nav")` (AppShell) and cleared on unmount; people filter is an icon next to the tabs. Home grid and ☰ open `todo-all` (`open_module` in `mobile/home.js`).
+  Elsewhere the views are the `ViewModes` buttons.
 - Moving between steps from a row circle or a dragged card goes through `move_action` / `finish` in `todo.js`; only a reviewer can drop on "เสร็จ".
 - Timeline bar = `start_date` (optional, falls back to the assigned date) → `due_date`; no due date = open-ended bar up to today.
 - Calendar also shows holidays, approved leave, PO deliveries and purchase invoices due (`project_todo.get_calendar`, only what the user can read), each switched by the

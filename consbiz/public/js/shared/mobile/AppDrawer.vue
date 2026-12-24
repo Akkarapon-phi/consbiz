@@ -47,7 +47,7 @@
 							class="m-option"
 							:class="{ 'is-active': m.local && m.section === state.section }"
 							:aria-current="m.local && m.section === state.section ? 'page' : undefined"
-							@click="m.local && run(() => switch_section(m.section))"
+							@click="m.local && run(() => open_module(m.section))"
 						>
 							<Icon :name="m.icon" :size="22" />
 							<span>{{ m.label }}</span>
@@ -76,7 +76,8 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import Icon from "../components/Icon.vue";
 import { module_badge } from "../modules.js";
-import { boot, go, initials, state, switch_section } from "../api.js";
+import { boot, go, initials, state } from "../api.js";
+import { open_module } from "./home.js";
 
 const props = defineProps({
 	open: Boolean,

@@ -2,7 +2,7 @@
      หมวดงาน (todo-all = ทุกโครงการ) และเมนู งานที่มอบหมาย ในหมวดโครงการ (pm-todo = โครงการที่เลือก) -->
 <template>
 	<div>
-		<TopBar title="งานทั้งหมด" :subtitle="in_project ? state.project?.project_name : ''" :no_project="!in_project">
+		<TopBar title="งานทั้งหมด" :subtitle="in_project ? state.project?.project_name : ''" :no_project="!in_project" :back_to="lab_on ? 'todo' : undefined">
 			<template v-if="lab_on" #title>
 				<button type="button" class="m-home-title" aria-haspopup="dialog" @click="picking = true">
 					<b>งานทั้งหมด</b><small><span>{{ project_label }}</span><Icon name="chevron-down" :size="13" /></small>
@@ -19,10 +19,10 @@
 					<input ref="input" v-model="txt" type="search" placeholder="ค้นหางาน" enterkeyhint="search" />
 					<button type="button" aria-label="ปิดค้นหา" @click="toggle_search"><Icon name="x" :size="18" /></button>
 				</label>
-				<ViewModes v-model="mode" :modes="modes" class="is-wide" />
-				<div class="m-tabrow"><div ref="strip" class="m-tabs" role="tablist" aria-label="กรองงาน">
+				<div v-if="tab !== 'review'" class="m-tabrow"><div ref="strip" class="m-tabs" role="tablist" aria-label="กรองงาน">
 					<button v-for="t in tabs" :key="t.value" type="button" role="tab" :aria-selected="t.value === tab" :class="{ 'is-active': t.value === tab }" @click="tab = t.value">{{ t.label }}<span>{{ t.count }}</span></button>
-				</div></div>
+				</div>
+				<button v-if="people.length > 1" type="button" class="m-filter" :class="{ 'is-active': who }" :aria-label="who ? `กรองตามคน: ${user(who)}` : 'กรองตามคน'" aria-haspopup="dialog" @click="picking_who = true"><Icon name="users" :size="20" /></button></div>
 			</template>
 			<ListHead v-else v-model="tab" v-model:search="txt" :tabs="tabs" search_placeholder="ค้นหางาน" :loading="loading" :create="data?.can_create ? 'มอบหมายงาน' : ''" @refresh="load" @create="create">
 				<template #filters>
@@ -33,7 +33,7 @@
 
 			<ViewModes v-if="!lab_on && !wide" v-model="mode" :modes="modes" class="is-wide" />
 			<div class="td-body">
-				<div v-if="people.length > 1" class="td-people" role="group" aria-label="กรองตามคน">
+				<div v-if="!lab_on && people.length > 1" class="td-people" role="group" aria-label="กรองตามคน">
 					<button type="button" :class="{ 'is-active': !who }" :aria-pressed="!who" @click="who = ''">ทุกคน</button>
 					<button v-for="p in people" :key="p.user" type="button" :class="{ 'is-active': who === p.user }" :aria-pressed="who === p.user" @click="who = p.user">{{ p.name }} <span>{{ p.count }}</span></button>
 				</div>
@@ -56,6 +56,11 @@
 				<button v-for="p in [{ value: '', label: 'ทุกโครงการ' }, ...projects]" :key="p.value" type="button" class="m-option" :class="{ 'is-active': p.value === project }" @click="(project = p.value), (picking = false)"><span>{{ p.label }}</span></button>
 			</div>
 		</Sheet>
+		<Sheet :open="picking_who" title="กรองตามคน" @close="picking_who = false">
+			<div class="m-options">
+				<button v-for="p in [{ user: '', name: 'ทุกคน', count: matched.length }, ...people]" :key="p.user" type="button" class="m-option" :class="{ 'is-active': p.user === who }" @click="(who = p.user), (picking_who = false)"><span>{{ p.name }}</span>{{ p.count }}</button>
+			</div>
+		</Sheet>
 		<Sheet :open="!!reworking" title="ส่งกลับแก้" :subtitle="reworking?.title" form @close="reworking = null">
 			<label class="ss-field"><span class="ss-field-label">ต้องแก้อะไร<em>*</em></span><textarea v-model="reason" class="ss-input" rows="4"></textarea></label>
 			<template #footer><button type="button" class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg" :disabled="!reason.trim()" @click="rework">ส่งกลับแก้</button></template>
@@ -64,7 +69,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch, watchEffect } from "vue";
 import Empty from "../../../shared/components/Empty.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
@@ -131,6 +136,7 @@ const input = ref(null);
 const project = ref("");
 const picking = ref(false);
 const who = ref("");
+const picking_who = ref(false);
 
 // รอฉันตรวจ / เสร็จแล้ว = แท็บของรายการเท่านั้น (มุมมองอื่นแสดงทุกขั้นอยู่แล้ว)
 const LIST_ONLY = ["review", "done"];
@@ -161,9 +167,31 @@ const TABS = {
 // รายการซ่อนงานที่เสร็จ (มีแท็บของตัวเอง)
 const match = (value) => (r) => TABS[value].match(r) && (mode.value !== "list" || value === "done" || is_open(r));
 const scope = computed(() => (data.value?.rows || []).filter((r) => !project.value || r.project === project.value));
+// แบบใหม่: มุมมองอยู่เมนูล่างของหน้า (AppShell page_nav) รอตรวจเป็นช่องของตัวเอง จึงไม่อยู่ในแท็บ
+const page_nav = inject("page_nav");
+let own_nav = null;
+watchEffect(() => {
+	if (!lab_on.value) {
+		if (page_nav.value === own_nav) page_nav.value = null;
+		return;
+	}
+	const reviewing = mode.value === "list" && tab.value === "review";
+	const waiting = scope.value.filter(TABS.review.match).length;
+	own_nav = [
+		...modes.value.map((m) => ({ ...m, view: m.value, active: !reviewing && mode.value === m.value, run: () => open_mode(m.value) })),
+		{ view: "review", label: "รอตรวจ", icon: "search-check", badge: waiting, badge_tone: "is-danger", active: reviewing, run: () => ((mode.value = "list"), (tab.value = "review")) },
+	];
+	page_nav.value = own_nav;
+});
+function open_mode(value) {
+	if (tab.value === "review") tab.value = "all";
+	mode.value = value;
+	window.scrollTo({ top: 0 });
+}
+onBeforeUnmount(() => page_nav.value === own_nav && (page_nav.value = null));
 const tabs = computed(() =>
 	Object.keys(TABS)
-		.filter((value) => mode.value === "list" || !LIST_ONLY.includes(value))
+		.filter((value) => (mode.value === "list" || !LIST_ONLY.includes(value)) && !(lab_on.value && value === "review"))
 		.map((value) => ({ value, label: TABS[value].label, count: scope.value.filter(match(value)).length }))
 );
 const matched = computed(() => scope.value.filter(match(tab.value)));

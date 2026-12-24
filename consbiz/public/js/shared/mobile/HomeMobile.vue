@@ -53,7 +53,7 @@
 			<section>
 				<h2 class="m-home-h">ทุกหมวด</h2>
 				<div class="m-card m-four is-modules">
-					<component :is="m.local ? 'button' : 'a'" v-for="m in modules" :key="m.key" :type="m.local ? 'button' : undefined" :href="m.local ? undefined : m.url" @click="m.local && switch_section(m.section)">
+					<component :is="m.local ? 'button' : 'a'" v-for="m in modules" :key="m.key" :type="m.local ? 'button' : undefined" :href="m.local ? undefined : m.url" @click="m.local && open_module(m.section)">
 						<i><Icon :name="m.icon" :size="22" /><em v-if="badge(m)">{{ badge(m) > 99 ? "99+" : badge(m) }}</em></i>{{ m.label }}
 					</component>
 				</div>
@@ -70,9 +70,9 @@ import InstallCard from "../components/InstallCard.vue";
 import TopBar from "../components/TopBar.vue";
 import ShortcutSheet from "./ShortcutSheet.vue";
 import { app, is_filter_section } from "../app.js";
-import { boot, call, state, switch_section } from "../api.js";
+import { boot, call, state } from "../api.js";
 import { module_badge, module_list } from "../modules.js";
-import { default_shortcuts, has_module, shortcut_groups, TODO_SECTIONS, todo_rows } from "./home.js";
+import { default_shortcuts, has_module, open_module, shortcut_groups, TODO_SECTIONS, todo_rows } from "./home.js";
 
 const SHOWN = 5;
 // งานจากแอปพนักงาน (คนละ bundle) AppShell ไม่ได้โหลดให้
