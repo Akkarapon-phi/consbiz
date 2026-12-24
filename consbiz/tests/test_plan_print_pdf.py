@@ -6,11 +6,17 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from consbiz.consbiz.doctype.construction_management.print_pdf import FONT_FILE, check_print_html, embed_font
+from consbiz.consbiz.doctype.construction_management.print_pdf import (
+	FONT_FILES,
+	check_print_html,
+	embed_font,
+)
 
-FONT = f'url("https://evil.example/x/{FONT_FILE}")'
+FONTS = " ".join(
+	f'@font-face {{ src: url("https://evil.example/x/{name}") format("woff2"); }}' for name in FONT_FILES
+)
 PAGE = f"""<!doctype html><html><head><meta charset="utf-8"><title>แผน</title>
-<style>@font-face {{ src: {FONT} format("woff2"); }} @page {{ size: 420mm 297mm; }}</style></head>
+<style>{FONTS} @page {{ size: 420mm 297mm; }}</style></head>
 <body><section class="page"><div class="head head-app"><h1>แผน</h1></div>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" preserveAspectRatio="xMidYMin meet">
 <defs><clipPath id="a"><rect width="5" height="5" rx="1"/></clipPath></defs>
@@ -43,4 +49,4 @@ class IntegrationTestPlanPrintPdf(IntegrationTestCase):
 	def test_font_is_embedded(self):
 		html = embed_font(PAGE)
 		self.assertNotIn("evil.example", html)
-		self.assertIn("data:font/woff2;base64,", html)
+		self.assertEqual(html.count("data:font/woff2;base64,"), len(FONT_FILES))
