@@ -527,7 +527,8 @@ const home_tabs = computed(() =>
 			run: () => (window.location.href = "/conserp/approve"),
 		},
 		has_module("todo") && {
-			view: "todo",
+			view: state.route.view === "todo-all" ? "todo-all" : "todo",
+			run: () => go("todo", {}, { replace: is_tab(state.route.view) }),
 			label: "งาน",
 			icon: "list-checks",
 			badge: SECTIONS.todo?.badge(state.summaries.todo) || 0,

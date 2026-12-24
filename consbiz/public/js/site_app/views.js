@@ -36,11 +36,13 @@ import Finance from "./views/finance/Finance.vue";
 // งานที่มอบหมาย
 import TodoForm from "./views/todo/TodoForm.vue";
 import TodoItem from "./views/todo/TodoItem.vue";
-import TodoList from "./views/todo/TodoList.vue";
+import TodoAll from "./views/todo/TodoAll.vue";
+import TodoToday from "./views/todo/TodoToday.vue";
 
 export default {
-	todo: TodoList,
-	"pm-todo": TodoList,
+	todo: TodoToday,
+	"todo-all": TodoAll,
+	"pm-todo": TodoAll,
 	"todo-item": TodoItem,
 	"todo-form": TodoForm,
 	home: Home,

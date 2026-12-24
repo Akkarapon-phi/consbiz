@@ -72,7 +72,11 @@ export const SECTIONS = {
 		key: "todo",
 		...MODULE_META.site.todo,
 		home: "todo",
-		tabs: [{ view: "todo", label: "งาน", icon: "list-checks", badge: todo_badge, alert: (s) => s?.late }],
+		// วันนี้ = หน้าเบื้องต้นของฉัน / งานทั้งหมด = รายการ บอร์ด ปฏิทิน ไทม์ไลน์
+		tabs: [
+			{ view: "todo", label: "วันนี้", icon: "list-checks", badge: todo_badge, alert: (s) => s?.late },
+			{ view: "todo-all", label: "งานทั้งหมด", icon: "list" },
+		],
 		badge: todo_badge,
 	},
 	pm: {
@@ -127,10 +131,11 @@ export const SECTIONS = {
 // view → หมวด + ชื่อ params ตามลำดับใน URL
 export const ROUTES = {
 	// งานที่มอบหมาย name = new: งานใหม่
-	todo: { section: "todo", params: ["tab"] },
+	todo: { section: "todo", params: [] },
+	"todo-all": { section: "todo", params: ["tab", "mode"] },
 	"todo-item": { section: "todo", params: ["name"] },
 	"todo-form": { section: "todo", params: ["name", "project"] },
-	"pm-todo": { section: "pm", params: ["tab"] },
+	"pm-todo": { section: "pm", params: ["tab", "mode"] },
 	// สโตร์
 	home: { section: "store", params: [] },
 	receive: { section: "store", params: ["tab"] },

@@ -1,5 +1,5 @@
 // งานที่มอบหมายในโครงการ (API consbiz/project_todo.py): ป้ายสถานะ กำหนดเสร็จ และเวลาที่ใช้ ใช้ร่วมทุกหน้าของหมวด
-import { post, thai_date } from "../../../shared/api.js";
+import { ask, post, thai_date } from "../../../shared/api.js";
 
 export const API = "consbiz.project_todo.";
 export const STEPS = [
@@ -40,3 +40,40 @@ export function duration(seconds) {
 }
 export const date_time = (value) => (value ? `${thai_date(value, { year: true })} ${String(value).slice(11, 16)} น.` : "");
 export const act = (method, args) => post(API + method, args);
+
+// ---------------------------------------------------------------- วันที่ (YYYY-MM-DD ไม่ผ่านเขตเวลา)
+
+export const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+export const add_day = (date, n) => new Date(Date.parse(`${date}T00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+export const dow = (date) => new Date(`${date}T00:00Z`).getUTCDay();
+export const gap_days = day_gap;
+
+// ---------------------------------------------------------------- เปลี่ยนขั้นจากรายการ/บอร์ด (server ตรวจสิทธิ์อีกชั้น)
+
+const can_work = (r) => r.mine || r.can_review;
+const only_me = (r) => r.mine && r.by_me && r.assignees.length === 1;
+// ลากการ์ดไปขั้นไหนได้: คืนคำสั่งของ set_status หรือ null = ย้ายไม่ได้
+export function move_action(row, to) {
+	const from = row.status;
+	if (from === to || !can_work(row)) return null;
+	if (from === "Open" && to === "Working") return "start";
+	if (["Open", "Working"].includes(from) && to === "To Review") return only_me(row) ? null : "submit";
+	if (["Open", "Working"].includes(from) && to === "Done") return only_me(row) ? "submit" : null;
+	if (from === "To Review" && to === "Working") return row.can_review ? "rework" : "withdraw";
+	if (from === "To Review" && to === "Done") return row.can_review ? "approve" : null;
+	if (from === "Done" && to === "Working") return row.can_review ? "reopen" : null;
+	return null;
+}
+export const can_finish = (r) => ["Open", "Working"].includes(r.status) && can_work(r);
+// ถามก่อนส่งตรวจ คืน true = ส่งแล้ว
+export async function finish(row, reviewer) {
+	const left = row.items_total - row.items_done;
+	const self = only_me(row);
+	const ok = await ask(row.title, {
+		title: self ? "ทำเสร็จแล้ว?" : `ทำเสร็จแล้ว ส่งให้ ${reviewer} ตรวจ?`,
+		note: left ? `ยังมีรายการย่อยที่ไม่ได้ติ๊ก ${left} รายการ` : "",
+		ok: self ? "ปิดงาน" : "ส่งตรวจ",
+	});
+	if (ok) await act("set_status", { name: row.name, action: "submit" });
+	return ok;
+}

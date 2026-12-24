@@ -25,8 +25,9 @@
 							<div class="ss-quick ss-quick--left">
 								<button v-for="d in DUE" :key="d.days" type="button" class="ss-reason" :class="{ 'is-active': form.due_date === add_days(d.days) }" @click="form.due_date = form.due_date === add_days(d.days) ? null : add_days(d.days)">{{ d.label }}</button>
 							</div>
-							<DateInput v-model="form.due_date" label="กำหนดเสร็จ" clearable />
+							<DateInput v-model="form.due_date" label="กำหนดเสร็จ" :min="form.start_date || undefined" clearable />
 						</div>
+						<div class="ss-field"><span class="ss-field-label">วันเริ่ม (ไม่บังคับ)</span><DateInput v-model="form.start_date" label="วันเริ่ม" placeholder="นับจากวันที่สั่ง" clearable /></div>
 					</section>
 				</div>
 				<div class="td-col">
@@ -71,7 +72,7 @@ const DUE = [
 const reload_summary = inject("reload_summary");
 const name = state.route.params.name === "new" ? null : state.route.params.name;
 const is_new = !name;
-const form = reactive({ title: "", project: null, assignees: [], due_date: null, description: "", items: [], reference: null });
+const form = reactive({ title: "", project: null, assignees: [], start_date: null, due_date: null, description: "", items: [], reference: null });
 const projects = ref([]);
 const people = ref([]);
 const known = reactive({});
@@ -102,6 +103,7 @@ onMounted(async () => {
 				title: doc.title,
 				project: doc.project,
 				assignees: doc.assignees.map((a) => a.user),
+				start_date: doc.start_date,
 				due_date: doc.due_date,
 				description: doc.description || "",
 				items: doc.items.map((i) => ({ key: ++key, name: i.name, title: i.title })),

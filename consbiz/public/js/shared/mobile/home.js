@@ -18,7 +18,7 @@ const project_note = () => state.project?.project_name || state.project?.name ||
 // one = จำนวนเป็นหน่วยย่อย (วัน) นับเป็น 1 เรื่องในยอดรวมบนการ์ด
 // section = summary ที่ใช้ (และหมวดที่ต้องมีสิทธิ์) count(s) = จำนวน when = เป็นงานของผู้ใช้นี้ไหม tone = สีป้าย
 const TODO = [
-	{ section: "todo", icon: "search-check", label: "งานรอคุณตรวจ", tone: "blue", first: true, count: (s) => s.review, open: () => go("todo", { tab: "review" }) },
+	{ section: "todo", icon: "search-check", label: "งานรอคุณตรวจ", tone: "blue", first: true, count: (s) => s.review, open: () => go("todo-all", { tab: "review" }) },
 	{ section: "todo", icon: "list-checks", label: "งานของคุณเลยกำหนด", tone: "rose", count: (s) => s.late, open: () => go("todo") },
 	{ section: "todo", icon: "list-checks", label: "งานของคุณครบกำหนดวันนี้", tone: "amber", count: (s) => s.today, open: () => go("todo") },
 	{ section: "store", icon: "truck", label: "ของรอรับเข้า", tone: "blue", count: (s) => s.pending_count, note: project_note, open: () => go("receive") },
@@ -87,7 +87,7 @@ export const MAX_SHORTCUTS = 4;
 const LABELS = {
 	mr: "ใบขอซื้อ", po: "ใบสั่งซื้อ", pi: "ใบแจ้งหนี้ซื้อ", "buy-retention": "เงินประกันจ่าย",
 	qtn: "ใบเสนอราคา", so: "ใบสั่งขาย", si: "ใบแจ้งหนี้ขาย", "sell-retention": "เงินประกันรับ",
-	reports: "รายงานประจำ\u2060วัน", issue: "เบิกของ", pm: "ภาพรวมโครงการ", "pm-docs": "เอกสารโครงการ",
+	todo: "งานวันนี้", reports: "รายงานประจำ\u2060วัน", issue: "เบิกของ", pm: "ภาพรวมโครงการ", "pm-docs": "เอกสารโครงการ",
 };
 export const SELF_PAGES = [
 	["checkin", "ลงเวลา", "clock", ""],

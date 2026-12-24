@@ -132,7 +132,7 @@ def elapsed(doc):
 def get_todos(project=None):
 	"""งานที่ผู้ใช้เห็นได้ (ค้างทั้งหมด + ที่เสร็จใน DONE_DAYS วัน) หน้าเว็บแบ่งแท็บและกรองเอง"""
 	filters = {"project": project} if project else {}
-	fields = ["name", "title", "project", "status", "due_date", "progress", "rework_count", "assigned_by", "assigned_on", "done_on", "modified"]
+	fields = ["name", "title", "project", "status", "start_date", "due_date", "progress", "rework_count", "assigned_by", "assigned_on", "done_on", "modified"]
 	rows = row_social.get_list(
 		DOCTYPE,
 		filters={**filters, "status": ("in", OPEN_STATUS)},
@@ -221,6 +221,7 @@ def get_todo(name):
 		"project_name": frappe.db.get_value("Project", doc.project, "project_name") or doc.project,
 		"description": doc.description,
 		"status": doc.status,
+		"start_date": doc.start_date,
 		"due_date": doc.due_date,
 		"late_days": max(0, date_diff(nowdate(), doc.due_date)) if doc.due_date and doc.status != "Done" else 0,
 		"progress": doc.progress,
@@ -271,6 +272,61 @@ def get_todo(name):
 	}
 
 
+CALENDAR_LIMIT = 300
+
+
+@frappe.whitelist()
+def get_calendar(start, end, project=None):
+	"""เรื่องอื่นที่แสดงในปฏิทินร่วมกับงาน (ผู้ใช้เปิดปิดเอง) เฉพาะเอกสารที่ผู้ใช้อ่านได้ ไม่เกิน 62 วัน
+	คืน [{kind: holiday/leave/delivery/bill, date, title, doctype?, name?}]"""
+	start, end = getdate(start), getdate(end)
+	if not 0 <= date_diff(end, start) <= 62:
+		frappe.throw(_("ช่วงวันที่ไม่ถูกต้อง"))
+	out = []
+	between = ("between", (start, end))
+	scope = {"project": project} if project else {}
+	company = (
+		frappe.db.get_value("Project", project, "company") if project else None
+	) or frappe.defaults.get_user_default("Company")
+	holiday_list = frappe.get_cached_value("Company", company, "default_holiday_list") if company else None
+	if holiday_list:
+		for r in frappe.get_all(
+			"Holiday",
+			filters={"parent": holiday_list, "holiday_date": between, "weekly_off": 0},
+			fields=["holiday_date", "description"],
+		):
+			out.append({"kind": "holiday", "date": r.holiday_date, "title": plain(r.description)})
+	if frappe.has_permission("Purchase Order", "read"):
+		for r in frappe.get_list(
+			"Purchase Order",
+			filters={**scope, "docstatus": 1, "status": ("in", ("To Receive and Bill", "To Receive")), "schedule_date": between},
+			fields=["name", "supplier_name", "schedule_date"],
+			limit_page_length=CALENDAR_LIMIT,
+		):
+			out.append({"kind": "delivery", "date": r.schedule_date, "title": r.supplier_name, "doctype": "Purchase Order", "name": r.name})
+	if frappe.has_permission("Purchase Invoice", "read"):
+		for r in frappe.get_list(
+			"Purchase Invoice",
+			filters={**scope, "docstatus": 1, "outstanding_amount": (">", 0), "due_date": between},
+			fields=["name", "supplier_name", "due_date"],
+			limit_page_length=CALENDAR_LIMIT,
+		):
+			out.append({"kind": "bill", "date": r.due_date, "title": r.supplier_name, "doctype": "Purchase Invoice", "name": r.name})
+	# วันลาเป็นของพนักงาน ไม่ผูกโครงการ
+	if frappe.has_permission("Leave Application", "read"):
+		for r in frappe.get_list(
+			"Leave Application",
+			filters={"docstatus": 1, "status": "Approved", "from_date": ("<=", end), "to_date": (">=", start)},
+			fields=["employee_name", "from_date", "to_date"],
+			limit_page_length=CALENDAR_LIMIT,
+		):
+			day = max(getdate(r.from_date), start)
+			while day <= min(getdate(r.to_date), end):
+				out.append({"kind": "leave", "date": day, "title": r.employee_name})
+				day = getdate(add_days(day, 1))
+	return out
+
+
 @frappe.whitelist()
 def get_summary(**_kwargs):
 	"""ตัวเลขบนเมนูและ Home: งานของฉันที่ค้าง (เลยกำหนด / วันนี้) และงานที่รอฉันตรวจ (งานที่ฉันสั่ง)"""
@@ -312,7 +368,7 @@ def get_people(project):
 
 @frappe.whitelist(methods=["POST"])
 def save_todo(data, name=None):
-	"""สร้าง / แก้งาน (ผู้สั่งหรือผู้จัดการโครงการ) data = title, project, assignees[], due_date, description, items[{name?, title}], reference_*"""
+	"""สร้าง / แก้งาน (ผู้สั่งหรือผู้จัดการโครงการ) data = title, project, assignees[], start_date, due_date, description, items[{name?, title}], reference_*"""
 	data = frappe._dict(frappe.parse_json(data))
 	doc = load(name, can_manage) if name else frappe.new_doc(DOCTYPE)
 	if name and doc.status == "Done":
@@ -330,6 +386,7 @@ def save_todo(data, name=None):
 			"title": data.title,
 			"project": data.project,
 			"description": data.description,
+			"start_date": data.start_date or None,
 			"due_date": data.due_date or None,
 		}
 	)

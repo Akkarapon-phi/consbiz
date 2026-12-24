@@ -156,6 +156,18 @@ class IntegrationTestProjectTodo(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				self.make(**data)
 
+	def test_start_after_due(self):
+		doc = self.make(start_date=nowdate(), due_date=add_days(nowdate(), 2))
+		self.assertEqual(str(doc["start_date"]), nowdate())
+		with self.assertRaises(frappe.ValidationError):
+			self.make(start_date=add_days(nowdate(), 3), due_date=nowdate())
+
+	def test_calendar_range(self):
+		frappe.set_user(self.outsider)
+		self.assertIsInstance(todo.get_calendar(nowdate(), add_days(nowdate(), 41)), list)
+		with self.assertRaises(frappe.ValidationError):
+			todo.get_calendar(nowdate(), add_days(nowdate(), 400))
+
 	def test_summary(self):
 		frappe.set_user(self.worker)
 		before = todo.get_summary()

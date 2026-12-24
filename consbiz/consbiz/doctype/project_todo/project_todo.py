@@ -4,10 +4,10 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, flt, now_datetime
+from frappe.utils import cint, flt, getdate, now_datetime
 
 # ช่องที่เปลี่ยนได้ผ่าน consbiz/project_todo.py เท่านั้น (ตรวจสิทธิ์รายคำสั่งที่นั่น)
-GUARDED = ("title", "project", "description", "status", "due_date", "reference_doctype", "reference_name")
+GUARDED = ("title", "project", "description", "status", "start_date", "due_date", "reference_doctype", "reference_name")
 
 
 class ProjectTodo(Document):
@@ -28,6 +28,8 @@ class ProjectTodo(Document):
 		self.assignees = [r for r in self.assignees if r.user and not (r.user in seen or seen.add(r.user))]
 		if not self.assignees:
 			frappe.throw(_("กรุณาเลือกผู้รับผิดชอบ"))
+		if self.start_date and self.due_date and getdate(self.start_date) > getdate(self.due_date):
+			frappe.throw(_("วันเริ่มต้องไม่เกินกำหนดเสร็จ"))
 		if not self.reference_name:
 			self.reference_doctype = None
 		self.set_progress()

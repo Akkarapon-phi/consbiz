@@ -47,6 +47,7 @@
 						<h2>ข้อมูลงาน</h2>
 						<dl class="td-facts">
 							<div><dt>ผู้รับผิดชอบ</dt><dd><span v-for="(a, i) in doc.assignees" :key="a.user" class="td-person">{{ a.name }}<small v-if="!i && doc.assignees.length > 1">หลัก</small></span></dd></div>
+							<div v-if="doc.start_date"><dt>วันเริ่ม</dt><dd>{{ thai_date(doc.start_date, { year: true }) }}</dd></div>
 							<div><dt>กำหนดเสร็จ</dt><dd :class="{ 'is-late': doc.late_days }">{{ doc.due_date ? thai_date(doc.due_date, { year: true }) : "ไม่กำหนด" }}<template v-if="doc.late_days"> (ช้า {{ doc.late_days }} วัน)</template></dd></div>
 							<div><dt>สั่งโดย</dt><dd>{{ doc.assigned_by?.name }}</dd></div>
 							<div><dt>สั่งเมื่อ</dt><dd>{{ date_time(doc.assigned_on) }}</dd></div>

@@ -14,5 +14,11 @@ Backend `consbiz/project_todo.py`, DocTypes `Project Todo` + `Project Todo Assig
   still see their own tasks, so the section is shown by `is_member()`, not by Project read.
 - Desk User has DocType write only for attachments. `ProjectTodo.guard_direct_edit` rejects direct field edits so nobody can skip the review through the REST API;
   every change goes through `project_todo.py`, which sets `flags.from_app`.
-- One list component for two places: `todo` (all projects, starts at "ของฉัน", own project filter) and `pm-todo` (menu in the project section, selected project).
+- Pages (agreed 2026-12-24): `todo` = "วันนี้" (`TodoToday.vue`, only my work: 7-day strip, overdue always on top, waiting for my review, the chosen day).
+  `todo-all` (all projects, own project filter) and `pm-todo` (menu in the project section, selected project) = `TodoAll.vue` with 4 views over the same rows and
+  filters: list, board, calendar, timeline. Last view is kept in `consbiz.todo.mode`. Timeline only ≥768px. No separate calendar page and no Inbox view.
+- Moving between steps from a row circle or a dragged card goes through `move_action` / `finish` in `todo.js`; only a reviewer can drop on "เสร็จ".
+- Timeline bar = `start_date` (optional, falls back to the assigned date) → `due_date`; no due date = open-ended bar up to today.
+- Calendar also shows holidays, approved leave, PO deliveries and purchase invoices due (`project_todo.get_calendar`, only what the user can read), each switched by the
+  user (`consbiz.todo.calendar`, default holidays only). Leave is not tied to a project.
 - Reminders: `remind_due` (daily): on the due date, 1 day late, then every 7 days.
