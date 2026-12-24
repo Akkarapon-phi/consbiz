@@ -111,8 +111,8 @@ jobs:
         working-directory: /home/runner/frappe-bench
         run: |
           bench --site test_site set-config allow_tests true
-          # บริษัททดสอบ (_Test Company) จาก setup ของ ERPNext
-          bench --site test_site execute erpnext.setup.utils.before_tests
+          # บริษัททดสอบ (_Test Company) จาก setup ของ HRMS
+          bench --site test_site execute hrms.tests.test_utils.before_tests
           bench --site test_site run-tests --app consbiz
         env:
           TYPE: server
