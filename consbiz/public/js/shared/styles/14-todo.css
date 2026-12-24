@@ -67,7 +67,8 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 .td-filters section > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .td-filters .ss-choice { min-height: 44px; padding: 0 16px; }
 [data-lab] .td-filters .ss-choice:not(.is-active) { background: var(--ss-field); }
-.td-filter { position: relative; }
+.td-bar { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: -8px; padding-left: 4px; color: var(--ss-muted); }
+[data-lab] .td-filter { position: relative; flex: none; width: 44px; height: 44px; border-radius: var(--m-ctl); color: var(--ss-text); }
 .td-filter i { position: absolute; top: 4px; right: 2px; min-width: 17px; padding: 0 4px; border-radius: 99px; color: var(--m-on-gold); background: var(--m-gold); font: 700 11px/17px Inter, sans-serif; text-align: center; }
 
 /* ปุ่มเลือกมุมมอง */
@@ -101,7 +102,9 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 /* ปฏิทิน */
 .td-cal-page, .td-tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 /* แถวเลือกเดือน: ช่องเดือนกว้างคงที่ ปุ่มลูกศรไม่ขยับตามความยาวชื่อเดือน */
-.td-cal-top.is-month .ss-date { width: 148px; justify-content: center; }
+.td-cal-top.is-month { flex-wrap: nowrap; }
+.td-cal-top.is-month .ss-month-nav { flex: 1 1 0; min-width: 0; max-width: 248px; }
+.td-cal-top.is-month .ss-date { flex: 1 1 0; min-width: 0; padding-inline: 4px; justify-content: center; }
 .td-cal-top.is-month .ss-date-icon { display: none; }
 .td-cal-top.is-month .ss-date .ss-select-value { flex: 1; text-align: center; }
 .td-cal-top.is-month > .ss-btn { margin-left: auto; }
@@ -126,8 +129,7 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 	.td-cal > .is-holiday { background: color-mix(in srgb, var(--ss-danger) 7%, transparent); }
 	.td-cal > .is-leave { background: color-mix(in srgb, var(--ss-accent) 13%, transparent); }
 }
-.td-cal .is-leave:not(.is-today) > b, .td-legend .is-leave { color: var(--ss-day-leave); }
-.td-legend .is-holiday { color: var(--ss-danger); }
+.td-cal .is-leave:not(.is-today) > b { color: var(--ss-day-leave); }
 .td-cal .is-holiday:not(.is-today) > b { color: var(--ss-danger); }
 .td-cal small.td-holiday { overflow: hidden; color: var(--ss-danger); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .td-cal .is-today > b { color: var(--ss-on-brand); background: var(--ss-brand-fill); }

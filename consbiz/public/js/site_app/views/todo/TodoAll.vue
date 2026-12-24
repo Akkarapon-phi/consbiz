@@ -10,7 +10,6 @@
 			</template>
 			<template v-if="lab_on" #search>
 				<button type="button" class="ss-icon-btn" aria-label="ค้นหางาน" @click="toggle_search"><Icon name="search" :size="22" /></button>
-				<button type="button" class="ss-icon-btn td-filter" :class="{ 'is-on': filter_count }" :aria-label="`ตัวกรอง${filter_count ? ` (${filter_count})` : ''}`" aria-haspopup="dialog" @click="picking = true"><Icon name="filter" :size="21" /><i v-if="filter_count">{{ filter_count }}</i></button>
 			</template>
 		</TopBar>
 		<div :class="lab_on ? 'm-page' : ['ss-content', { 'ss-content--full': mode === 'timeline' }]">
@@ -30,6 +29,7 @@
 
 			<ViewModes v-if="!lab_on && !wide" v-model="mode" :modes="modes" class="is-wide" />
 			<div class="td-body">
+				<div v-if="lab_on && data && mode !== 'calendar'" class="td-bar"><span>{{ shown.length }} งาน</span><FilterIcon :count="filter_count" @click="picking = true" /></div>
 				<div v-if="!lab_on && people.length > 1" class="td-people" role="group" aria-label="กรองตามคน">
 					<button type="button" :class="{ 'is-active': !who }" :aria-pressed="!who" @click="who = ''">ทุกคน</button>
 					<button v-for="p in people" :key="p.user" type="button" :class="{ 'is-active': who === p.user }" :aria-pressed="who === p.user" @click="who = p.user">{{ p.name }} <span>{{ p.count }}</span></button>
@@ -37,7 +37,7 @@
 				<Skeleton v-if="!data && loading" :rows="6" />
 				<LoadError v-else-if="failed" title="โหลดงานไม่สำเร็จ" @retry="load" />
 				<TodoKanban v-else-if="mode === 'board'" :rows="shown" :users="data.users" :today="data.today" :hide_project="in_project" @move="move" />
-				<TodoCalendar v-else-if="mode === 'calendar'" :rows="shown" :users="data.users" :today="data.today" :hide_project="in_project" :project="in_project ? state.project?.name : project" @done="done" />
+				<TodoCalendar v-else-if="mode === 'calendar'" :rows="shown" :users="data.users" :today="data.today" :hide_project="in_project" :project="in_project ? state.project?.name : project" @done="done"><FilterIcon v-if="lab_on" :count="filter_count" @click="picking = true" /></TodoCalendar>
 				<TodoTimeline v-else-if="mode === 'timeline'" :rows="shown" :users="data.users" :today="data.today" :hide_project="in_project" />
 				<Empty v-else-if="!shown.length" icon="list-checks" :title="txt ? 'ไม่มีงานที่ตรงกับคำค้น' : EMPTY[tab]" />
 				<section v-for="g in groups" v-else :key="g.label">
@@ -94,6 +94,7 @@ import { use_wide } from "../../../shared/table.js";
 import { go, replace_params, state } from "../../../shared/api.js";
 import { GROUPS, group_of } from "./todo.js";
 import { use_todos } from "./use_todos.js";
+import FilterIcon from "./FilterIcon.vue";
 import TodoCalendar from "./TodoCalendar.vue";
 import TodoKanban from "./TodoKanban.vue";
 import TodoRows from "./TodoRows.vue";

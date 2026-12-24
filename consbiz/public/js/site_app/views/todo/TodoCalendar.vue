@@ -7,6 +7,7 @@
 		<div class="td-cal-top is-month">
 			<MonthNav v-model="month" />
 			<button type="button" class="ss-btn ss-btn--ghost" @click="go_today">วันนี้</button>
+			<slot />
 		</div>
 		<div class="td-cal">
 			<span v-for="d in DOW" :key="d" class="td-cal-dow">{{ d }}</span>
@@ -19,7 +20,7 @@
 				<span class="td-marks"><i v-if="c.dot" class="td-mark" :class="`is-${c.dot}`"></i><i v-if="c.delivery" class="td-mark is-delivery"></i></span>
 			</button>
 		</div>
-		<p class="td-legend" aria-hidden="true"><span><i class="td-mark"></i>งาน</span><span><i class="td-mark is-rose"></i>เลยกำหนด</span><span><i class="td-mark is-green"></i>เสร็จ</span><span><i class="td-mark is-delivery"></i>ของเข้า</span><span><b class="is-holiday">31</b>วันหยุด</span><span><b class="is-leave">31</b>มีคนลา</span></p>
+		<p class="td-legend" aria-hidden="true"><span><i class="td-mark"></i>งาน</span><span><i class="td-mark is-rose"></i>เลยกำหนด</span><span><i class="td-mark is-green"></i>เสร็จ</span><span><i class="td-mark is-delivery"></i>ของเข้า</span></p>
 		<section>
 			<h2 class="td-h">{{ thai_date(day, { year: true }) }} <small>{{ day_rows.length + day_others.length }}</small></h2>
 			<TodoRows v-if="day_rows.length" :rows="day_rows" :users="users" :today="today" :hide_project="hide_project" people @done="$emit('done', $event)" />
