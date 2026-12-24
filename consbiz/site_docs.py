@@ -1503,6 +1503,7 @@ def apply_form(doc, kind, data):
 		if doc.get("tax_invoice_number") and not doc.get("tax_invoice_date"):
 			doc.tax_invoice_date = doc.get("bill_date") or doc.posting_date
 
+	old_project = project_of(doc, kind)
 	set_project(doc, kind, data)
 	project = project_of(doc, kind)
 	cost_center = (data.get("cost_center", old_cost_center) or None) if has_cost_center else None
@@ -1525,6 +1526,16 @@ def apply_form(doc, kind, data):
 	warehouse = None
 	if DOCS[kind]["section"] == "buy" and doc.meta.has_field("set_warehouse"):
 		warehouse = doc.get("set_warehouse")
+		# เปลี่ยนโครงการแต่คลังยังเป็นของโครงการเดิม = ย้ายไปคลังของโครงการใหม่
+		# คลังอื่นที่ผู้ใช้เลือกเองไม่แตะ / โครงการใหม่ไม่มีคลัง = คงคลังเดิม
+		if (
+			warehouse
+			and warehouse == old_warehouse
+			and old_project
+			and project != old_project
+			and frappe.db.get_value("Warehouse", warehouse, "custom_project") == old_project
+		):
+			warehouse = doc.set_warehouse = project_warehouse(project, company=doc.company) or warehouse
 		if warehouse and warehouse != old_warehouse and not frappe.get_list(
 			"Warehouse", filters={**active_leaf_filters(doc.company), "name": warehouse}, pluck="name", limit=1
 		):

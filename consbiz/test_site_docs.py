@@ -9,7 +9,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from consbiz import site_docs, store_app
+from consbiz import site_docs, site_docs_activity, store_app
 from consbiz.consbiz.doctype.construction_management.construction_management import save_tasks
 from consbiz.consbiz.doctype.construction_material_plan.construction_material_plan import empty_supply, with_totals
 from consbiz.test_site_app import make_plan
@@ -611,6 +611,15 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		draft = frappe.get_doc("Purchase Order", saved["name"])
 		self.assertEqual((draft.project, draft.items[0].project), (second, second))
 		self.assertEqual(draft.items[0].warehouse, store_app.project_warehouse(second))
+		self.assertEqual(draft.set_warehouse, store_app.project_warehouse(second))
+		# คลังที่ผู้ใช้เลือกเอง (ไม่ใช่คลังของโครงการ) ไม่ย้ายตามโครงการ
+		own = frappe.db.get_value("Warehouse", {"company": COMPANY, "is_group": 0, "custom_project": ("is", "not set")})
+		data.update(set_warehouse=own, items=site_docs.get_form("po", name=saved["name"])["items"])
+		site_docs.save_doc("po", json.dumps(data, default=str))
+		data.update(project=self.project, items=site_docs.get_form("po", name=saved["name"])["items"])
+		site_docs.save_doc("po", json.dumps(data, default=str))
+		draft.reload()
+		self.assertEqual((draft.project, draft.set_warehouse, draft.items[0].warehouse), (self.project, own, own))
 
 		# โครงการของบริษัทอื่นเลือกไม่ได้ (ย้ายโครงการที่สองไปอีกบริษัทชั่วคราว: ไม่ต้องสร้างคลังของบริษัทนั้น)
 		frappe.db.set_value("Project", second, "company", other_company or "_Test Company 1")
@@ -638,7 +647,7 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 			}
 		).insert()
 		with patch.object(po, "check_permission", side_effect=frappe.PermissionError), patch.object(
-			site_docs, "doc_for", return_value=po
+			site_docs_activity, "doc_for", return_value=po
 		):
 			self.assertRaises(frappe.PermissionError, site_docs.remove_attachment, "po", po.name, file.name)
 		self.assertTrue(frappe.db.exists("File", file.name))
