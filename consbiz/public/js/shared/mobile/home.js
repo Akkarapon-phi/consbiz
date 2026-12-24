@@ -18,6 +18,9 @@ const project_note = () => state.project?.project_name || state.project?.name ||
 // one = จำนวนเป็นหน่วยย่อย (วัน) นับเป็น 1 เรื่องในยอดรวมบนการ์ด
 // section = summary ที่ใช้ (และหมวดที่ต้องมีสิทธิ์) count(s) = จำนวน when = เป็นงานของผู้ใช้นี้ไหม tone = สีป้าย
 const TODO = [
+	{ section: "todo", icon: "search-check", label: "งานรอคุณตรวจ", tone: "blue", first: true, count: (s) => s.review, open: () => go("todo", { tab: "review" }) },
+	{ section: "todo", icon: "list-checks", label: "งานของคุณเลยกำหนด", tone: "rose", count: (s) => s.late, open: () => go("todo") },
+	{ section: "todo", icon: "list-checks", label: "งานของคุณครบกำหนดวันนี้", tone: "amber", count: (s) => s.today, open: () => go("todo") },
 	{ section: "store", icon: "truck", label: "ของรอรับเข้า", tone: "blue", count: (s) => s.pending_count, note: project_note, open: () => go("receive") },
 	{ section: "store", icon: "wrench", label: "ของยืมเลยกำหนดคืน", tone: "rose", count: (s) => s.overdue_count, note: project_note, open: () => go("borrow") },
 	{
@@ -97,6 +100,7 @@ const CREATE = {
 	purchase: [new_doc("mr", "สร้างใบขอซื้อ"), new_doc("po", "สร้างใบสั่งซื้อ"), new_doc("pi", "สร้างใบแจ้งหนี้ซื้อ")],
 	buy: [new_doc("mr", "สร้างใบขอซื้อ")],
 	sales: [new_doc("qtn", "สร้างใบเสนอราคา"), new_doc("so", "สร้างใบสั่งขาย"), new_doc("si", "สร้างใบแจ้งหนี้ขาย")],
+	todo: [{ key: "new/todo", label: "มอบหมายงาน", when: () => boot.can?.project, open: () => go("todo-form", { name: "new" }) }],
 	work: [{ key: "new/report", label: "เขียนรายงาน", when: () => boot.can?.daily_report, open: () => go("report-form", { kind: "dr", name: "new" }) }],
 };
 

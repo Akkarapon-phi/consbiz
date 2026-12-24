@@ -18,7 +18,7 @@ export const GROUPS = [
 		label: "ออฟฟิศ",
 		order: ["office:purchase", "office:sales", "office:accounting", "office:hr", "office:boq", "office:master"],
 	},
-	{ key: "self", label: "พนักงาน" },
+	{ key: "self", label: "พนักงาน", order: ["site:todo", "self:self", "self:approve"] },
 	{ key: "contractor", label: "ผู้รับเหมา" },
 ];
 
@@ -48,6 +48,14 @@ export const MODULE_META = {
 			title: "ขอซื้อ",
 			note: "ขอวัสดุ/สิ่งของที่ต้องการจากออฟฟิศ ติดตามการสั่งซื้อ/รับของ",
 			icon: "cart",
+		},
+		// งานที่มอบหมายในโครงการ (Todo) คนละเรื่องกับแผนงาน consbiz/project_todo.py ทุกคนที่มีงานเห็น จึงอยู่กลุ่มพนักงาน
+		todo: {
+			label: "งาน",
+			title: "งานที่มอบหมาย",
+			group: "self",
+			note: "งานที่ต้องทำ มอบหมาย ติดตาม ตรวจงาน",
+			icon: "list-checks",
 		},
 		// แผนตัดเหล็ก (เดิมเป็นเมนูในควบคุมงาน) consbiz/bar_cut_app.py
 		rebar: {

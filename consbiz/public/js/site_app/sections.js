@@ -9,6 +9,9 @@ import { boot } from "../shared/api.js";
 // เมนูของแผนงานที่ต้องอ่าน Construction Management ได้ (ทรัพยากรเปิดได้ทุกคนที่เข้าหน้างานได้)
 const view_plan = (b) => b.can.view_plan !== false;
 
+// ต้องสนใจตอนนี้: เลยกำหนด + ครบวันนี้ + รอฉันตรวจ
+const todo_badge = (s) => (s?.late || 0) + (s?.today || 0) + (s?.review || 0);
+
 export const SECTIONS = {
 	store: {
 		key: "store",
@@ -64,6 +67,14 @@ export const SECTIONS = {
 		],
 		badge: (s) => (s?.requests_pending || 0) + (s?.inspections_pending || 0),
 	},
+	// งานที่มอบหมาย (views/todo, API consbiz/project_todo.py): ทุกโครงการ ไม่ต้องเลือกโครงการ (filter_sections ใน site_app.bundle.js)
+	todo: {
+		key: "todo",
+		...MODULE_META.site.todo,
+		home: "todo",
+		tabs: [{ view: "todo", label: "งาน", icon: "list-checks", badge: todo_badge, alert: (s) => s?.late }],
+		badge: todo_badge,
+	},
 	pm: {
 		key: "pm",
 		...MODULE_META.site.pm,
@@ -87,6 +98,8 @@ export const SECTIONS = {
 			// เฉพาะผู้ที่เห็นงบต้นทุน (site_app.can_view_finance) Cash Flow / ต้นทุน / Earned Value เป็น tab ในหน้า
 			{ view: "finance", label: "การเงิน", icon: "trending", when: (boot) => boot.can?.finance },
 			{ view: "pm-docs", label: "เอกสาร", icon: "file", when: view_plan },
+			// งานที่มอบหมายของโครงการนี้ (หน้าเดียวกับหมวดงาน)
+			{ view: "pm-todo", label: "งานที่มอบหมาย", icon: "list-checks" },
 		],
 	},
 	// ขอซื้อ: หน้างานขอวัสดุ/สิ่งของที่ต้องการไปยังออฟฟิศ (ใบขอซื้ออย่างเดียว ไม่มีหน้าหลัก) จัดซื้อทำต่อที่หมวดจัดซื้อ
@@ -113,6 +126,11 @@ export const SECTIONS = {
 
 // view → หมวด + ชื่อ params ตามลำดับใน URL
 export const ROUTES = {
+	// งานที่มอบหมาย name = new: งานใหม่
+	todo: { section: "todo", params: ["tab"] },
+	"todo-item": { section: "todo", params: ["name"] },
+	"todo-form": { section: "todo", params: ["name", "project"] },
+	"pm-todo": { section: "pm", params: ["tab"] },
 	// สโตร์
 	home: { section: "store", params: [] },
 	receive: { section: "store", params: ["tab"] },

@@ -126,6 +126,7 @@ Read the doc before touching its code. Backend modules listed are in `consbiz/` 
 | Purchase/sales documents in ConsERP, approvals/signing | `consbiz/public/js/shared/docs/AGENTS.md` | `site_docs.py`, `doc_approval.py`, `deductions.py`, `request_totals.py` |
 | Site app sections: work, pm, resources, finance, project docs, buy | `consbiz/public/js/site_app/AGENTS.md` | `site_app.py`, `project_docs.py`, `project_info.py`, `warehouse_delivery.py` |
 | Plan editor (`plan-edit`), planner print, look-ahead UI | `consbiz/public/js/site_app/views/pm/AGENTS.md` | `construction_management/print_pdf.py`, `structure.py` |
+| Assigned work per project (Todo) | `consbiz/public/js/site_app/views/todo/AGENTS.md` | `project_todo.py` |
 | Site stock, store, employer-supplied materials, concrete, equipment borrowing | `consbiz/public/js/site_app/views/store/AGENTS.md` | `store_app.py`, `site_stock.py`, `employer_supplied.py` |
 | Office app general (sections, boot, company/project filter, KindList) | `consbiz/public/js/office_app/AGENTS.md` | `site_app.py` |
 | HR: attendance, shifts, payroll, advances, employees, contracts, WHT employee | `consbiz/public/js/office_app/views/hr/AGENTS.md` | `hr_*.py`, `contract_terms.py` |
@@ -156,7 +157,7 @@ Read the doc before touching its code. Backend modules listed are in `consbiz/` 
 - Submittable documents: `autoname = naming_series:`; use `.ABBR.` for company/project abbreviation.
 - Used prefixes, never reuse: `BCP-` Bar Cut Plan, `CM-` Construction Management, `CU-` Concrete Usage, `DR-` Daily Report, `DRQ-` Daily Request,
   `EB-` Equipment Borrowing, `EOT-` Extension of Time, `DW-` Daily Worker, `IR-` Inspection Request, `LA-` Labour Advance, `LT-` Labour Timesheet,
-  `OPO-` employer-supplied Material Request, `PL-` Punch List, `SCA-` Subcontract Agreement, `SCC-` Subcontract Claim, `SCV-` Subcontract Variation,
+  `OPO-` employer-supplied Material Request, `PL-` Punch List, `PT-` Project Todo, `SCA-` Subcontract Agreement, `SCC-` Subcontract Claim, `SCV-` Subcontract Variation,
   `TX-` Transmittal, `VO-` Variation Order, `WRN-` Employee Warning, `WDO-` Weekly Day Off (named in code), `WHTE-` WHT Employee.
 - Masters named by a field value use `field:<fieldname>` (e.g. Rebar Type, Bar Shape).
 - Custom Field fieldnames start with `custom_`.

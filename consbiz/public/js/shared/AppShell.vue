@@ -294,7 +294,7 @@
 			:company="() => (company_picker = true)"
 			@close="drawer = false"
 		/>
-		<MeSheet v-if="lab_on && desktop" :open="me_open" :items="user_groups.flatMap((g) => g.items)" @close="me_open = false" />
+		<MeSheet v-if="home_nav" :open="me_open" :items="user_groups.flatMap((g) => g.items)" @close="me_open = false" />
 		<ConfirmDialog />
 
 		<div class="ss-toasts" aria-live="polite">
@@ -418,7 +418,7 @@ const show_nav = computed(
 	() =>
 		is_tab(state.route.view) &&
 		has_shell.value &&
-		(desktop.value ? lab_on.value : mobile_tabs.value.length > 1)
+		(home_nav.value || (!desktop.value && mobile_tabs.value.length > 1))
 );
 
 // tab.when(boot) = เมนูที่เห็นตามสิทธิ์ (ไม่มี when = ทุกคน)
@@ -480,7 +480,7 @@ const group_members = (group) => all_tabs.value.filter((t) => t.group === group)
 const group_label = (group) => section.value?.groups?.[group]?.label || "";
 const group_sheet = ref(null);
 // แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰)
-const nav_look = (tab) => (lab_on.value && !desktop.value && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
+const nav_look = (tab) => (lab_on.value && !home_nav.value && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
 function tap_nav(tab) {
 	if (tab.run) tab.run();
 	else if (tab.view === MORE) more_open.value = true;
@@ -514,6 +514,7 @@ const more_tabs = computed(() => (mobile_tabs.value.length > NAV_MAX ? mobile_ta
 const more_active = computed(() => more_tabs.value.some((t) => t.view === active_view.value));
 // Home แบบใหม่มีเมนูล่างของตัวเอง (อนุมัติ = เฉพาะผู้มีสิทธิ์ ตัวเลขโหลดใน HomeMobile.vue)
 const me_open = ref(false);
+const home_nav = computed(() => lab_on.value && (desktop.value || state.section === "todo"));
 const home_tabs = computed(() =>
 	[
 		{ view: "desktop", label: "Home", icon: "home" },
@@ -525,11 +526,18 @@ const home_tabs = computed(() =>
 			badge_tone: "is-danger",
 			run: () => (window.location.href = "/conserp/approve"),
 		},
+		has_module("todo") && {
+			view: "todo",
+			label: "งาน",
+			icon: "list-checks",
+			badge: SECTIONS.todo?.badge(state.summaries.todo) || 0,
+			badge_tone: "is-danger",
+		},
 		{ view: "__me", label: "ฉัน", icon: "user", menu: true, run: () => (me_open.value = true) },
 	].filter(Boolean)
 );
 const nav_tabs = computed(() => {
-	if (desktop.value) return home_tabs.value;
+	if (home_nav.value) return home_tabs.value;
 	if (!more_tabs.value.length) return mobile_tabs.value;
 	const badge = more_tabs.value.reduce((sum, t) => sum + (Number(t.badge) || 0), 0);
 	const more = {

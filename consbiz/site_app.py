@@ -28,7 +28,7 @@ from frappe.query_builder import Case
 from frappe.query_builder.functions import Count, Sum
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
-from consbiz import app_settings, row_social, store_app
+from consbiz import app_settings, project_todo, row_social, store_app
 from consbiz.site_stock import construction_management_of
 
 LIST_LIMIT = 60
@@ -107,8 +107,9 @@ def can_view_finance():
 def site_sections(can=None):
 	"""หมวดของแอปหน้างาน (/site) ที่ผู้ใช้มีสิทธิ์ can = สิทธิ์สโตร์จาก store_app.boot_data"""
 	# ทุกหมวดของหน้างานต้องเลือกโครงการ: อ่าน Project ไม่ได้ = เปิดใช้ไม่ได้ ไม่ต้องเห็น
+	# ยกเว้นงานที่มอบหมาย (consbiz/project_todo.py): ผู้รับผิดชอบเห็นงานของตัวเองได้
 	if not readable("Project"):
-		return []
+		return ["todo"] if project_todo.is_member() else []
 	can = can if can is not None else store_app.boot_data()["can"]
 	sections = []
 	can_buy = frappe.has_permission("Material Request", "read")
@@ -127,6 +128,7 @@ def site_sections(can=None):
 	# แผนการตัด: แผนตัดเหล็ก (consbiz/bar_cut_app.py) can ของ store_app ไม่มี bar_cut (เรียกจากแอปอื่น)
 	if can["bar_cut"] if "bar_cut" in can else frappe.has_permission("Bar Cut Plan", "read"):
 		sections.append("rebar")
+	sections.append("todo")
 	return sections
 
 
@@ -401,6 +403,7 @@ def get_doc_project(doctype, name):
 # เอกสารที่ค้นหาได้ เรียงตามลำดับกลุ่มที่แสดง ค้นจากเลขที่และ title_field ของแต่ละ doctype
 # เพิ่ม doctype ที่นี่ได้เลย เปิดผลลัพธ์ด้วย open_document() ใน shared/notifications.js (ไม่มีหน้าในแอป = เปิดระบบเต็ม)
 GLOBAL_SEARCH_DOCTYPES = (
+	("Project Todo", "งานที่มอบหมาย"),
 	("Daily Report", "รายงานประจำวัน"),
 	("Daily Request", "ขออนุมัติล่วงหน้า"),
 	("Inspection Request", "ใบขอตรวจงาน"),

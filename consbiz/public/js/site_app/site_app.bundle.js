@@ -40,8 +40,9 @@ configure({
 	parent_tab: { ...PARENT_TAB, ...OFFICE_PARENT_TAB },
 	kind_pages: OFFICE_KIND_PAGES,
 	section_apps: Object.fromEntries([...Object.keys(OFFICE_SECTIONS), SETTINGS.key].map((key) => [key, "office"])),
-	filter_sections: [...Object.keys(OFFICE_SECTIONS), SETTINGS.key],
+	filter_sections: [...Object.keys(OFFICE_SECTIONS), SETTINGS.key, "todo"],
 	summary_api: {
+		todo: () => ["consbiz.project_todo.get_summary", {}],
 		store: () => ["get_summary", {}],
 		work: () => ["consbiz.site_app.get_work_summary", {}],
 		pm: () => (boot.can.view_plan === false ? null : ["consbiz.site_app.get_pm_summary", {}]),

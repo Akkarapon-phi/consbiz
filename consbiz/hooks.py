@@ -368,6 +368,10 @@ after_install = "consbiz.install.after_install"
 # -----------
 # Permissions evaluated in scripted ways
 
+# งานที่มอบหมายในโครงการ: เห็นเฉพาะผู้สั่ง ผู้รับผิดชอบ และคนที่อ่านโครงการได้ (consbiz/project_todo.py)
+permission_query_conditions = {"Project Todo": "consbiz.project_todo.query_conditions"}
+has_permission = {"Project Todo": "consbiz.project_todo.has_permission"}
+
 # permission_query_conditions = {
 # 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
 # }

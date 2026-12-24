@@ -71,6 +71,7 @@ export function mark_all_read() {
 // เอกสารนอก DOC_KINDS ที่มีหน้าในแอป: args เรียงตาม params ของหน้านั้นใน ROUTES (ใส่ name ต่อท้าย)
 // project = หน้าผูกกับโครงการ ต้องสลับไปโครงการของเอกสารก่อน (ตรงกับ PROJECT_PAGE_DOCTYPES ใน site_app.py)
 const APP_PAGES = {
+	"Project Todo": { section: "todo", view: "todo-item", args: {} },
 	"Daily Report": { section: "work", view: "report-view", args: { kind: "dr" }, project: true },
 	"Daily Request": { section: "work", view: "report-view", args: { kind: "drq" }, project: true },
 	"Inspection Request": { section: "work", view: "site-doc", args: { kind: "inspection" }, project: true },

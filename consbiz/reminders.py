@@ -10,11 +10,14 @@
 - สัญญาผู้รับเหมาช่วงใกล้สิ้นสุด / สัญญาจ้างพนักงานใกล้ครบกำหนดทดลองงาน
 - โครงการที่มีแผนงานค้างส่ง Daily Report ของเมื่อวาน
 - ใบขอตรวจงาน (Inspection Request) / Punch List ค้างนาน
+- งานที่มอบหมายในโครงการ (Project Todo) ครบ/เลยกำหนด
 """
 
 import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
+
+from consbiz import project_todo
 
 SARABAN_SOON_DAYS = 3
 RETENTION_SOON_DAYS = 7
@@ -312,6 +315,7 @@ def send_daily_reminders(today=None):
 		("contracts_expiring", remind_contracts_expiring),
 		("missing_daily_reports", remind_missing_daily_reports),
 		("stale_qa", remind_stale_qa),
+		("todo_due", project_todo.remind_due),
 	)
 	summary = {}
 	for key, fn in jobs:
