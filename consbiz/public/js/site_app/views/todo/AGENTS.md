@@ -22,7 +22,7 @@ Backend `consbiz/project_todo.py`, DocTypes `Project Todo` + `Project Todo Assig
   Elsewhere the views are the `ViewModes` buttons.
 - Moving between steps from a row circle or a dragged card goes through `move_action` / `finish` in `todo.js`; only a reviewer can drop on "เสร็จ".
 - Timeline bar = `start_date` (optional, falls back to the assigned date) → `due_date`; no due date = open-ended bar up to today.
-- Calendar also shows holidays, approved leave, PO deliveries and purchase invoices due (`project_todo.get_calendar`, only what the user can read). Always all shown: switches were tried
-  and removed (2026-12-24, user saw no benefit). Colour belongs to tasks only (red = overdue); holiday = tinted cell with a red number; the rest = outlined label with a
-  prefix (a dash on phones), several of one kind on a day are merged into a count. Leave is not tied to a project.
+- Calendar also shows holidays, approved leave and PO deliveries (`project_todo.get_calendar`, only what the user can read), always, without switches
+  (user, 2026-12-24). Invoices due were removed: only accounting cares and they have their own pages. Colours: task blue, overdue red, done green, leave yellow,
+  delivery brown (`--ss-earth`), holiday = red number (tinted cell only ≥768px). Phones show one dot per kind (tasks: overdue > open > done). Leave is not tied to a project.
 - Reminders: `remind_due` (daily): on the due date, 1 day late, then every 7 days.

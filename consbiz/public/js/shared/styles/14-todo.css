@@ -94,8 +94,9 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 .td-cal-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .td-mark { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ss-info); }
 .td-mark.is-rose { background: var(--ss-danger); }
-.td-mark.is-gray { background: color-mix(in srgb, var(--ss-muted) 45%, transparent); }
-.td-mark.is-other { width: 10px; height: 3px; border-radius: 2px; background: var(--ss-text-2); }
+.td-mark.is-green { background: var(--ss-success); }
+.td-mark.is-leave { background: var(--ss-accent); }
+.td-mark.is-delivery { background: var(--ss-earth); }
 .td-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 4px; color: var(--ss-muted); font-size: var(--ss-fs); }
 .td-legend span { display: flex; align-items: center; gap: 6px; }
 .td-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--ss-border); border-radius: var(--m-radius, var(--ss-radius)); background: var(--ss-surface); }
@@ -107,15 +108,16 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 .td-cal > .is-active { background: var(--ss-brand-soft); }
 .td-cal > .is-out > * { opacity: 0.45; }
 .td-cal b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; }
-.td-cal > .is-holiday:not(.is-active) { background: color-mix(in srgb, var(--ss-danger) 7%, transparent); }
+@media (min-width: 768px) { .td-cal > .is-holiday:not(.is-active) { background: color-mix(in srgb, var(--ss-danger) 7%, transparent); } }
 .td-cal .is-holiday:not(.is-today) > b { color: var(--ss-danger); }
 .td-cal small.td-holiday { overflow: hidden; color: var(--ss-danger); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .td-cal .is-today > b { color: var(--ss-on-brand); background: var(--ss-brand-fill); }
 .td-cal small { color: var(--ss-muted); font-size: var(--ss-fs-sm); }
 .td-chip { overflow: hidden; padding: 0 6px; border-radius: 6px; color: var(--ss-info); background: var(--ss-info-soft); font-size: var(--ss-fs-sm); font-weight: 600; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 .td-chip.is-rose { color: var(--ss-danger); background: var(--ss-danger-soft); }
-.td-chip.is-gray { color: var(--ss-neutral); background: var(--ss-neutral-soft); }
-.td-chip.is-other { border: 1px solid var(--ss-border); color: var(--ss-text-2); background: var(--ss-surface); font-weight: 500; line-height: 16px; }
+.td-chip.is-green { color: var(--ss-success); background: var(--ss-success-soft); }
+.td-chip.is-leave { color: var(--ss-warning); background: var(--ss-warning-soft); }
+.td-chip.is-delivery { color: var(--ss-earth); background: var(--ss-earth-soft); }
 .td-chip.is-off { text-decoration: line-through; }
 .td-marks { display: none; }
 .td-others { margin-top: 8px; }
@@ -127,7 +129,7 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 	.td-cal :is(.td-chip, small) { display: none; }
 	.td-cal b { width: 28px; height: 28px; font-size: 15px; }
 	.td-marks { display: flex; align-items: center; gap: 3px; min-height: 6px; }
-	.td-marks .td-mark:not(.is-other) { width: 6px; height: 6px; }
+	.td-marks .td-mark { width: 6px; height: 6px; }
 }
 
 /* ไทม์ไลน์ */

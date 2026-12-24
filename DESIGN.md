@@ -33,6 +33,7 @@
 | ตัวอักษรบนพื้นเตือน / บนภาพและกล้อง | `--ss-on-warning` / `--ss-on-media` |
 | พื้นทับภาพ / ฉากหลังเมนูลอย / กระจกบนภาพ | `--ss-media-scrim(-strong)` / `--ss-backdrop` / `--ss-media-glass(-strong)` |
 | สีสถานะบนพื้นกรมท่าคงที่ | `--ss-on-navy-info/success/danger/warning` |
+| ของเข้า/วัสดุ ในปฏิทินงาน (ไม่ใช่สีสถานะ มี `-soft`) | `--ss-earth` |
 | กระดาษ / ตัวอย่างธีม (ไม่ตามธีม) | `--ss-paper` `--ss-paper-ink` / `--ss-preview-*` |
 
 - สีดิบ (hex/rgb) ห้ามใช้นอกบล็อก `:root` ยกเว้น HTML/CSS สำหรับพิมพ์และ PDF

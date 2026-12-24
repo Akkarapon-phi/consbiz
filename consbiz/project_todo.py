@@ -286,7 +286,7 @@ def holiday_list_of(company, start, end):
 @frappe.whitelist()
 def get_calendar(start, end, project=None):
 	"""เรื่องอื่นที่แสดงในปฏิทินร่วมกับงาน เฉพาะเอกสารที่ผู้ใช้อ่านได้ ไม่เกิน 62 วัน
-	คืน [{kind: holiday/leave/delivery/bill, date, title, doctype?, name?}]"""
+	คืน [{kind: holiday/leave/delivery, date, title, doctype?, name?}]"""
 	start, end = getdate(start), getdate(end)
 	if not 0 <= date_diff(end, start) <= 62:
 		frappe.throw(_("ช่วงวันที่ไม่ถูกต้อง"))
@@ -312,14 +312,6 @@ def get_calendar(start, end, project=None):
 			limit_page_length=CALENDAR_LIMIT,
 		):
 			out.append({"kind": "delivery", "date": r.schedule_date, "title": r.supplier_name, "doctype": "Purchase Order", "name": r.name})
-	if frappe.has_permission("Purchase Invoice", "read"):
-		for r in frappe.get_list(
-			"Purchase Invoice",
-			filters={**scope, "docstatus": 1, "outstanding_amount": (">", 0), "due_date": between},
-			fields=["name", "supplier_name", "due_date"],
-			limit_page_length=CALENDAR_LIMIT,
-		):
-			out.append({"kind": "bill", "date": r.due_date, "title": r.supplier_name, "doctype": "Purchase Invoice", "name": r.name})
 	# วันลาเป็นของพนักงาน ไม่ผูกโครงการ
 	if frappe.has_permission("Leave Application", "read"):
 		for r in frappe.get_list(

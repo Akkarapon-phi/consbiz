@@ -45,6 +45,9 @@
 	--ss-info-soft: #dcebfb;
 	--ss-neutral: #526174;
 	--ss-neutral-soft: #e9edf2;
+	/* ของเข้า/วัสดุ ในปฏิทินงาน (ไม่ใช่สีสถานะ) */
+	--ss-earth: #8a5a2b;
+	--ss-earth-soft: #f3e8dc;
 	/* ตัวอักษรบนพื้นเตือน / พื้นทับภาพและกล้อง / เงาหัวสวิตช์ / กระดาษพิมพ์ (ไม่เปลี่ยนตามธีม) */
 	--ss-on-warning: #ffffff;
 	--ss-on-media: #ffffff;
@@ -150,6 +153,9 @@
 	--ss-info-soft: #1c3a5e;
 	--ss-neutral: #b8b8b8;
 	--ss-neutral-soft: #2c2c2c;
+	/* ของเข้า/วัสดุ ในปฏิทินงาน (ไม่ใช่สีสถานะ) */
+	--ss-earth: #c99a6b;
+	--ss-earth-soft: #3a2c1e;
 	--ss-on-warning: #121212;
 	--ss-shadow-sm: 0 1px 2px #0006;
 	--ss-shadow-md: 0 0 0 1px var(--ss-border), 0 1px 3px #0006;
