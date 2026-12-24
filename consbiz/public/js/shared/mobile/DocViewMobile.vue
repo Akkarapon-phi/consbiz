@@ -1,4 +1,4 @@
-<!-- หน้าดูเอกสารจัดซื้อบนมือถือแบบใหม่ (ตกลง 2026-12-23): หัวเอกสาร (ไม่มีการ์ด) + ขั้นตอน → แถบเรื่องที่ค้าง → แท็บ รายการ/ข้อมูล/เงื่อนไข/ไฟล์
+<!-- หน้าดูเอกสารจัดซื้อบนมือถือแบบใหม่ (ตกลง 2026-12-23): หัวเอกสาร (ไม่มีการ์ด ยอดเงินอยู่แถบล่าง DocSumBar) + ขั้นตอน → แถบเรื่องที่ค้าง → แท็บ รายการ/ข้อมูล/เงื่อนไข/ไฟล์
      ข้อมูล การบันทึก และปุ่มทั้งหมดเป็นของ DocView.vue (m = ค่าที่ส่งมาเป็นก้อนเดียว) หน้านี้แสดงผลอย่างเดียว -->
 <template>
 	<div class="m-page m-doc">
@@ -8,7 +8,6 @@
 				<h2>{{ doc.party || doc.title || doc.name }}</h2>
 				<em class="m-status" :class="`is-${status.tone}`">{{ status.text }}</em>
 			</div>
-			<b class="m-dochead-total">{{ money(doc.summary.grand) }}</b>
 			<span class="m-dochead-sub">{{ [doc.project_name || doc.project || "ไม่ระบุโครงการ", status.detail].filter(Boolean).join(" · ") }}</span>
 			<ol class="m-segs" :style="{ '--n': steps.length }" aria-label="ขั้นตอน">
 				<li v-for="s in steps" :key="s.label" :class="`is-${s.state}`" :aria-current="s.state === 'current' ? 'step' : undefined">
@@ -47,16 +46,6 @@
 					><div class="ss-text-block">{{ doc.remarks || "—" }}</div></InlineEdit
 				>
 				<div v-else class="ss-text-block">{{ doc.remarks }}</div>
-			</section>
-			<section class="m-card">
-				<dl class="m-sum">
-					<div v-for="r in doc.summary.rows" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ money(r.value) }}</dd></div>
-					<div class="is-grand"><dt>{{ doc.summary.grand_label }}</dt><dd>{{ money(doc.summary.grand) }}</dd></div>
-					<div v-for="r in doc.summary.deductions" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ money(r.value) }}</dd></div>
-					<div v-if="doc.summary.net !== undefined && doc.summary.net !== doc.summary.grand" class="is-grand"><dt>{{ doc.summary.net_label }}</dt><dd>{{ money(doc.summary.net) }}</dd></div>
-					<div v-if="doc.totals.outstanding_amount" class="is-due"><dt>ค้างจ่าย</dt><dd>{{ money(doc.totals.outstanding_amount) }}</dd></div>
-				</dl>
-				<p v-if="doc.summary.in_words" class="m-words">{{ doc.summary.in_words }}</p>
 			</section>
 		</div>
 
@@ -226,7 +215,7 @@ const alerts = computed(() => {
 		const units = new Set(left.map((it) => it.uom));
 		const what = units.size === 1 ? `${num(left.reduce((sum, it) => sum + done_of(it).left, 0))} ${[...units][0]}` : `${left.length} รายการ`;
 		const when = d.due ? `${props.m.due_label} ${thai_date(d.due, { year: Math.abs(days_to(d.due)) > 180 })}` : "";
-		out.push({ tone: late ? "rose" : "amber", icon: "truck", title: "ยังรับของไม่ครบ", text: [left.length && `ค้างอีก ${what}`, when, late && `เลยมา ${late} วัน`].filter(Boolean).join(" · ") });
+		out.push({ tone: late ? "rose" : "amber", icon: "truck", title: "ยังรับของไม่ครบ", text: [left.length && `ค้างอีก ${what}`, when].filter(Boolean).join(" · ") });
 	} else if (late) {
 		out.push({
 			tone: "rose",

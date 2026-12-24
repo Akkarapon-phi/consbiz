@@ -1,7 +1,7 @@
-<!-- แถบล่างของฟอร์มเอกสารบนมือถือแบบใหม่ (ตกลง 2026-12-23): ยอดรวมติดจอ + ปุ่มบันทึก
-     แตะยอด/ขีดด้านบน หรือปัดขึ้น = กางสรุปยอด (แถวเดียวกับการ์ดสรุปท้ายฟอร์ม) ปัดลง/แตะนอกแถบ/Esc = หุบ -->
+<!-- แถบล่างของหน้าดูและฟอร์มเอกสารบนมือถือแบบใหม่ (ตกลง 2026-12-24): ยอดรวมติดจอ + ปุ่มคำสั่ง
+     แตะยอด/ขีดด้านบน หรือปัดขึ้น = กางสรุปยอด ปัดลง/แตะนอกแถบ/Esc = หุบ -->
 <template>
-	<div class="m-barspace" aria-hidden="true"></div>
+	<div class="m-barspace" :class="{ 'is-stacked': stacked }" aria-hidden="true"></div>
 	<Teleport to="#ss-layer">
 		<div ref="bar" class="ss-bottom-bar m-sumbar" @keydown.esc="open = false" @pointerdown="press">
 			<button type="button" class="m-grip" :aria-label="open ? 'ย่อสรุปยอด' : 'กางสรุปยอด'" :aria-expanded="open" aria-controls="m-sum-more" @click="toggle"><i></i></button>
@@ -16,36 +16,44 @@
 						<template v-if="summary.deductions?.length">
 							<div class="is-grand"><dt>{{ summary.grand_label }}</dt><dd>{{ money(summary.grand) }}</dd></div>
 							<div v-for="r in summary.deductions" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ money(r.value) }}</dd></div>
-							<div v-if="summary.net !== undefined" class="is-grand"><dt>{{ summary.net_label }}</dt><dd>{{ money(summary.net) }}</dd></div>
 						</template>
+						<div v-if="has_net" class="is-grand"><dt>{{ summary.net_label }}</dt><dd>{{ money(summary.net) }}</dd></div>
+						<div v-if="outstanding" class="is-due"><dt>ค้างจ่าย</dt><dd>{{ money(outstanding) }}</dd></div>
 					</dl>
+					<p v-if="stacked && summary.in_words" class="m-words">{{ summary.in_words }}</p>
 				</div>
 			</div>
+			<!-- หน้าดู: ยอดมีแถวของตัวเอง เพราะปุ่มมีได้ 3 ปุ่ม / ฟอร์ม: ยอดอยู่แถวเดียวกับบันทึก -->
+			<button v-if="stacked" type="button" class="m-sumbar-line" aria-controls="m-sum-more" :aria-expanded="open" @click="toggle">
+				<span>{{ summary.grand_label }} (บาท)</span><b>{{ money(summary.grand) }}</b><Icon :name="open ? 'chevron-down' : 'chevron-up'" :size="18" />
+			</button>
 			<div class="m-sumbar-row">
 				<button v-if="menu.length" ref="more" type="button" class="ss-btn ss-btn--ghost m-sumbar-more" aria-label="คำสั่งอื่น" aria-haspopup="menu" :aria-expanded="menu_open" @click="menu_open = !menu_open"><Icon name="more" :size="18" :stroke="2.6" /></button>
-				<button type="button" class="m-sumbar-total" :class="{ 'is-stale': previewing }" aria-controls="m-sum-more" :aria-expanded="open" @click="toggle">
+				<button v-if="!stacked" type="button" class="m-sumbar-total" :class="{ 'is-stale': previewing }" aria-controls="m-sum-more" :aria-expanded="open" @click="toggle">
 					<small>{{ summary.grand_label }} (บาท)</small>
 					<b aria-live="polite">{{ money(summary.grand) }}</b>
 				</button>
-				<button type="button" class="ss-btn ss-btn--primary ss-btn--lg" :disabled="busy || action.disabled" @click="action.onClick">
-					<span v-if="busy" class="ss-spinner"></span>
-					<template v-else><Icon :name="action.icon" :size="18" /> {{ action.label }}</template>
+				<button v-for="(a, i) in actions" :key="a.key" type="button" class="ss-btn ss-btn--lg" :class="[`ss-btn--${a.tone}`, { 'is-main': stacked && i === actions.length - 1 }]" :disabled="busy || a.disabled" @click="a.onClick">
+					<span v-if="busy && i === actions.length - 1" class="ss-spinner"></span>
+					<template v-else><Icon :name="a.icon" :size="18" /> {{ a.label }}</template>
 				</button>
 			</div>
 		</div>
-		<DockMenu :open="menu_open" :anchor="more" :groups="[{ items: menu.map((m) => ({ ...m, onclick: m.onClick })) }]" placement="above" @close="menu_open = false" />
+		<DockMenu :open="menu_open" :anchor="more" :groups="groups" placement="above" @close="menu_open = false" />
 	</Teleport>
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import DockMenu from "../components/DockMenu.vue";
 import Icon from "../components/Icon.vue";
 import { money } from "../api.js";
 
 const props = defineProps({
 	summary: { type: Object, required: true },
-	action: { type: Object, required: true }, // ปุ่มหลักจาก step_actions
+	actions: { type: Array, required: true }, // จาก step_actions ปุ่มหลักอยู่ท้ายสุด
+	stacked: Boolean, // ยอดอยู่แถวของตัวเองเหนือปุ่ม
+	outstanding: Number,
 	menu: { type: Array, default: () => [] },
 	previewing: Boolean,
 	busy: Boolean,
@@ -55,6 +63,13 @@ const bar = ref(null);
 const more = ref(null);
 const open = ref(false);
 const menu_open = ref(false);
+// ไม่มีรายการหัก ยอดสุทธิ = ยอดรวม ไม่แสดงซ้ำ
+const has_net = computed(() => props.summary.net !== undefined && props.summary.net !== props.summary.grand);
+const groups = computed(() =>
+	[props.menu.filter((m) => !m.danger), props.menu.filter((m) => m.danger)]
+		.filter((items) => items.length)
+		.map((items) => ({ items: items.map((m) => ({ ...m, onclick: m.onClick })) }))
+);
 
 let start = 0;
 let swiped = false;

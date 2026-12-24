@@ -26,7 +26,7 @@
 			<div v-if="!doc" class="ss-content"><Skeleton :rows="3" /></div>
 			<template v-else>
 				<DocViewMobile :m="mobile" @rail="mobile_rail = $event" />
-				<FormHead :actions="mobile_bar.actions" :menu="mobile_bar.menu" :busy="busy" />
+				<DocSumBar stacked :summary="doc.summary" :outstanding="doc.totals.outstanding_amount" :actions="mobile_bar.actions" :menu="mobile_bar.menu" :busy="busy" />
 			</template>
 		</div>
 		<div v-else class="ss-content ss-docview" :class="{ 'ss-purchase-view ss-purchase-content': sheet_view }">
@@ -752,6 +752,7 @@ import PurchaseTotals from "./PurchaseTotals.vue";
 import { purchase_accounting, purchase_additional, purchase_header_fields, purchase_tabs, use_purchase_sticky } from "./purchase_view.js";
 import PaymentSheet from "./PaymentSheet.vue";
 import DocViewMobile from "../mobile/DocViewMobile.vue";
+import DocSumBar from "../mobile/DocSumBar.vue";
 import { lab_on } from "../mobile/lab.js";
 import InlineEdit from "../components/InlineEdit.vue";
 import SelectBox from "../components/SelectBox.vue";

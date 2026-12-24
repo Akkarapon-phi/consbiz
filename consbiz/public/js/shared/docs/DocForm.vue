@@ -657,10 +657,10 @@
 			</template>
 		</Sheet>
 
-		<FormTotalBar
+		<DocSumBar
 			v-if="form && mobile_form"
 			:summary="form.summary"
-			:action="form_actions.find((a) => a.tone === 'primary')"
+			:actions="form_actions.filter((a) => a.tone === 'primary')"
 			:menu="mobile_menu"
 			:previewing="previewing"
 			:busy="saving"
@@ -738,7 +738,7 @@ import Empty from "../components/Empty.vue";
 import ComboBox from "../components/ComboBox.vue";
 import Sheet from "../components/Sheet.vue";
 import PullDocSheet from "./PullDocSheet.vue";
-import FormTotalBar from "../mobile/FormTotalBar.vue";
+import DocSumBar from "../mobile/DocSumBar.vue";
 import { lab_on } from "../mobile/lab.js";
 import LineEditor from "./LineEditor.vue";
 import ItemInsight from "./ItemInsight.vue";
@@ -766,7 +766,7 @@ const is_mr = kind === "mr";
 const sheet_view = !!config.sheet_view;
 const { doc_stick, purchase_stuck } = use_purchase_sticky(sheet_view);
 const show_more = ref(false);
-// มือถือแบบใหม่: ช่องและลำดับเดิมทุกอย่าง ต่างที่แถบล่าง (FormTotalBar) และหน้าตาการ์ด
+// มือถือแบบใหม่: ช่องและลำดับเดิมทุกอย่าง ต่างที่แถบล่าง (DocSumBar) และหน้าตาการ์ด
 const mobile_form = computed(() => sheet_view && lab_on.value);
 const mobile_menu = computed(() => [
 	form.value?.pdf_url && { key: "print", label: "พิมพ์", icon: "printer", onClick: print },

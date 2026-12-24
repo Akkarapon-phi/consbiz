@@ -198,10 +198,9 @@
 /* ---------- หน้าดูเอกสาร (DocViewMobile.vue) ---------- */
 .m-dochead { padding: 6px 20px 16px; }
 .m-dochead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.m-dochead h2 { min-width: 0; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.m-dochead h2 { min-width: 0; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .m-dochead .m-status { flex: none; font-size: 13px; font-style: normal; line-height: 24px; }
-.m-dochead-total { display: block; margin-top: 2px; font-size: 34px; line-height: 1.25; letter-spacing: -0.03em; }
-.m-dochead-sub { display: block; color: var(--ss-muted); font-size: 13px; }
+.m-dochead-sub { display: block; margin-top: 2px; color: var(--ss-muted); font-size: 13px; }
 .m-segs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; margin: 14px 0 0; padding: 0; color: var(--ss-muted); font-size: 12px; list-style: none; }
 .m-segs li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-segs i { display: block; height: 6px; margin-bottom: 5px; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--ss-text) 12%, transparent); }
@@ -286,12 +285,8 @@
 .m-qty .m-bar { background: var(--ss-surface); }
 .m-memo-full { margin: 12px 0 0; border-radius: 18px; font-size: 14px; }
 
-[data-lab] .ss-bottom-bar.ss-form-bar { flex-wrap: nowrap; padding: 10px 12px calc(10px + var(--ss-bottom)); border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 16px #17233f12; }
-[data-lab][data-theme="dark"] .ss-bottom-bar.ss-form-bar { box-shadow: inset 0 1px 0 #ffffff1f, 0 -6px 16px #0008; }
-[data-lab] .ss-form-bar > .ss-btn--lg { min-height: 48px; border-radius: var(--m-ctl); }
-[data-lab] .ss-form-bar > .ss-form-more { width: 48px; margin: 0; padding: 0; }
 
-/* ---------- ฟอร์มเอกสาร (DocForm.vue + FormTotalBar.vue) ---------- */
+/* ---------- ฟอร์มเอกสาร (DocForm.vue + DocSumBar.vue) ---------- */
 [data-lab] .ss-docform .ss-doc-card { padding: 16px; border: 0; border-radius: var(--m-radius); box-shadow: none; }
 [data-lab] .ss-docform .ss-doc-card-title { font-size: 16px; }
 [data-lab] .ss-docform .ss-doc-card--items > * { padding-inline: 0; }
@@ -300,6 +295,7 @@
 [data-lab] .ss-docform .ss-doc-items-foot > .ss-btn--primary { grid-column: 1 / -1; }
 [data-lab] .ss-docform .ss-doc-items-btn { padding-inline: 8px; }
 .m-barspace { height: calc(84px + var(--ss-bottom)); }
+.m-barspace.is-stacked { height: calc(128px + var(--ss-bottom)); }
 .ss-bottom-bar.m-sumbar { display: block; padding: 0 12px calc(12px + var(--ss-bottom)); border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -4px 16px #17233f1f; touch-action: none; }
 [data-theme="dark"] .ss-bottom-bar.m-sumbar { box-shadow: inset 0 1px 0 #ffffff1f, 0 -6px 16px #0008; }
 .m-grip { display: grid; place-items: center; width: 100%; height: 20px; }
@@ -311,10 +307,16 @@
 .m-sum-more.is-open > div { overflow-y: auto; }
 .m-sum-more .m-sum { padding-bottom: 12px; font-size: 15px; }
 .m-sum-more .m-sum > div { padding: 5px 0; }
+.m-sum-more .m-words { margin: 0 0 14px; }
 .m-sum-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .m-sum-head h2 { margin: 0; font-size: 16px; }
 .m-sum-head button { min-height: 44px; color: var(--m-indigo-ink); font-size: 14px; font-weight: 600; }
 .m-sumbar-row { display: flex; align-items: center; gap: 6px; }
+.m-sumbar-line { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: -6px; padding: 0 8px 4px; color: var(--ss-text); }
+.m-sumbar-line span { flex: 1; color: var(--ss-muted); font-size: 13px; text-align: left; }
+.m-sumbar-line b { font-size: 22px; letter-spacing: -0.02em; }
+.m-sumbar-line svg { flex: none; color: var(--ss-muted); }
+.m-sumbar-row > .ss-btn--lg.is-main { flex: 1; min-width: 0; padding-inline: 10px; }
 .m-sumbar-more { flex: none; width: 48px; min-height: 48px; padding: 0; }
 .m-sumbar-total { flex: 1; min-width: 0; padding-left: 8px; color: var(--ss-text); text-align: left; transition: opacity 0.2s; }
 .m-sumbar-total.is-stale { opacity: 0.55; }
