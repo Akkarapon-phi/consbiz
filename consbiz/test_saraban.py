@@ -9,7 +9,10 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from consbiz import saraban
-from consbiz.consbiz.doctype.retention_receivable.test_retention_receivable import COMPANY
+from consbiz.consbiz.doctype.retention_receivable.test_retention_receivable import (
+	COMPANY,
+	setup_retention_masters,
+)
 
 APPROVER = "test_saraban_approver@example.com"
 
@@ -25,6 +28,9 @@ def make_approver():
 
 
 class IntegrationTestSaraban(IntegrationTestCase):
+	def setUp(self):
+		setup_retention_masters()
+
 	def save(self, kind, data, submit=0):
 		return saraban.save_doc(kind, json.dumps(data, default=str), submit=submit)
 

@@ -13,6 +13,8 @@ SUB = {
 	"keys": {"p256dh": "BTestKey", "auth": "TestAuth"},
 }
 
+IGNORE_TEST_RECORD_DEPENDENCIES = ["User"]
+
 
 class TestPushSubscription(IntegrationTestCase):
 	def setUp(self):

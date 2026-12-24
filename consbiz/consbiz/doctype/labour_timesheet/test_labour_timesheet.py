@@ -144,6 +144,8 @@ class IntegrationTestLabourTimesheet(IntegrationTestCase):
 		frappe.db.delete("Labour Timesheet", {"project": self.project})
 		frappe.db.delete("Labour Advance", {"project": self.project})
 		frappe.db.delete("Daily Worker", {"project": self.project})
+		# กติการอบจ่ายจาก test_pay_cycle_rules ค้างข้ามเทสต์ในคลาสเดียวกัน
+		frappe.db.delete("Labour Pay Cycle", {"parent": COMPANY})
 		make_settings()
 
 	def test_period_of(self):
@@ -475,7 +477,7 @@ class IntegrationTestLabourTimesheet(IntegrationTestCase):
 		self.assertIn("Labour+Timesheet", labour.get_print_url(result["timesheet"]))
 		# พิมพ์ในแอป = แบบ HTML แนวนอนที่แบ่งหน้าเอง (paginate.js) ไม่ต้องสร้าง PDF ก่อนเปิดดู
 		print_html = labour.get_sheet(self.project, "2026-10-05")["print_html"]
-		self.assertEqual(print_html, {"format": "Labour Timesheet", "copies": 0, "landscape": 1})
+		self.assertEqual(print_html, {"format": "Labour Timesheet", "copies": 0, "fast_pdf": 1, "landscape": 1, "no_letterhead": 1})
 		frappe.db.set_value("Daily Worker", worker.name, {"nickname": "ต้อม", "bank_name": "กสิกรไทย", "bank_account": "1234567890"})
 		html = frappe.get_print("Labour Timesheet", result["timesheet"], print_format="Labour Timesheet", no_letterhead=1)
 		self.assertIn('data-page="297 210"', html)
@@ -553,7 +555,7 @@ class IntegrationTestLabourTimesheet(IntegrationTestCase):
 
 	def test_worker_form_and_bank(self):
 		created = labour.save_worker(
-			{"worker_name": "_Test Worker X", "daily_rate": 450, "team": "ชุดไม้", "bank_name": "กสิกรไทย", "bank_account": "123-4-56789-0"},
+			{"worker_name": "_Test Worker X", "daily_rate": 450, "rate_from": "2026-11-01", "team": "ชุดไม้", "bank_name": "กสิกรไทย", "bank_account": "123-4-56789-0"},
 			project=self.project,
 		)
 		doc = frappe.get_doc("Daily Worker", created["name"])

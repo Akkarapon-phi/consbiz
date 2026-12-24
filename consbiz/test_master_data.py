@@ -45,6 +45,7 @@ class IntegrationTestMasterData(IntegrationTestCase):
 			master_data.save_doc("md-employees", frappe.as_json(data))
 
 	def test_item_uoms(self):
+		frappe.db.set_single_value("Stock Settings", "item_naming_by", "Naming Series")
 		for uom in ("_Test MD Kg", "_Test MD Bar"):
 			if not frappe.db.exists("UOM", uom):
 				frappe.get_doc({"doctype": "UOM", "uom_name": uom}).insert()

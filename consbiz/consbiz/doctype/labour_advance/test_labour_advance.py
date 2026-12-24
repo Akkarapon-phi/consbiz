@@ -24,7 +24,7 @@ REVIEWER = "_test_la_pm@example.com"
 PAYER = "_test_la_acc@example.com"
 REVIEWER2 = "_test_la_pm2@example.com"
 
-IGNORE_TEST_RECORD_DEPENDENCIES = ["Project", "Company", "Account", "Journal Entry", "Daily Worker"]
+IGNORE_TEST_RECORD_DEPENDENCIES = ["Project", "Company", "Account", "Journal Entry", "Daily Worker", "User"]
 
 
 class IntegrationTestLabourAdvance(IntegrationTestCase):

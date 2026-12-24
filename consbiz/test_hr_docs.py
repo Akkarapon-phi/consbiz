@@ -37,6 +37,7 @@ class IntegrationTestHrDocs(IntegrationTestCase):
 		self.assertEqual(view["doc"]["base"], 15000)
 
 	def test_wht_fills_employee_and_tax(self):
+		frappe.db.set_value("Company", COMPANY, "custom_company_address", "ที่อยู่บริษัททดสอบ")
 		data = hr_docs.get_doc("hr-wht", company=COMPANY)["doc"]
 		data.update(
 			employee=self.employee,

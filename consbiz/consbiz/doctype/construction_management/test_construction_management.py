@@ -793,6 +793,8 @@ class IntegrationTestConstructionProgress(IntegrationTestCase):
 		report.weather_lost_hours = 0
 		with self.assertRaises(frappe.ValidationError):
 			report.save()
+		report.reload()
+		report.has_weather_impact = 1
 		report.weather_lost_hours = 2.5
 		report.save()
 
@@ -822,6 +824,7 @@ class IntegrationTestConstructionProgress(IntegrationTestCase):
 		self.assertIn('class="pf-seg">งานเกร้าท์ · STA 1+045 - 1+025<', html)
 
 		# งานย่อยของงานที่ไม่อยู่ในรายงานไม่ได้
+		report.reload()
 		report.append("details", {"wbs": "9.9", "detail": "x"})
 		with self.assertRaises(frappe.ValidationError):
 			report.save()
@@ -873,7 +876,9 @@ class IntegrationTestConstructionProgress(IntegrationTestCase):
 	def test_daily_report_html_print(self):
 		from consbiz.site_docs import print_html_of
 
-		self.assertEqual(print_html_of("Daily Report"), {"format": "Daily Report", "copies": 0})
+		# แบบ HTML ที่แบ่งหน้าเอง (print_settings.HTML_FORMATS) ไม่ใช้หัวจดหมายของ Frappe
+		options = print_html_of("Daily Report", "Daily Report")
+		self.assertEqual((options["format"], options["copies"], options["fast_pdf"], options["no_letterhead"]), ("Daily Report", 0, 1, 1))
 
 	def test_daily_report_progress(self):
 		# ทุกงานอยู่วันที่ 2 พ.ย. แผนสะสม ณ 5 พ.ย. = 100% ยังไม่ตั้ง Baseline จึงเทียบแผนปัจจุบัน

@@ -14,6 +14,7 @@ MODULE = "consbiz.consbiz.report.concrete_usage_summary.concrete_usage_summary"
 def ticket(name, qty, employer=0):
 	return frappe._dict(
 		concrete_usage=name,
+		docstatus=1,
 		date="2026-11-04",
 		project="P",
 		wbs="1.1",

@@ -20,6 +20,8 @@ class IntegrationTestHrPayroll(IntegrationTestCase):
 		from hrms.payroll.doctype.salary_structure.test_salary_structure import make_salary_structure
 
 		frappe.set_user("Administrator")
+		frappe.db.set_single_value("Payroll Settings", "payroll_based_on", "Attendance")
+		frappe.db.set_single_value("Payroll Settings", "consider_unmarked_attendance_as", "Present")
 		self.start = getdate(get_first_day(add_months(nowdate(), -1)))
 		self.end = getdate(get_last_day(self.start))
 		self.month = str(self.start)[:7]

@@ -18,7 +18,7 @@ class IntegrationTestBarCutApp(IntegrationTestCase):
 	def new_plan(self, **values):
 		data = bar_cut_app.get_plan(project=self.project)["doc"]
 		data.update(bar_cut_app.get_setup()["defaults"])
-		data.update(title="คาน B1", stock=[], **values)
+		data.update({"title": "คาน B1", "stock": [], **values})
 		return data
 
 	def test_save_calculates_and_lists(self):

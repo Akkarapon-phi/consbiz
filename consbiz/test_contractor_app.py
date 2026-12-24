@@ -82,7 +82,11 @@ class IntegrationTestContractorApp(IntegrationTestCase):
 		frappe.set_user(CONTRACTOR)
 		view = contractor_app.get_agreement(self.agreement.name)
 		self.assertTrue(view["can_claim"])
-		self.assertEqual([a.name for a in contractor_app.get_home()["agreements"]], [self.agreement.name])
+		# สัญญาของเทสต์อื่นในคลาส (ผู้รับเหมาเดียวกัน) ยังไม่ rollback
+		names = [a.name for a in contractor_app.get_home()["agreements"]]
+		self.assertIn(self.agreement.name, names)
+		suppliers = frappe.get_all("Subcontract Agreement", {"name": ("in", names)}, pluck="supplier")
+		self.assertEqual(set(suppliers), {self.supplier})
 
 	def test_draft_send_return_approve(self):
 		frappe.set_user(CONTRACTOR)
@@ -154,7 +158,7 @@ class IntegrationTestContractorApp(IntegrationTestCase):
 		).insert()
 		frappe.set_user(CONTRACTOR)
 		self.assertRaises(frappe.PermissionError, contractor_app.get_claim, claim.name)
-		self.assertEqual(contractor_app.get_home()["claims"], [])
+		self.assertNotIn(claim.name, [c["name"] for c in contractor_app.get_home()["claims"]])
 		frappe.set_user("Administrator")
 		claim.submit()
 		frappe.set_user(CONTRACTOR)

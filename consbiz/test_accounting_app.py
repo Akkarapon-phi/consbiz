@@ -80,6 +80,7 @@ def make_invoice(amount=1000, wht=30):
 	pi.company = COMPANY
 	pi.supplier = SUPPLIER
 	pi.posting_date = nowdate()
+	pi.currency = "THB"
 	pi.set_posting_time = 1
 	pi.bill_no = frappe.generate_hash(length=8)
 	pi.append("items", {"item_code": ITEM, "qty": 1, "rate": amount, "expense_account": expense})

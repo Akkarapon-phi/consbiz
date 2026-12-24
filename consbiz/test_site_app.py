@@ -197,7 +197,7 @@ class IntegrationTestSiteApp(IntegrationTestCase):
 
 		result = site_app.get_report_list(self.project, "drq")
 		self.assertEqual([r.name for r in result["rows"]], [second, first])
-		self.assertEqual(result["rows"][0].status_label, "รออนุมัติ")
+		self.assertEqual(result["rows"][0].status_label, "ร่าง")  # บันทึกร่าง ยังไม่ส่งขออนุมัติ
 		self.assertEqual(result["print_limit"], site_app.BULK_PRINT_LIMIT)
 		self.assertEqual(site_app.get_report_list(self.project, "dr")["rows"], [])
 		self.assertRaises(frappe.ValidationError, site_app.get_report_list, self.project, "x")

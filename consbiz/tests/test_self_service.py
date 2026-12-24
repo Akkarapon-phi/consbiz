@@ -128,6 +128,8 @@ class IntegrationTestSelfService(IntegrationTestCase):
 		self.other_employee = make_employee(self.other, custom_project=None)
 		# B = ผู้อนุมัติ (Role Leave Approver) ไม่ประจำโครงการ จึงดูแลพนักงานทุกโครงการ
 		set_roles(self.other, self_service.APPROVER_ROLE)
+		# ผู้ใช้ทดสอบของ ERPNext มีทุก Role: เหลือ B เป็นผู้อนุมัติคนเดียว
+		frappe.db.delete("Has Role", {"role": self_service.APPROVER_ROLE, "parenttype": "User", "parent": ("!=", self.other)})
 		# ข้อมูลของเทสต์ก่อนหน้าในคลาสเดียวกันยังไม่ rollback
 		for doctype in ("Employee Checkin", "Leave Application", "Leave Allocation", "Salary Slip"):
 			for employee in (self.employee, self.other_employee):
@@ -418,7 +420,7 @@ class IntegrationTestSelfService(IntegrationTestCase):
 				"employee": self.employee,
 				"leave_type": leave_type,
 				"from_date": day.replace(month=1, day=1),
-				"to_date": day.replace(month=12, day=31),
+				"to_date": day.replace(year=day.year + 1, month=12, day=31),  # ปลายปีลาล่วงหน้าข้ามปีได้
 				"new_leaves_allocated": days,
 			}
 		).submit()

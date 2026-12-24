@@ -35,7 +35,7 @@ class IntegrationTestApprovals(IntegrationTestCase):
 				"employee": self.employee,
 				"leave_type": LEAVE_TYPE,
 				"from_date": day.replace(month=1, day=1),
-				"to_date": day.replace(month=12, day=31),
+				"to_date": day.replace(year=day.year + 1, month=12, day=31),  # ปลายปีลาล่วงหน้าข้ามปีได้
 				"new_leaves_allocated": 10,
 			}
 		).submit()

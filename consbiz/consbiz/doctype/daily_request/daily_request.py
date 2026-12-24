@@ -123,7 +123,8 @@ class DailyRequest(Document):
 			if flt(row.qty):
 				row.percent = flt(row.qty) / row.boq_qty * 100
 			else:
-				row.qty = flt(row.percent) * row.boq_qty / 100
+				row.percent = flt(row.percent)
+				row.qty = row.percent * row.boq_qty / 100
 			row.remaining_qty = flt(row.boq_qty - flt(row.previous_qty) - flt(row.qty), 6)
 		else:
 			row.qty = 0

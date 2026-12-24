@@ -26,6 +26,8 @@ IGNORE_TEST_RECORD_DEPENDENCIES = [
 
 class IntegrationTestDailyRequest(IntegrationTestCase):
 	def setUp(self):
+		if not frappe.db.exists("Labour Role", "ช่างไม้"):
+			frappe.get_doc({"doctype": "Labour Role", "role_name": "ช่างไม้"}).insert(ignore_permissions=True)
 		boq = frappe.new_doc("BOQ")
 		boq.naming_series = frappe.get_meta("BOQ").get_field("naming_series").options.split("\n")[0]
 		boq.date = "2026-11-02"
