@@ -101,7 +101,9 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 /* ปฏิทิน */
 .td-cal-page, .td-tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 /* แถวเลือกเดือน: ช่องเดือนกว้างคงที่ ปุ่มลูกศรไม่ขยับตามความยาวชื่อเดือน */
-.td-cal-top.is-month .ss-date { width: 168px; justify-content: center; }
+.td-cal-top.is-month .ss-date { width: 148px; justify-content: center; }
+.td-cal-top.is-month .ss-date-icon { display: none; }
+.td-cal-top.is-month .ss-date .ss-select-value { flex: 1; text-align: center; }
 .td-cal-top.is-month > .ss-btn { margin-left: auto; }
 .td-cal-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .td-mark { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ss-info); }
