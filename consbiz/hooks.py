@@ -413,7 +413,11 @@ after_install = "consbiz.install.after_install"
 # -------
 
 # บริษัททดสอบ (_Test Company) เมื่อไซต์ทดสอบยังไม่ผ่าน setup wizard (รันเฉพาะ bench run-tests)
-before_tests = "hrms.tests.test_utils.before_tests"
+# ภาษีไทยต้องมาก่อน: ข้อมูลทดสอบของ ERPNext สร้างใบแจ้งหนี้ของบริษัททดสอบทันทีที่โหลด
+before_tests = [
+	"erpnext_thailand.tests.utils.before_tests",
+	"hrms.tests.test_utils.before_tests",
+]
 
 # Extend DocType Class
 # ------------------------------
