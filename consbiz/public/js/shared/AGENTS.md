@@ -174,6 +174,11 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   `--ss-surface`, not the page background (seen on the user's phone), and a page cannot set it. So the bottom menu is docked in `--ss-surface` to blend with it.
   The value is baked in at install, so test by reinstalling. Bump the manifest `?v=` after editing it.
 - Generic lists: `KindList.vue` renders `mobile/KindListMobile.vue` on `lab_on`; optional per kind: `summary(rows)` (top card), `alert_tab`, `fab_label`.
+- Home (section `desktop`): `Desktop.vue` renders `mobile/HomeMobile.vue` on `lab_on`. Only the main bundle has the data, so Home opened from the Self Service
+  bundle reloads `/conserp/desktop`. "รอคุณทำ" rows are the `TODO` table in `mobile/home.js`: counts come from `state.summaries` (already loaded for menu badges),
+  `approve` / `self` are fetched by `HomeMobile.vue`. New kind of waiting work = one row there. Failed summaries show a retry strip, never "ไม่มีงานค้าง".
+- Shortcuts: every menu the user can open (`tab.when`) + create actions, keys `page/<view>`, `new/<kind>`, `self/<page>`, `module/<section>`. Saved per user as the default
+  `consbiz_home_shortcuts` (`site_app.save_home_shortcuts`, max 4; null = role default). Never rename keys; keys the user can no longer open are skipped.
 - Document view: `DocView.vue` keeps data, saving, sheets and actions; `mobile/DocViewMobile.vue` only renders (one `m` object). The bar is cut to 1 soft + 1 main
   action in `mobile_bar` (`SECOND` = priority), the rest goes to ⋯. Status pill text comes from `mobile/doc_note.js` (list and view).
 - `mobile/DocSumBar.vue` is the bottom bar of both view (`stacked`: total on its own line above the buttons) and form; the view shows the total nowhere else.

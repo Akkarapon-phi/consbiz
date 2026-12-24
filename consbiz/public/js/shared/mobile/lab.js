@@ -2,9 +2,11 @@
 // มีผลเฉพาะจอ <768 และหมวดใน LAB_SECTIONS หน้าอื่นใช้แบบเดิมทั้งหมด
 import { computed, ref, watch } from "vue";
 import { state } from "../api.js";
+import { app } from "../app.js";
 
 const KEY = "consbiz.lab.mobile";
-const LAB_SECTIONS = ["purchase"];
+// desktop = Home (เฉพาะ bundle หลัก: Self Service พาไป Home ของ bundle หลักใน Desktop.vue)
+const LAB_SECTIONS = ["purchase", "desktop"];
 // แถบสถานะของเครื่อง = สีพื้นหน้า (--ss-bg ใน styles/13-mobile-lab.css) ตามโหมดสี
 const PAGE = { light: "#f3f3f7", dark: "#121212" };
 
@@ -29,7 +31,11 @@ export function set_lab(value) {
 const mq = window.matchMedia("(max-width: 767px)");
 const narrow = ref(mq.matches);
 mq.addEventListener("change", () => (narrow.value = mq.matches));
-export const lab_on = computed(() => lab.value && narrow.value && LAB_SECTIONS.includes(state.section));
+export const lab_on = computed(
+	() => lab.value && narrow.value && LAB_SECTIONS.includes(state.section) && (state.section !== "desktop" || app.key === "site")
+);
+// มือถือที่เปิดสวิตช์อยู่ ไม่ว่าอยู่หมวดไหน
+export const lab_phone = () => lab.value && narrow.value;
 
 // AppShell เรียกครั้งเดียว: html[data-lab] (CSS) + สีแถบสถานะของเครื่องให้ต่อกับหัว
 export function install_lab() {

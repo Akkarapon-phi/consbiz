@@ -19,6 +19,9 @@
 หมวดที่ผู้ใช้เห็น = หมวดที่มีสิทธิ์อ่าน/สร้างเอกสารอย่างน้อย 1 ชนิด (SECTIONS) ทุก API ยังตรวจสิทธิ์ของเอกสารเอง
 """
 
+import json
+import re
+
 import frappe
 from frappe import _
 from frappe.query_builder import Case
@@ -324,7 +327,38 @@ def boot_data():
 	from consbiz import form_actions
 
 	boot["duplicate"] = form_actions.duplicable()
+	boot["home_shortcuts"] = home_shortcuts()
 	return boot
+
+
+# ---------------------------------------------------------------- ทางลัดบน Home มือถือ (shared/mobile/home.js)
+
+HOME_SHORTCUTS_KEY = "consbiz_home_shortcuts"
+MAX_HOME_SHORTCUTS = 4
+
+
+def home_shortcuts():
+	"""ทางลัดที่ผู้ใช้เลือกไว้ (None = ยังไม่เคยเลือก หน้าเว็บใช้ค่าเริ่มต้น) สิทธิ์ของแต่ละหน้าตรวจตอนแสดงและตอนเปิด"""
+	saved = frappe.defaults.get_user_default(HOME_SHORTCUTS_KEY)
+	return frappe.parse_json(saved) if saved else None
+
+
+@frappe.whitelist(methods=["POST"])
+def save_home_shortcuts(keys=None):
+	"""เก็บทางลัดของผู้ใช้ที่ล็อกอิน keys ว่าง = กลับเป็นค่าเริ่มต้น"""
+	if frappe.session.user == "Guest":
+		frappe.throw(_("กรุณาเข้าสู่ระบบ"), frappe.PermissionError)
+	keys = frappe.parse_json(keys) if keys else None
+	if keys is None:
+		frappe.defaults.clear_user_default(HOME_SHORTCUTS_KEY)
+		return None
+	valid = isinstance(keys, list) and all(
+		isinstance(key, str) and re.fullmatch(r"[a-z]+/[a-z0-9_-]{1,40}", key) for key in keys
+	)
+	if not valid or len(keys) > MAX_HOME_SHORTCUTS or len(set(keys)) != len(keys):
+		frappe.throw(_("ทางลัดไม่ถูกต้อง"))
+	frappe.defaults.set_user_default(HOME_SHORTCUTS_KEY, json.dumps(keys))
+	return keys
 
 
 def check_project(project):

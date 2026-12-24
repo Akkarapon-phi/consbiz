@@ -80,6 +80,27 @@ class IntegrationTestSiteApp(IntegrationTestCase):
 		# คืนเฉพาะช่องที่กำหนด ไม่มีช่องอื่นของ User ติดมา
 		self.assertEqual(set(profile), set(site_app.PROFILE_FIELDS))
 
+	def test_home_shortcuts(self):
+		self.addCleanup(frappe.set_user, frappe.session.user)
+		frappe.set_user("test@example.com")
+		site_app.save_home_shortcuts(None)
+		self.assertIsNone(site_app.home_shortcuts())
+		site_app.save_home_shortcuts('["page/po", "new/mr"]')
+		self.assertEqual(site_app.home_shortcuts(), ["page/po", "new/mr"])
+		# เอาออกหมด = ว่าง ไม่ใช่ค่าเริ่มต้น
+		site_app.save_home_shortcuts("[]")
+		self.assertEqual(site_app.home_shortcuts(), [])
+		# เป็นของผู้ใช้คนนั้นเท่านั้น
+		site_app.save_home_shortcuts('["page/po"]')
+		frappe.set_user("test1@example.com")
+		self.assertIsNone(site_app.home_shortcuts())
+		for bad in ('["a/1","a/2","a/3","a/4","a/5"]', '["page/po","page/po"]', '["<b>"]', '{"a": 1}', "[1]"):
+			with self.assertRaises(frappe.ValidationError):
+				site_app.save_home_shortcuts(bad)
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			site_app.save_home_shortcuts("[]")
+
 	def test_apps_follow_permissions(self):
 		# มีจัดซื้อของออฟฟิศก็ยังเห็นขอซื้อของหน้างาน
 		self.assertIn("buy", [m["section"] for m in site_app.app_modules(site_app.sections_by_app())])

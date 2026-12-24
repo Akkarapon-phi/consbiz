@@ -294,6 +294,7 @@
 			:company="() => (company_picker = true)"
 			@close="drawer = false"
 		/>
+		<MeSheet v-if="lab_on && desktop" :open="me_open" :items="user_groups.flatMap((g) => g.items)" @close="me_open = false" />
 		<ConfirmDialog />
 
 		<div class="ss-toasts" aria-live="polite">
@@ -339,6 +340,8 @@
 import { install_overlay_scroll } from "./overlay_scroll.js";
 import { install_lab, lab_on } from "./mobile/lab.js";
 import AppDrawer from "./mobile/AppDrawer.vue";
+import MeSheet from "./mobile/MeSheet.vue";
+import { has_module } from "./mobile/home.js";
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import Icon from "./components/Icon.vue";
 import Sheet from "./components/Sheet.vue";
@@ -412,7 +415,10 @@ const ready = computed(
 // มือถือ: แถบล่างเฉพาะหน้าหลักของเมนู (หน้าแรกไม่มี)
 // หมวดที่มีเมนูเดียว (เช่น แผนการตัด) ไม่มีแถบล่าง ชื่อหมวดอยู่บนแถบบนแล้ว
 const show_nav = computed(
-	() => is_tab(state.route.view) && has_shell.value && !desktop.value && mobile_tabs.value.length > 1
+	() =>
+		is_tab(state.route.view) &&
+		has_shell.value &&
+		(desktop.value ? lab_on.value : mobile_tabs.value.length > 1)
 );
 
 // tab.when(boot) = เมนูที่เห็นตามสิทธิ์ (ไม่มี when = ทุกคน)
@@ -474,9 +480,10 @@ const group_members = (group) => all_tabs.value.filter((t) => t.group === group)
 const group_label = (group) => section.value?.groups?.[group]?.label || "";
 const group_sheet = ref(null);
 // แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰)
-const nav_look = (tab) => (lab_on.value && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
+const nav_look = (tab) => (lab_on.value && !desktop.value && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
 function tap_nav(tab) {
-	if (tab.view === MORE) more_open.value = true;
+	if (tab.run) tab.run();
+	else if (tab.view === MORE) more_open.value = true;
 	else if (tab.menu)
 		group_sheet.value = { group: tab.group, label: group_label(tab.group), tabs: group_members(tab.group) };
 	else open_tab(tab.view);
@@ -505,7 +512,24 @@ const MORE = "__more";
 const more_open = ref(false);
 const more_tabs = computed(() => (mobile_tabs.value.length > NAV_MAX ? mobile_tabs.value.slice(NAV_MAX - 1) : []));
 const more_active = computed(() => more_tabs.value.some((t) => t.view === active_view.value));
+// Home แบบใหม่มีเมนูล่างของตัวเอง (อนุมัติ = เฉพาะผู้มีสิทธิ์ ตัวเลขโหลดใน HomeMobile.vue)
+const me_open = ref(false);
+const home_tabs = computed(() =>
+	[
+		{ view: "desktop", label: "Home", icon: "home" },
+		has_module("approve") && {
+			view: "__approve",
+			label: "อนุมัติ",
+			icon: "clipboard-check",
+			badge: state.summaries.approve?.total || 0,
+			badge_tone: "is-danger",
+			run: () => (window.location.href = "/conserp/approve"),
+		},
+		{ view: "__me", label: "ฉัน", icon: "user", menu: true, run: () => (me_open.value = true) },
+	].filter(Boolean)
+);
 const nav_tabs = computed(() => {
+	if (desktop.value) return home_tabs.value;
 	if (!more_tabs.value.length) return mobile_tabs.value;
 	const badge = more_tabs.value.reduce((sum, t) => sum + (Number(t.badge) || 0), 0);
 	const more = {

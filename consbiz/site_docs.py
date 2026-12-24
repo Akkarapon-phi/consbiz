@@ -635,6 +635,13 @@ def get_summary(section, project=None, scope="project", company=None):
 			"po_bill": count_and_sum(
 				"po", scoped("po", {"docstatus": 1, "status": "To Bill"}), "grand_total"
 			),
+			# เลยกำหนดส่ง (งานรอทำบน Home มือถือแบบใหม่)
+			"po_late": count_and_sum(
+				"po",
+				scoped("po", {**PO_RECEIVE, "schedule_date": ("<", today)}),
+				"grand_total",
+				oldest="schedule_date",
+			),
 			"pi_unpaid": count_and_sum("pi", scoped("pi", DOCS["pi"]["todo"]), "outstanding_amount"),
 			"pi_overdue": count_and_sum(
 				"pi", scoped("pi", {**DOCS["pi"]["todo"], "due_date": ("<", today)}), "outstanding_amount"

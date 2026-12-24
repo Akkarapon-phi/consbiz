@@ -38,6 +38,7 @@
 			<Icon name="chevron-left" :size="20" :stroke="2.4" />
 		</button>
 		<div class="ss-topbar-title">
+			<slot name="title">
 			<small v-if="lab_on && !back_to" class="ss-topbar-section">{{ section.label }}</small>
 			<div class="ss-topbar-main" :title="title">
 				<span v-if="breadcrumb" class="ss-topbar-crumb">{{ breadcrumb }}<span aria-hidden="true">›</span></span>{{ title }}
@@ -45,6 +46,7 @@
 			<div v-if="subtitle && !(lab_on && !back_to)" class="ss-topbar-sub" :class="{ 'is-project': sub_is_project }">
 				{{ subtitle }}
 			</div>
+			</slot>
 			<!-- ป้ายสถานะของเอกสาร (หน้าดู/ฟอร์ม) ต่อจากเลขที่ -->
 			<slot name="status" />
 		</div>
