@@ -1,24 +1,25 @@
 <!-- ปฏิทินเดือน: งานตามกำหนดเสร็จ + วันหยุด วันลา ของเข้า (project_todo.get_calendar) แสดงทั้งหมดเสมอ ไม่มีปุ่มเปิดปิด (ตกลง 2026-12-24)
-     สี: งาน = น้ำเงิน เลยกำหนด = แดง เสร็จ = เขียว ลา = เหลือง ของเข้า = น้ำตาล วันหยุด = เลขแดง (จอกว้างมีพื้นช่องสีอ่อนด้วย)
+     จุด/แถบ: งาน = น้ำเงิน เลยกำหนด = แดง เสร็จ = เขียว ของเข้า = น้ำตาล  เลขวัน: วันหยุด = แดง มีคนลา = เหลือง (จอกว้างมีพื้นช่องสีอ่อนด้วย)
+     แสดง 6 สัปดาห์เสมอ เปลี่ยนเดือนแล้วของด้านล่างไม่ขยับ
      จอแคบ: จุดเดียวต่อชนิด งานหลายเรื่องใช้สีของเรื่องที่ต้องสนใจก่อน แตะวัน = เห็นครบด้านล่าง -->
 <template>
 	<div class="td-cal-page">
-		<div class="td-cal-top">
+		<div class="td-cal-top is-month">
 			<MonthNav v-model="month" />
 			<button type="button" class="ss-btn ss-btn--ghost" @click="go_today">วันนี้</button>
 		</div>
 		<div class="td-cal">
 			<span v-for="d in DOW" :key="d" class="td-cal-dow">{{ d }}</span>
-			<button v-for="c in cells" :key="c.date" type="button" :class="{ 'is-out': !c.date.startsWith(month), 'is-today': c.date === today, 'is-active': c.date === day, 'is-holiday': c.holiday }" :aria-pressed="c.date === day" :aria-label="[thai_date(c.date), c.holiday, `งาน ${c.tasks.length}`, ...c.others.map((o) => o.text)].filter(Boolean).join(' ')" @click="day = c.date">
+			<button v-for="c in cells" :key="c.date" type="button" :class="{ 'is-out': !c.date.startsWith(month), 'is-today': c.date === today, 'is-active': c.date === day, 'is-holiday': c.holiday, 'is-leave': !c.holiday && c.leave }" :aria-pressed="c.date === day" :aria-label="[thai_date(c.date), c.holiday, `งาน ${c.tasks.length}`, ...c.others.map((o) => o.text)].filter(Boolean).join(' ')" @click="day = c.date">
 				<b>{{ Number(c.date.slice(8)) }}</b>
 				<small v-if="c.holiday" class="td-holiday">{{ c.holiday }}</small>
 				<span v-for="i in c.tasks.slice(0, 3)" :key="i.name" class="td-chip" :class="[`is-${i.tone}`, { 'is-off': i.off }]">{{ i.title }}</span>
 				<small v-if="c.tasks.length > 3">+{{ c.tasks.length - 3 }} งาน</small>
 				<span v-for="o in c.others" :key="o.kind" class="td-chip" :class="`is-${o.kind}`">{{ o.text }}</span>
-				<span class="td-marks"><i v-if="c.dot" class="td-mark" :class="`is-${c.dot}`"></i><i v-for="o in c.others" :key="o.kind" class="td-mark" :class="`is-${o.kind}`"></i></span>
+				<span class="td-marks"><i v-if="c.dot" class="td-mark" :class="`is-${c.dot}`"></i><i v-if="c.delivery" class="td-mark is-delivery"></i></span>
 			</button>
 		</div>
-		<p class="td-legend" aria-hidden="true"><span><i class="td-mark"></i>งาน</span><span><i class="td-mark is-rose"></i>เลยกำหนด</span><span><i class="td-mark is-green"></i>เสร็จ</span><span><i class="td-mark is-leave"></i>ลา</span><span><i class="td-mark is-delivery"></i>ของเข้า</span></p>
+		<p class="td-legend" aria-hidden="true"><span><i class="td-mark"></i>งาน</span><span><i class="td-mark is-rose"></i>เลยกำหนด</span><span><i class="td-mark is-green"></i>เสร็จ</span><span><i class="td-mark is-delivery"></i>ของเข้า</span><span><b class="is-holiday">31</b>วันหยุด</span><span><b class="is-leave">31</b>มีคนลา</span></p>
 		<section>
 			<h2 class="td-h">{{ thai_date(day, { year: true }) }} <small>{{ day_rows.length + day_others.length }}</small></h2>
 			<TodoRows v-if="day_rows.length" :rows="day_rows" :users="users" :today="today" :hide_project="hide_project" people @done="$emit('done', $event)" />
@@ -61,13 +62,10 @@ watch(month, (value) => {
 	else if (!day.value.startsWith(value)) day.value = props.today.startsWith(value) ? props.today : `${value}-01`;
 });
 
-// เต็มสัปดาห์ อาทิตย์–เสาร์
 const range = computed(() => {
 	const first = `${month.value}-01`;
 	const start = add_day(first, -dow(first));
-	const [y, m] = month.value.split("-").map(Number);
-	const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-	return { start, end: add_day(last, 6 - dow(last)) };
+	return { start, end: add_day(start, 41) };
 });
 let request = 0;
 watch(
@@ -94,6 +92,8 @@ const cells = computed(() => {
 		out.push({
 			date,
 			tasks,
+			leave: here.some((o) => o.kind === "leave"),
+			delivery: here.some((o) => o.kind === "delivery"),
 			dot: ["rose", "blue", "green"].find((tone) => tasks.some((x) => x.tone === tone)),
 			holiday: here.filter((o) => o.kind === "holiday").map((o) => o.title).join(", "),
 			others: ["leave", "delivery"].flatMap((kind) => {

@@ -61,6 +61,15 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 .m-page.m-body:has(.td-week) { padding-bottom: 72px; }
 .td-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; color: var(--ss-text-2); font-weight: 600; }
 
+/* ตัวกรองแผ่นเดียว (แบบใหม่) */
+.td-filters { display: grid; gap: 18px; }
+.td-filters h3 { margin: 0 0 6px; color: var(--ss-muted); font-size: var(--ss-fs); font-weight: 600; }
+.td-filters section > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.td-filters .ss-choice { min-height: 44px; padding: 0 16px; }
+[data-lab] .td-filters .ss-choice:not(.is-active) { background: var(--ss-field); }
+.td-filter { position: relative; }
+.td-filter i { position: absolute; top: 4px; right: 2px; min-width: 17px; padding: 0 4px; border-radius: 99px; color: var(--m-on-gold); background: var(--m-gold); font: 700 11px/17px Inter, sans-serif; text-align: center; }
+
 /* ปุ่มเลือกมุมมอง */
 .td-modes { display: flex; gap: 2px; padding: 3px; border-radius: var(--m-ctl, var(--ss-radius-sm)); background: var(--ss-field); }
 .td-modes button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: var(--m-ctl, 8px); color: var(--ss-text-2); font-weight: 500; white-space: nowrap; }
@@ -91,13 +100,15 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 
 /* ปฏิทิน */
 .td-cal-page, .td-tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* แถวเลือกเดือน: ช่องเดือนกว้างคงที่ ปุ่มลูกศรไม่ขยับตามความยาวชื่อเดือน */
+.td-cal-top.is-month .ss-date { width: 168px; justify-content: center; }
+.td-cal-top.is-month > .ss-btn { margin-left: auto; }
 .td-cal-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .td-mark { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ss-info); }
 .td-mark.is-rose { background: var(--ss-danger); }
 .td-mark.is-green { background: var(--ss-success); }
-.td-mark.is-leave { background: var(--ss-accent); }
 .td-mark.is-delivery { background: var(--ss-earth); }
-.td-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 4px; color: var(--ss-muted); font-size: var(--ss-fs); }
+.td-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 4px; color: var(--ss-muted); font-size: var(--ss-fs); }
 .td-legend span { display: flex; align-items: center; gap: 6px; }
 .td-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--ss-border); border-radius: var(--m-radius, var(--ss-radius)); background: var(--ss-surface); }
 [data-lab] .td-cal { padding: 6px; border: 0; }
@@ -108,7 +119,13 @@ button.td-tap:hover .td-dot { border-color: var(--ss-success); color: var(--ss-s
 .td-cal > .is-active { background: var(--ss-brand-soft); }
 .td-cal > .is-out > * { opacity: 0.45; }
 .td-cal b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; }
-@media (min-width: 768px) { .td-cal > .is-holiday:not(.is-active) { background: color-mix(in srgb, var(--ss-danger) 7%, transparent); } }
+@media (min-width: 768px) {
+	.td-cal > .is-active { background: none; box-shadow: inset 0 0 0 2px var(--ss-brand); }
+	.td-cal > .is-holiday { background: color-mix(in srgb, var(--ss-danger) 7%, transparent); }
+	.td-cal > .is-leave { background: color-mix(in srgb, var(--ss-accent) 13%, transparent); }
+}
+.td-cal .is-leave:not(.is-today) > b, .td-legend .is-leave { color: var(--ss-day-leave); }
+.td-legend .is-holiday { color: var(--ss-danger); }
 .td-cal .is-holiday:not(.is-today) > b { color: var(--ss-danger); }
 .td-cal small.td-holiday { overflow: hidden; color: var(--ss-danger); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .td-cal .is-today > b { color: var(--ss-on-brand); background: var(--ss-brand-fill); }

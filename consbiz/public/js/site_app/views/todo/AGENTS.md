@@ -18,11 +18,12 @@ Backend `consbiz/project_todo.py`, DocTypes `Project Todo` + `Project Todo Assig
   `todo-all` (all projects, own project filter) and `pm-todo` (menu in the project section, selected project) = `TodoAll.vue` with 4 views over the same rows and
   filters: list, board, calendar, timeline. Last view is kept in `consbiz.todo.mode`. Timeline only ≥768px. No separate calendar page and no Inbox view.
 - New mobile look: `todo` belongs to Home (Home bottom bar). `todo-all` is its own app: back arrow, bottom bar = its views + "รอตรวจ" (the `review` tab), set through
-  `inject("page_nav")` (AppShell) and cleared on unmount; people filter is an icon next to the tabs. Home grid and ☰ open `todo-all` (`open_module` in `mobile/home.js`).
+  `inject("page_nav")` (AppShell) and cleared on unmount; all filters (scope, project, person) are in one sheet behind the filter icon, the active ones are written under the title. Home grid and ☰ open `todo-all` (`open_module` in `mobile/home.js`).
   Elsewhere the views are the `ViewModes` buttons.
 - Moving between steps from a row circle or a dragged card goes through `move_action` / `finish` in `todo.js`; only a reviewer can drop on "เสร็จ".
 - Timeline bar = `start_date` (optional, falls back to the assigned date) → `due_date`; no due date = open-ended bar up to today.
 - Calendar also shows holidays, approved leave and PO deliveries (`project_todo.get_calendar`, only what the user can read), always, without switches
-  (user, 2026-12-24). Invoices due were removed: only accounting cares and they have their own pages. Colours: task blue, overdue red, done green, leave yellow,
-  delivery brown (`--ss-earth`), holiday = red number (tinted cell only ≥768px). Phones show one dot per kind (tasks: overdue > open > done). Leave is not tied to a project.
+  (user, 2026-12-24). Invoices due were removed: only accounting cares and they have their own pages. Dots/labels: task blue, overdue red, done green,
+  delivery brown (`--ss-earth`). Day number: holiday red, someone on leave yellow (`--ss-day-leave`), no dot for either; cells are tinted only ≥768px. Phones show one
+  dot per kind (tasks: overdue > open > done). Always 6 weeks and a fixed-width month box, so nothing moves when the month changes. Leave is not tied to a project.
 - Reminders: `remind_due` (daily): on the due date, 1 day late, then every 7 days.
