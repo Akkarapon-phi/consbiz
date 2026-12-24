@@ -25,6 +25,8 @@ class IntegrationTestApprovals(IntegrationTestCase):
 		self.employee = make_employee(EMPLOYEE, custom_project=self.project)
 		# ผู้อนุมัติใบลา/ลงเวลา = Role Leave Approver (ไม่ใช้ leave_approver / Reports To ของพนักงาน)
 		set_roles(APPROVER, self_service.APPROVER_ROLE)
+		# ผู้ใช้ทดสอบของ ERPNext มีทุก Role: เหลือผู้อนุมัติของเทสต์นี้คนเดียว
+		frappe.db.delete("Has Role", {"role": self_service.APPROVER_ROLE, "parenttype": "User", "parent": ("!=", APPROVER)})
 		make_user(OUTSIDER)
 		for doctype in ("Leave Application", "Leave Allocation", "Leave Ledger Entry", "Employee Checkin"):
 			frappe.db.delete(doctype, {"employee": ("in", [self.employee, self.approver_employee])})
@@ -79,7 +81,7 @@ class IntegrationTestApprovals(IntegrationTestCase):
 		# เมนูย่อยรายโมดูล + หน้าของโมดูลถามแบบเงียบ (ไม่มีสิทธิ์ = ค่าว่าง ไม่ error)
 		self.assertEqual(len(self.as_user(APPROVER, approvals.get_inbox, "hr")["leave"]), 1)
 		self.assertRaises(frappe.ValidationError, self.as_user, APPROVER, approvals.get_inbox, "unknown")
-		self.assertEqual(self.as_user(OUTSIDER, approvals.get_inbox, "hr", 1), {"can": {"leave": False, "checkin": False, "advance": False, "claim": False}})
+		self.assertEqual(self.as_user(OUTSIDER, approvals.get_inbox, "hr", 1), {"can": {"leave": False, "checkin": False, "attendance": False, "advance": False, "claim": False}})
 
 	def test_leave_approval(self):
 		name = self.apply()

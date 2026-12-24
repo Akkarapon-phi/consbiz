@@ -9,7 +9,7 @@ from frappe.tests import IntegrationTestCase
 from consbiz import web_push
 
 SUB = {
-	"endpoint": "https://push.example.invalid/send/abc",
+	"endpoint": "https://fcm.googleapis.com/fcm/send/_test-abc",
 	"keys": {"p256dh": "BTestKey", "auth": "TestAuth"},
 }
 

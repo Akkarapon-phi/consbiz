@@ -302,7 +302,8 @@ class IntegrationTestDailyRequest(IntegrationTestCase):
 		# แบบ HTML แบ่งหน้าเอง (หน้าตัวอย่างในแอป ไม่ต้องสร้าง PDF ก่อน) งานย่อยอยู่ใต้แถวงาน เวลาทำงานเป็น HH:MM
 		from consbiz.site_docs import print_html_of
 
-		self.assertEqual(print_html_of("Daily Request"), {"format": "Daily Request", "copies": 0})
+		options = print_html_of("Daily Request")
+		self.assertEqual((options["format"], options["copies"], options["fast_pdf"]), ("Daily Request", 0, 1))
 		self.assertIn('id="ec-src"', html)
 		request.start_time, request.end_time = "8:00:00", "17:00:00"
 		request.append("details", {"wbs": "1.1", "detail": "ผูกเหล็ก", "remarks": "STA 1+000 - 1+020", "qty": 2, "uom": "ตัน"})

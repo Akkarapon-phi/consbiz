@@ -184,6 +184,9 @@ class IntegrationTestSaraban(IntegrationTestCase):
 		name = self.letter_out()
 		self.assertRaises(frappe.ValidationError, saraban.assign_doc, "letters-out", name, "Guest")
 		approver = make_approver()
+		# Role Approver เปิดหนังสือออกไม่ได้ ต้องได้สิทธิ์ก่อนจึงมอบหมายให้ได้
+		self.assertRaises(frappe.ValidationError, saraban.assign_doc, "letters-out", name, approver)
+		frappe.get_doc("User", approver).add_roles("Admin Officer")
 		data = saraban.assign_doc("letters-out", name, approver)
 		data = saraban.remove_assignment("letters-out", name, data["assignments"][0]["name"])
 		self.assertEqual(data["assignments"], [])

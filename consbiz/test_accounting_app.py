@@ -71,6 +71,22 @@ def setup_accounting_masters():
 	return wht_account
 
 
+def make_address(doctype, name):
+	"""หนังสือรับรองหัก ณ ที่จ่ายบังคับที่อยู่ของบริษัทและผู้ขาย"""
+	if not accounting_app.party_addresses(doctype, name):
+		frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": name,
+				"address_type": "Billing",
+				"address_line1": "1 ถนนทดสอบ",
+				"city": "กรุงเทพฯ",
+				"country": "Thailand",
+				"links": [{"link_doctype": doctype, "link_name": name}],
+			}
+		).insert(ignore_permissions=True)
+
+
 def make_invoice(amount=1000, wht=30):
 	wht_account = setup_accounting_masters()
 	expense = frappe.db.get_value(
@@ -108,6 +124,8 @@ class IntegrationTestAccountingApp(IntegrationTestCase):
 		return defaults, accounting_app.make_payment("pi", pi.name, json.dumps(data), 1)
 
 	def test_pay_invoice_with_wht_then_certificate(self):
+		make_address("Company", COMPANY)
+		make_address("Supplier", SUPPLIER)
 		pi = make_invoice()
 		defaults, result = self.pay(pi)
 		row = defaults["deductions"][0]

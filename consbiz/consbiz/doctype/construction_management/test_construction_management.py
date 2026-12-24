@@ -824,7 +824,7 @@ class IntegrationTestConstructionProgress(IntegrationTestCase):
 		self.assertIn('class="pf-seg">งานเกร้าท์ · STA 1+045 - 1+025<', html)
 
 		# งานย่อยของงานที่ไม่อยู่ในรายงานไม่ได้
-		report.reload()
+		report = frappe.get_doc("Daily Report", report.name)  # get_print(doc=) ติดธง in_print ให้ตัวเดิม บันทึกไม่ได้อีก
 		report.append("details", {"wbs": "9.9", "detail": "x"})
 		with self.assertRaises(frappe.ValidationError):
 			report.save()

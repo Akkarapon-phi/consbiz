@@ -23,6 +23,7 @@ def ticket(name, qty, employer=0):
 		concrete_item="C",
 		concrete_item_name="คอนกรีต 240 ksc",
 		supplier="S",
+		supplier_name="S",
 		planned_qty=10,
 		ticket_no=f"T{qty}",
 		qty=qty,

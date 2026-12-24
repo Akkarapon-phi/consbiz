@@ -17,6 +17,19 @@ from consbiz.consbiz.doctype.construction_management.construction_management imp
 from consbiz.test_store_app import setup_store
 from consbiz.tests.utils import insert_boq
 
+PRINT_PDF = "consbiz.consbiz.doctype.construction_management.print_pdf"
+
+
+def blank_pdf():
+	from io import BytesIO
+
+	from pypdf import PdfWriter
+
+	writer, output = PdfWriter(), BytesIO()
+	writer.add_blank_page(100, 100)
+	writer.write(output)
+	return output.getvalue()
+
 
 def make_plan(project):
 	boq = frappe.new_doc("BOQ")
@@ -206,11 +219,12 @@ class IntegrationTestSiteApp(IntegrationTestCase):
 		names = json.dumps([first, second])
 		with (
 			patch("frappe.utils.print_format.validate_print_permission") as permission,
-			patch("frappe.get_print") as get_print,
+			patch("consbiz.print_settings.standalone_html", return_value="") as html,
+			patch(f"{PRINT_PDF}.render_pdf", return_value=blank_pdf()),
 		):
 			site_app.reports_pdf("Daily Request", names)
 		self.assertEqual(permission.call_count, 2)
-		self.assertEqual([c.args[:3] for c in get_print.call_args_list], [
+		self.assertEqual([c.args[:3] for c in html.call_args_list], [
 			("Daily Request", first, "Daily Request"),
 			("Daily Request", second, "Daily Request"),
 		])
