@@ -92,7 +92,7 @@ import TopBar from "../../../shared/components/TopBar.vue";
 import DocAttachments from "../../../shared/docs/DocAttachments.vue";
 import { ask, call, go, initials, show_error, state, thai_date, toast, tone } from "../../../shared/api.js";
 import { open_document } from "../../../shared/notifications.js";
-import { act, API, date_time, duration, STEPS } from "./todo.js";
+import { act, API, close_note, date_time, duration, STEPS } from "./todo.js";
 
 const reload_summary = inject("reload_summary");
 const name = state.route.params.name;
@@ -137,7 +137,9 @@ const step = (action, message, note) => run("set_status", { action, note }, mess
 async function submit() {
 	const left = doc.value.items.filter((i) => !i.done).length;
 	const self = doc.value.can.finish_now;
-	if (left && !(await ask(`ยังมีรายการย่อยที่ไม่ได้ติ๊ก ${left} รายการ`, { title: self ? "ปิดงานเลยไหม?" : "ส่งตรวจเลยไหม?", ok: self ? "ปิดงาน" : "ส่งตรวจ" }))) return;
+	const others = self && doc.value.assignees.some((a) => a.user !== doc.value.assigned_by.user);
+	const note = close_note(left, others);
+	if (note && !(await ask(note, { title: self ? "ปิดงานเลยไหม?" : "ส่งตรวจเลยไหม?", ok: self ? "ปิดงาน" : "ส่งตรวจ" }))) return;
 	step("submit", self ? "ปิดงานแล้ว" : `ส่งให้ ${doc.value.assigned_by.name} ตรวจแล้ว`);
 }
 async function rework() {
@@ -174,7 +176,7 @@ const actions = computed(() => {
 		can.review && { key: "send_back", label: "ต้องแก้", icon: "undo", tone: "soft", onClick: () => (reworking.value = true) },
 		can.review && { key: "approve", label: "ผ่าน จบงาน", icon: "check", tone: "primary", onClick: () => step("approve", "จบงานแล้ว") },
 		can.start && { key: "start", label: "เริ่มทำ", icon: "clock", tone: "soft", onClick: () => step("start", "เริ่มทำแล้ว") },
-		can.submit && { key: "send", label: can.finish_now ? "ทำเสร็จแล้ว" : "ทำเสร็จ ส่งตรวจ", icon: can.finish_now ? "check" : "send", tone: "primary", onClick: submit },
+		can.submit && { key: "send", label: can.finish_now ? "เสร็จแล้ว ปิดงาน" : "ทำเสร็จ ส่งตรวจ", icon: can.finish_now ? "check" : "send", tone: "primary", onClick: submit },
 		can.reopen && { key: "reopen", label: "เปิดงานอีกครั้ง", icon: "undo", tone: "soft", onClick: () => step("reopen", "เปิดงานอีกครั้งแล้ว") },
 	];
 });

@@ -5,7 +5,8 @@
 
 - ผู้รับผิดชอบได้หลายคน ช่วยกันทำงานเดียว (แถวแรก = คนหลัก) รายการย่อยแบบติ๊กคิดเป็น %
 - ขั้นตอน: ต้องทำ (Open) → กำลังทำ (Working) → รอตรวจ (To Review) → เสร็จ (Done) หรือส่งกลับแก้ (Working + rework_count)
-  ผู้รับกดเสร็จ = ส่งตรวจ ผู้สั่งหรือผู้จัดการโครงการเป็นคนตรวจ งานที่สั่งตัวเองคนเดียวจบได้เลย (ไม่มีใครให้ตรวจ)
+  ผู้รับกดเสร็จ = ส่งตรวจ ผู้สั่งหรือผู้จัดการโครงการเป็นคนตรวจ ผู้สั่งกดเสร็จเอง = จบเลย (ตัวเองเป็นคนตรวจอยู่แล้ว)
+  ส่งแล้วไม่มีคนตรวจ: REVIEW_DAYS วันเตือนผู้สั่ง ESCALATE_DAYS วันแจ้งผู้จัดการโครงการด้วย
 - เห็นงาน: ผู้สั่ง ผู้รับผิดชอบ และทุกคนที่อ่านโครงการนั้นได้ (hooks: permission_query_conditions / has_permission)
 - แก้ มอบหมายใหม่ ลบ: ผู้สั่ง / ผู้จัดการโครงการ  ติ๊ก เพิ่มรายการย่อย ส่งตรวจ: ผู้รับผิดชอบด้วย  ความเห็น: ทุกคนที่เห็นงาน
 - เวลาที่ใช้ = เวลาตามปฏิทินตั้งแต่สั่งจนถึงตอนนี้ หรือจนผ่านการตรวจ (รวมช่วงรอตรวจและวันหยุด)
@@ -37,6 +38,8 @@ LIST_LIMIT = 500
 DONE_DAYS = 60
 MAX_ITEMS = 100
 MAX_ASSIGNEES = 20
+REVIEW_DAYS = 2
+ESCALATE_DAYS = 5
 
 
 # ---------------------------------------------------------------- สิทธิ์
@@ -263,8 +266,7 @@ def get_todo(name):
 			"attach": work,
 			"start": work and doc.status == "Open",
 			"submit": work and not locked,
-			# สั่งตัวเองคนเดียว: ไม่มีใครให้ตรวจ กดแล้วจบ
-			"finish_now": only_self(doc),
+			"finish_now": finishes_now(doc),
 			"withdraw": work and doc.status == "To Review",
 			"review": manage and doc.status == "To Review",
 			"reopen": manage and doc.status == "Done",
@@ -483,8 +485,9 @@ def check_unlocked(doc):
 REWORK_PREFIX = "ส่งกลับแก้"
 
 
-def only_self(doc):
-	return doc.assigned_by == frappe.session.user and assignee_users(doc) == [frappe.session.user]
+def finishes_now(doc):
+	"""ผู้สั่งกดเสร็จเอง = จบเลย ไม่ต้องส่งให้ตัวเองตรวจ (ผู้จัดการที่ไม่ได้สั่งยังส่งตรวจตามปกติ)"""
+	return doc.assigned_by == frappe.session.user
 
 
 def start(doc):
@@ -521,9 +524,9 @@ def set_status(name, action, note=None):
 	elif action == "submit":
 		doc.started_on = doc.started_on or now
 		doc.submitted_by, doc.submitted_on = me, now
-		if only_self(doc):
+		if finishes_now(doc):
 			doc.status, doc.reviewed_by, doc.done_on = "Done", me, now
-			text, targets, subject = _("ทำเสร็จแล้ว"), [], ""
+			text, targets, subject = _("ทำเสร็จแล้ว ปิดงาน"), workers, _("ปิดงานแล้ว")
 		else:
 			doc.status = "To Review"
 			text, subject = _("ส่งตรวจ"), _("ส่งงานให้คุณตรวจ")
@@ -623,7 +626,8 @@ def thai_due(value):
 
 
 def remind_due(today=None):
-	"""รายวัน (consbiz/reminders.py): งานครบกำหนดวันนี้ = เตือนผู้รับผิดชอบ เลยกำหนด = วันแรก แล้วทุก 7 วัน"""
+	"""รายวัน (consbiz/reminders.py): งานครบกำหนดวันนี้ = เตือนผู้รับผิดชอบ เลยกำหนด = วันแรก แล้วทุก 7 วัน
+	งานที่ส่งตรวจแล้ว = remind_review"""
 	from consbiz.reminders import send_alert
 
 	today = getdate(today or nowdate())
@@ -641,4 +645,29 @@ def remind_due(today=None):
 			"Project Todo Assignee", filters={"parent": row.name}, pluck="user", order_by="idx asc"
 		)
 		sent += send_alert(users, DOCTYPE, row.name, f"งาน{label}: {escape_html(row.title)}", today=today)
+	return sent + remind_review(today)
+
+
+def remind_review(today):
+	"""ส่งตรวจแล้วไม่มีคนตรวจ: ผู้สั่งทุก REVIEW_DAYS วัน ผู้จัดการโครงการเมื่อครบ ESCALATE_DAYS วัน แล้วทุก 7 วัน
+	ผู้สั่งเลิกใช้งานแล้ว = ผู้จัดการโครงการรับแทนตั้งแต่รอบแรก"""
+	from consbiz.reminders import active_system_user, send_alert, users_with_role
+
+	rows = frappe.get_all(
+		DOCTYPE,
+		filters={"status": "To Review", "submitted_on": ("<", add_days(today, 1 - REVIEW_DAYS))},
+		fields=["name", "title", "project", "assigned_by", "submitted_on"],
+	)
+	managers = users_with_role("Projects Manager") if rows else []
+	sent = 0
+	for row in rows:
+		days = date_diff(today, row.submitted_on)
+		nudge = days % REVIEW_DAYS == 0
+		users = [row.assigned_by] if nudge else []
+		escalate = days >= ESCALATE_DAYS and (days - ESCALATE_DAYS) % 7 == 0
+		if escalate or (nudge and not active_system_user(row.assigned_by)):
+			users += [u for u in managers if can_read_project(row.project, u)]
+		if users:
+			subject = f"งานรอตรวจมา {days} วันแล้ว: {escape_html(row.title)}"
+			sent += send_alert(users, DOCTYPE, row.name, subject, today=today)
 	return sent

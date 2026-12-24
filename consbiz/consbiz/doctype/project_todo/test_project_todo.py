@@ -2,6 +2,7 @@
 # See license.txt
 
 import json
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -104,6 +105,36 @@ class IntegrationTestProjectTodo(IntegrationTestCase):
 		doc = self.make(assignees=[self.boss])
 		self.assertTrue(doc["can"]["finish_now"])
 		self.assertEqual(todo.set_status(doc["name"], "submit")["status"], "Done")
+
+	def test_assigner_finishes_without_review(self):
+		name = self.make()["name"]
+		frappe.set_user(self.worker)
+		self.assertFalse(todo.get_todo(name)["can"]["finish_now"])
+		frappe.set_user(self.boss)
+		with patch.object(todo, "notify") as notify:
+			doc = todo.set_status(name, "submit")
+		self.assertEqual((doc["status"], doc["reviewed_by"]["user"]), ("Done", self.boss))
+		self.assertEqual(notify.call_args.args[1], [self.worker, self.helper])
+
+	def test_review_reminder(self):
+		manager = make_user("manager", "Projects Manager")
+		name = self.make()["name"]
+		frappe.set_user(self.worker)
+		todo.set_status(name, "submit")
+		frappe.set_user("Administrator")
+
+		def reminded(days):
+			calls = {}
+			with patch("consbiz.reminders.send_alert", side_effect=lambda users, dt, dn, *a, **k: calls.update({dn: users}) or 1):
+				todo.remind_due(add_days(nowdate(), days))
+			users = calls.get(name, [])
+			return self.boss in users, manager in users
+
+		self.assertEqual([reminded(d) for d in (0, 1, 2, 3, 4)], [(False, False), (False, False), (True, False), (False, False), (True, False)])
+		self.assertEqual([reminded(d) for d in (5, 6, 12)], [(False, True), (True, False), (True, True)])
+		frappe.db.set_value("User", self.boss, "enabled", 0)
+		self.addCleanup(frappe.db.set_value, "User", self.boss, "enabled", 1)
+		self.assertTrue(reminded(2)[1])
 
 	def test_elapsed_time(self):
 		name = self.make()["name"]

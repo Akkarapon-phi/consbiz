@@ -6,7 +6,8 @@ Backend `consbiz/project_todo.py`, DocTypes `Project Todo` + `Project Todo Assig
 - Several assignees share one task (first row = main person). Anyone of them can tick, add checklist items and send for review.
 - % = ticked checklist items / all items. No checklist = no % shown.
 - Pressing done does NOT finish the task: `Open → Working → To Review → Done`, or back to `Working` with a required reason (`rework_count`, shown as "ต้องแก้").
-  Reviewer = the assigner or a project manager. Only exception: a task assigned to yourself alone finishes at once.
+  Reviewer = the assigner or a project manager. Only exception: when the assigner presses done, the task finishes at once and
+  the assignees are told (`finishes_now` in Python and `todo.js`); a manager who did not assign it still sends it for review.
 - While `To Review` / `Done` the checklist is locked (withdraw or reopen first).
 - "ผ่านมาแล้ว" = calendar time from `assigned_on` to now, or to `done_on` (includes waiting for review and holidays). Computed on the server.
 - Follow-up log = Comments (typed by people) + Info comments (events written by `log()`), one timeline.
@@ -26,4 +27,5 @@ Backend `consbiz/project_todo.py`, DocTypes `Project Todo` + `Project Todo Assig
   (user, 2026-12-24). Invoices due were removed: only accounting cares and they have their own pages. Dots/labels: task blue, overdue red, done green,
   delivery brown (`--ss-earth`). Day number: holiday red, someone on leave yellow (`--ss-day-leave`), no dot for either; cells are tinted only ≥768px. Phones show one
   dot per kind (tasks: overdue > open > done). Always 6 weeks and a fixed-width month box, so nothing moves when the month changes. Leave is not tied to a project.
-- Reminders: `remind_due` (daily): on the due date, 1 day late, then every 7 days.
+- Reminders: `remind_due` (daily): on the due date, 1 day late, then every 7 days. `remind_review`: nobody reviewed
+  for 2 days → the assigner, again every 2 days; day 5, then every 7 days → project managers who can read the project (from day 2 if the assigner's account is disabled).
