@@ -412,7 +412,8 @@ after_install = "consbiz.install.after_install"
 # Testing
 # -------
 
-# before_tests = "consbiz.install.before_tests"
+# บริษัททดสอบ (_Test Company) เมื่อไซต์ทดสอบยังไม่ผ่าน setup wizard (รันเฉพาะ bench run-tests)
+before_tests = "hrms.tests.test_utils.before_tests"
 
 # Extend DocType Class
 # ------------------------------
