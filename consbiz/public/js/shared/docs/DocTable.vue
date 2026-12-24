@@ -98,7 +98,7 @@
 							class="ss-table-pct"
 							:class="{ 'is-muted': row.docstatus !== 1 }"
 						>
-							<i><b :style="{ width: `${Math.min(100, row[c.pct] || 0)}%` }"></b></i>
+							<i><BarFill tag="b" :value="row[c.pct]" /></i>
 							{{ Math.round(row[c.pct] || 0) }}%
 						</span>
 						<template v-else-if="c.key === 'amount'">{{ money(row.amount) }}</template>
@@ -136,6 +136,7 @@
 
 <script setup>
 import { computed } from "vue";
+import BarFill from "../components/BarFill.vue";
 import Icon from "../components/Icon.vue";
 import ModifiedCell from "../components/ModifiedCell.vue";
 import { app } from "../app.js";

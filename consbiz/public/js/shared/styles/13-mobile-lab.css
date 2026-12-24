@@ -201,7 +201,7 @@
 .m-dochead h2 { min-width: 0; margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .m-dochead .m-status { flex: none; font-size: 13px; font-style: normal; line-height: 24px; }
 .m-dochead-sub { display: block; margin-top: 2px; color: var(--ss-muted); font-size: 13px; }
-.m-segs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; margin: 14px 0 0; padding: 0; color: var(--ss-muted); font-size: 12px; list-style: none; }
+.m-segs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin: 14px 0 0; padding: 0; color: var(--ss-muted); font-size: 12px; list-style: none; }
 .m-segs li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-segs i { display: block; height: 6px; margin-bottom: 5px; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--ss-text) 12%, transparent); }
 .m-segs u { display: block; height: 100%; border-radius: 99px; background: var(--ss-success); }
@@ -403,7 +403,17 @@
 	.is-first > :is(.m-hero, .m-tiles, .m-card) { animation: m-up 0.45s var(--ss-ease) backwards; }
 	.is-first > .m-tiles { animation-delay: 0.07s; }
 	.is-first > .m-card { animation-delay: 0.14s; }
-	.m-rows.is-first .m-row { animation: m-up 0.35s var(--ss-ease) backwards; animation-delay: calc(var(--i) * 0.028s); }
+	.m-rows.is-first .m-row { animation: m-up 0.35s var(--ss-ease) backwards; animation-delay: 0.25s; }
+	/* 9 แถวแรกไล่ทีละแถว ที่เหลือขึ้นพร้อมกัน */
+	.m-rows.is-first .m-row:nth-child(1) { animation-delay: 0.0s; }
+	.m-rows.is-first .m-row:nth-child(2) { animation-delay: 0.028s; }
+	.m-rows.is-first .m-row:nth-child(3) { animation-delay: 0.056s; }
+	.m-rows.is-first .m-row:nth-child(4) { animation-delay: 0.084s; }
+	.m-rows.is-first .m-row:nth-child(5) { animation-delay: 0.112s; }
+	.m-rows.is-first .m-row:nth-child(6) { animation-delay: 0.14s; }
+	.m-rows.is-first .m-row:nth-child(7) { animation-delay: 0.168s; }
+	.m-rows.is-first .m-row:nth-child(8) { animation-delay: 0.196s; }
+	.m-rows.is-first .m-row:nth-child(9) { animation-delay: 0.224s; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.m-drawer, .m-veil, .m-fab *, .m-sum-more, .m-meter i, .m-btn, .m-tile { transition: none !important; }

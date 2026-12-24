@@ -8,7 +8,7 @@
 			<section v-if="can_po" class="m-hero">
 				<span class="m-hero-label">รอรับของ (บาท)</span>
 				<b class="m-hero-value"><CountUp :value="waiting.amount || 0" /></b>
-				<div class="m-meter" role="img" :aria-label="`รับของแล้ว ${received}%`"><i :style="{ width: `${received}%` }"></i></div>
+				<div class="m-meter" role="img" :aria-label="`รับของแล้ว ${received}%`"><BarFill tag="i" :value="received" /></div>
 				<span class="m-hero-note"><span>{{ waiting.count || 0 }} ใบ</span><span>รับแล้ว {{ received }}%</span></span>
 				<div class="m-hero-acts">
 					<button type="button" class="m-btn is-light" @click="go('po', { filter: 'recv' })">ดูรายการ</button>
@@ -64,6 +64,7 @@
 import { computed, inject, onMounted, ref, watch } from "vue";
 import TopBar from "../components/TopBar.vue";
 import LoadError from "../components/LoadError.vue";
+import BarFill from "../components/BarFill.vue";
 import Icon from "../components/Icon.vue";
 import CountUp from "./CountUp.vue";
 import AreaChart from "./AreaChart.vue";

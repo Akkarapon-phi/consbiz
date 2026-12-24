@@ -38,7 +38,7 @@
 						<div class="ss-insight-bars">
 							<div v-for="b in plan_bars" :key="b.label" class="ss-insight-bar">
 								<span>{{ b.label }}</span>
-								<i><b :class="b.tone" :style="{ width: `${Math.min(100, b.pct)}%` }"></b></i>
+								<i><BarFill tag="b" :class="b.tone" :value="b.pct" /></i>
 								<em>{{ num(b.value) }}</em>
 							</div>
 						</div>
@@ -112,6 +112,7 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
+import BarFill from "../components/BarFill.vue";
 import Icon from "../components/Icon.vue";
 import Skeleton from "../components/Skeleton.vue";
 import { call, money, num, thai_date } from "../api.js";

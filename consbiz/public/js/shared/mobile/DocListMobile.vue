@@ -45,7 +45,7 @@
 				<button v-if="empty_text" type="button" class="ss-btn ss-btn--soft" @click="$emit('clear')">ล้างคำค้นและตัวกรอง</button>
 			</div>
 			<div v-else class="m-rows" :class="{ 'is-first': first }">
-				<button v-for="(row, i) in rows" :key="row.name" type="button" class="m-row" :style="{ '--i': Math.min(i, 10) }" @click="go_doc(kind, 'doc', { name: row.name })">
+				<button v-for="row in rows" :key="row.name" type="button" class="m-row" @click="go_doc(kind, 'doc', { name: row.name })">
 					<span class="m-line"><b>{{ row.party || row.title || row.name }}</b><b v-if="row.amount != null">{{ money(row.amount) }}</b></span>
 					<span class="m-line is-sub"><span>{{ row.project_name || row.project || "ไม่ระบุโครงการ" }}</span></span>
 					<span class="m-line is-sub">

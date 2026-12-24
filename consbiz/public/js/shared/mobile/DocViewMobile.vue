@@ -9,9 +9,9 @@
 				<em class="m-status" :class="`is-${status.tone}`">{{ status.text }}</em>
 			</div>
 			<span class="m-dochead-sub">{{ [doc.project_name || doc.project || "ไม่ระบุโครงการ", status.detail].filter(Boolean).join(" · ") }}</span>
-			<ol class="m-segs" :style="{ '--n': steps.length }" aria-label="ขั้นตอน">
+			<ol class="m-segs" aria-label="ขั้นตอน">
 				<li v-for="s in steps" :key="s.label" :class="`is-${s.state}`" :aria-current="s.state === 'current' ? 'step' : undefined">
-					<i><u :style="{ width: `${fill(s)}%` }"></u></i>
+					<i><BarFill :value="fill(s)" /></i>
 					{{ s.label }}<b v-if="s.pct != null && doc.docstatus === 1"> {{ Math.round(Math.min(s.pct, 100)) }}%</b>
 				</li>
 			</ol>
@@ -37,7 +37,7 @@
 					<span class="m-line"><b>{{ it.item_name || it.item_code }}</b><b>{{ money(it.amount) }}</b></span>
 					<span class="m-line is-sub"><span>{{ num(it.qty) }} {{ it.uom }} × {{ money(it.rate) }}</span><span v-if="done_of(it)">{{ done_of(it).label }} {{ num(done_of(it).done) }}/{{ num(it.qty) }}</span></span>
 					<span v-if="memo(it)" class="m-memo"><Icon name="message" :size="15" /><span>{{ memo(it) }}</span></span>
-					<span v-if="done_of(it)" class="m-bar" :class="{ 'is-full': done_of(it).pct >= 100 }"><u :style="{ width: `${done_of(it).pct}%` }"></u></span>
+					<span v-if="done_of(it)" class="m-bar" :class="{ 'is-full': done_of(it).pct >= 100 }"><BarFill :value="done_of(it).pct" /></span>
 				</button>
 			</section>
 			<section v-if="doc.remarks || m.edit[m.remarks_field]" class="m-card">
@@ -131,7 +131,7 @@
 						<div><dt>{{ done_of(item).label }}</dt><dd>{{ num(done_of(item).done) }}</dd></div>
 						<div :class="done_of(item).left > 0 ? 'is-left' : 'is-full'"><dt>ค้าง</dt><dd>{{ num(done_of(item).left) }}</dd></div>
 					</dl>
-					<span class="m-bar" :class="{ 'is-full': done_of(item).pct >= 100 }"><u :style="{ width: `${done_of(item).pct}%` }"></u></span>
+					<span class="m-bar" :class="{ 'is-full': done_of(item).pct >= 100 }"><BarFill :value="done_of(item).pct" /></span>
 				</div>
 				<div v-if="memo(item)" class="m-alert is-amber m-memo-full"><span><b>หมายเหตุ</b><RichText :html="item.description" /></span></div>
 				<dl class="m-pairs">
@@ -154,6 +154,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import BarFill from "../components/BarFill.vue";
 import Icon from "../components/Icon.vue";
 import InlineEdit from "../components/InlineEdit.vue";
 import RichText from "../components/RichText.vue";

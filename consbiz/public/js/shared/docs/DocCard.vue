@@ -29,7 +29,7 @@
 			</span>
 			<span v-for="p in progress" :key="p.label" class="ss-chip ss-chip--pct">
 				{{ p.label }} <b>{{ Math.round(p.value) }}%</b>
-				<i :style="{ width: `${Math.min(100, p.value)}%` }"></i>
+				<BarFill tag="i" :value="p.value" />
 			</span>
 			<RowSocial :row="row" icons_only />
 		</div>
@@ -39,6 +39,7 @@
 <script setup>
 import { computed } from "vue";
 import RowSocial from "../components/RowSocial.vue";
+import BarFill from "../components/BarFill.vue";
 import Icon from "../components/Icon.vue";
 import { DOC_KINDS, go_doc } from "./kinds.js";
 import { money, relative_date, thai_date } from "../api.js";
