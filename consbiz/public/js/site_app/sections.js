@@ -17,6 +17,7 @@ export const SECTIONS = {
 		key: "store",
 		...MODULE_META.site.store,
 		home: "home",
+		phone_home: { label: "หน้าแรก", icon: "home" },
 		// badge(summary) = ตัวเลขบนเมนู, alert(summary) = แดง
 		tabs: [
 			{ view: "home", label: "หน้าหลัก", icon: "home" },

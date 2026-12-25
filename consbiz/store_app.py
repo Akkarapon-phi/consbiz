@@ -185,6 +185,8 @@ def get_summary(project):
 		"construction_management": cm,
 		"warehouse": project_warehouse(project),
 		"pending_count": len(pending),
+		"due_today": sum(1 for p in pending if p["schedule_date"] and getdate(p["schedule_date"]) == getdate(nowdate())),
+		"late_count": sum(1 for p in pending if p["overdue"]),
 		"due_soon": [p for p in pending if p["schedule_date"]][:5],
 		"borrow_count": len(borrowings),
 		"overdue_count": sum(1 for b in borrowings if b.overdue),
@@ -1102,6 +1104,7 @@ def warehouse_items(warehouse):
 		fields=["item_code", "actual_qty"],
 	)
 	info = item_images(b.item_code for b in bins)
+	tools = tool_items([b.item_code for b in bins])
 	return sorted(
 		[
 			{
@@ -1110,12 +1113,30 @@ def warehouse_items(warehouse):
 				"uom": (info.get(b.item_code) or {}).get("stock_uom"),
 				"qty": flt(b.actual_qty),
 				"image": (info.get(b.item_code) or {}).get("image"),
+				"is_tool": b.item_code in tools,
 			}
 			for b in bins
 			if not (info.get(b.item_code) or {}).get("custom_base_item")
 		],
 		key=lambda r: r["item_name"].lower(),
 	)
+
+
+def tool_items(codes):
+	"""ของที่เป็นเครื่องมือ = อยู่ในกลุ่มสินค้าที่ชื่อมีคำว่า "เครื่องมือ" (รวมกลุ่มย่อย) หรือเคยถูกยืมมาก่อน"""
+	if not codes:
+		return set()
+	groups = set()
+	for g in frappe.get_all("Item Group", filters={"name": ("like", "%เครื่องมือ%")}, fields=["lft", "rgt"]):
+		groups.update(frappe.get_all("Item Group", filters={"lft": (">=", g.lft), "rgt": ("<=", g.rgt)}, pluck="name"))
+	tools = set(
+		frappe.get_all("Equipment Borrowing Item", filters={"item_code": ("in", codes), "docstatus": 1}, pluck="item_code")
+	)
+	if groups:
+		tools.update(
+			frappe.get_all("Item", filters={"name": ("in", codes), "item_group": ("in", list(groups))}, pluck="name")
+		)
+	return tools
 
 
 BORROW_FIELDS = (

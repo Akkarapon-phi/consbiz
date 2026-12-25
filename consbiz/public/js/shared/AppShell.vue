@@ -419,7 +419,7 @@ const show_nav = computed(
 	() =>
 		is_tab(state.route.view) &&
 		has_shell.value &&
-		(home_nav.value || page_nav.value || (!desktop.value && mobile_tabs.value.length > 1))
+		(page_nav.value ? page_nav.value.length > 0 : home_nav.value || (!desktop.value && mobile_tabs.value.length > 1))
 );
 
 // tab.when(boot) = เมนูที่เห็นตามสิทธิ์ (ไม่มี when = ทุกคน)
@@ -481,7 +481,7 @@ const group_members = (group) => all_tabs.value.filter((t) => t.group === group)
 const group_label = (group) => section.value?.groups?.[group]?.label || "";
 const group_sheet = ref(null);
 // แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰)
-const nav_look = (tab) => (lab_on.value && !home_nav.value && state.section !== "self" && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
+const nav_look = (tab) => (lab_on.value && !home_nav.value && state.section !== "self" && tab.view === section.value.home ? { label: "Dashboard", icon: "chart", ...section.value.phone_home } : tab);
 function tap_nav(tab) {
 	if (tab.run) tab.run();
 	else if (tab.view === MORE) more_open.value = true;
@@ -516,7 +516,7 @@ const more_active = computed(() => more_tabs.value.some((t) => t.view === active
 // Home แบบใหม่มีเมนูล่างของตัวเอง (อนุมัติ = เฉพาะผู้มีสิทธิ์ ตัวเลข = summary ของหมวด approve)
 const me_open = ref(false);
 const home_nav = computed(() => lab_on.value && (desktop.value || ["todo", "approve"].includes(active_view.value)));
-// หน้าที่มีเมนูล่างของตัวเอง (แอปงาน: มุมมอง) ใส่ [{ view, label, icon, badge?, badge_tone?, active, run }] เอง และล้างตอนออกจากหน้า
+// หน้าที่มีเมนูล่างของตัวเอง (แอปงาน: มุมมอง) ใส่ [{ view, label, icon, badge?, badge_tone?, active, run }] เอง และล้างตอนออกจากหน้า [] = ซ่อนเมนูล่าง
 const page_nav = shallowRef(null);
 provide("page_nav", page_nav);
 const nav_active = (tab) => tab.active ?? (tab.view === MORE ? more_active.value : tab.view === active_view.value);

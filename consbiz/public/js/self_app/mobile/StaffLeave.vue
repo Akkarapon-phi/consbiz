@@ -37,7 +37,7 @@ import PhotoInput from "../../shared/components/PhotoInput.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import TopBar from "../../shared/components/TopBar.vue";
 import RangeCalendar from "./RangeCalendar.vue";
-import SendBar from "./SendBar.vue";
+import SendBar from "../../shared/mobile/SendBar.vue";
 import { call, celebrate, go, post, show_error, use_leave_guard } from "../../shared/api.js";
 import { days_text } from "../attendance.js";
 import { approver_text, days_label, load_leave, store } from "./store.js";

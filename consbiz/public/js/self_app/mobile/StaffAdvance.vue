@@ -27,7 +27,7 @@ import Icon from "../../shared/components/Icon.vue";
 import MoneyInput from "../../shared/components/MoneyInput.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import TopBar from "../../shared/components/TopBar.vue";
-import SendBar from "./SendBar.vue";
+import SendBar from "../../shared/mobile/SendBar.vue";
 import { celebrate, go, money, post, show_error, state, today, use_leave_guard } from "../../shared/api.js";
 import { TYPE } from "../../shared/approvals/status.js";
 import { load_money, store } from "./store.js";

@@ -1,0 +1,99 @@
+/* หน้างานมือถือแบบใหม่ (site_app/mobile/): สโตร์ + ควบคุมงาน class ขึ้นต้น st- ใช้คู่กับ m- และ sf- */
+@layer overrides {
+.st-one { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-home-title .st-one { display: block; }
+.m-home-title:not(button) small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-todo small.st-ink { color: var(--ss-text); }
+.st-mute { color: var(--ss-muted); font-size: 13px; }
+.st-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.st-between > :first-child { flex: 1; min-width: 0; }
+.st-between h2 { margin: 0; font-size: inherit; font-weight: inherit; }
+.m-page .st-link, .ss-topbar .st-link { flex: none; min-height: 44px; padding: 0 6px; color: var(--m-indigo-ink); font-size: 14px; font-weight: 600; }
+.m-page .st-link.is-danger { color: var(--m-rose-ink); }
+.m-home-h.st-between { min-height: 44px; margin-block: 0 4px; }
+.m-page .st-pill { min-height: 44px; padding: 0 16px; border-radius: 99px; color: var(--ss-text); background: var(--ss-surface); font-size: 14px; font-weight: 600; }
+.sf-page .st-find { margin: 0; }
+.st-tight { padding-bottom: 0; }
+.st-tight .st-find { margin: 0; }
+.st-fabspace { padding-bottom: 84px; }
+.st-end { flex: none !important; display: grid; justify-items: end; gap: 3px; text-align: right; }
+.st-big b { font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.st-two { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 1fr; }
+.sf-page .st-two button { min-height: 50px; text-align: center; }
+.st-two button + button { border-left: 1px solid var(--ss-border); }
+.m-page .is-ok { color: var(--m-mint-ink); font-weight: 600; }
+.m-page .is-wait { color: var(--m-gold-ink); font-weight: 600; }
+.m-page .m-todo small.is-late, .st-check .is-late { color: var(--m-rose-ink); }
+.m-bar.is-low u { background: var(--ss-accent); }
+
+/* ---------- นับของในแถว ---------- */
+.st-item + .st-item { margin-top: 10px; }
+.sf-page > .st-item + .st-item { margin-top: -4px; }
+.st-item h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.st-item > small { display: block; }
+.st-item .m-pairs > div { padding: 6px 0; }
+.st-item .m-pairs dt { color: var(--ss-text); overflow-wrap: anywhere; }
+.st-item .m-pairs dd { flex: none; }
+.st-ctl { display: flex; gap: 8px; margin-top: 10px; }
+.st-qty { flex: 1; min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; height: 48px; border-radius: 99px; background: var(--ss-field); }
+.st-qty button { display: grid; place-items: center; color: var(--ss-text); }
+.st-qty button:disabled { opacity: 0.3; }
+.st-qty input { width: 100%; border: 0; outline: 0; color: var(--ss-text); background: none; font: inherit; font-size: 19px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.st-qty input::placeholder { color: var(--ss-muted); font-weight: 500; opacity: 1; }
+.st-qty:focus-within { outline: 3px solid var(--ss-focus); outline-offset: 1px; }
+.st-qty:has([aria-invalid]) { background: var(--m-rose-soft); }
+.m-page .st-all { flex: none; display: flex; align-items: center; gap: 5px; min-height: 48px; padding: 0 14px; border-radius: 99px; color: var(--ss-text); background: var(--ss-field); font-weight: 700; }
+.m-page .st-all.is-on { color: var(--m-mint-ink); background: var(--m-mint-soft); }
+.st-foot { margin: 4px 0 -8px; color: var(--ss-muted); font-size: 14px; }
+.st-reject { display: grid; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 18px; background: var(--m-rose-soft); }
+.st-reject > b { color: var(--m-rose-ink); font-size: 14px; }
+.st-reject :is(.st-qty, .st-chips button) { background: var(--ss-surface); }
+.st-warn { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.st-round { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--ss-text); background: var(--ss-field); }
+.st-pickrow b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.st-pickrow small { color: var(--ss-muted); font-size: 13px; }
+.st-pickrow small.is-late { color: var(--m-rose-ink); font-weight: 600; }
+.st-pickrow .st-ctl { margin-top: 6px; }
+.m-page .st-find + :is(.m-rows, .m-empty) { margin-top: 10px; }
+
+/* ---------- ตัวเลือกแบบแคปซูล ---------- */
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-page .st-chips button { min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 99px; color: var(--ss-text); background: var(--ss-surface); font-size: 14px; font-weight: 600; text-align: center; }
+.m-page .st-item .st-chips button { background: var(--ss-field); }
+.m-page .st-item > .st-chips { margin-top: 10px; }
+.m-page .st-reject .st-chips button { background: var(--ss-surface); }
+.m-page .st-chips button[aria-pressed="true"], .m-page .st-item .st-chips button[aria-pressed="true"] { color: var(--m-on-ink); background: var(--m-ink); }
+.m-page .st-item .st-chips .is-green[aria-pressed="true"] { color: var(--m-mint-ink); background: var(--m-mint-soft); }
+.m-page .st-item .st-chips .is-amber[aria-pressed="true"] { color: var(--m-gold-ink); background: var(--m-gold-soft); }
+.m-page .st-item .st-chips .is-rose[aria-pressed="true"] { color: var(--m-rose-ink); background: var(--m-rose-soft); }
+.m-page .st-gap { margin-top: 10px; }
+.sf-page .ss-date.ss-select--field { width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--ss-surface); font-size: 15px; }
+
+/* ---------- ช่องกรอกเป็นแถว: ชื่อช่องซ้าย ค่าขวา ---------- */
+.st-lines { overflow: hidden; border-radius: var(--m-radius); background: var(--ss-surface); }
+:is(.sf-seg, .ss-photos, .ss-sign) + .st-lines { margin-top: 10px; }
+.st-lines > label, .st-lines .ss-picker { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 52px; margin: 0; padding: 0 14px; }
+.st-lines > * + * { border-top: 1px solid var(--ss-border); }
+.st-lines > label > span, .st-lines .ss-field-label { margin: 0; padding: 0; color: var(--ss-muted); font-size: 14px; font-weight: 400; }
+.st-lines input { width: 100%; height: 50px; border: 0; outline: 0; color: var(--ss-text); background: none; font: inherit; font-size: 16px; }
+.st-lines input::placeholder { color: var(--ss-muted); opacity: 1; }
+.st-lines > label:focus-within { background: var(--ss-surface-2); }
+.st-lines .ss-picker-value { min-height: 50px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 600; }
+.st-lines .is-empty .ss-picker-value { font-weight: 400; }
+
+/* ---------- แผ่นตรวจก่อนบันทึก ---------- */
+.st-check { display: grid; gap: 12px; }
+.st-check .m-rows, .st-inner { background: var(--ss-surface-2); }
+.st-check .m-todo b { overflow-wrap: anywhere; }
+.st-big-qty { color: var(--ss-muted); text-align: center; }
+.st-big-qty strong { color: var(--ss-text); font-size: 44px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sf-done .m-rows { width: 100%; text-align: left; }
+.st-two-btn { display: flex; gap: 8px; width: 100%; margin-top: 10px; }
+.st-two-btn .ss-btn { flex: 1; min-height: 48px; padding-inline: 10px; }
+.st-ok { color: var(--m-mint-ink); background: var(--m-mint-soft); }
+.m-page .st-open { width: 100%; min-height: 44px; color: var(--ss-text); }
+.st-open b, .st-open small { display: block; }
+.st-open em { flex: none; font-size: 13px; font-style: normal; }
+.sf-page .ss-sign { border: 0; border-radius: 20px; background: var(--ss-surface); }
+.sf-page .ss-gallery button { padding: 0; }
+}

@@ -9,6 +9,17 @@ import Borrow from "./views/store/Borrow.vue";
 import BorrowDetail from "./views/store/BorrowDetail.vue";
 import BorrowNew from "./views/store/BorrowNew.vue";
 import Stock from "./views/store/Stock.vue";
+// สโตร์ มือถือแบบใหม่
+import { looks } from "../shared/mobile/looks.js";
+import StoreHome from "./mobile/StoreHome.vue";
+import StoreReceive from "./mobile/StoreReceive.vue";
+import StoreReceiveForm from "./mobile/StoreReceiveForm.vue";
+import StoreReceipt from "./mobile/StoreReceipt.vue";
+import StoreIssue from "./mobile/StoreIssue.vue";
+import StoreBorrow from "./mobile/StoreBorrow.vue";
+import StoreReturn from "./mobile/StoreReturn.vue";
+import StoreLoan from "./mobile/StoreLoan.vue";
+import StoreStock from "./mobile/StoreStock.vue";
 // ควบคุมงาน
 import WorkHome from "./views/work/WorkHome.vue";
 import ReportForm from "./views/work/ReportForm.vue";
@@ -45,19 +56,19 @@ export default {
 	"pm-todo": TodoAll,
 	"todo-item": TodoItem,
 	"todo-form": TodoForm,
-	home: Home,
-	receive: Receive,
-	"receive-form": ReceiveForm,
-	receipt: ReceiptView,
-	issue: Issue,
+	home: looks(Home, StoreHome),
+	receive: looks(Receive, StoreReceive),
+	"receive-form": looks(ReceiveForm, StoreReceiveForm),
+	receipt: looks(ReceiptView, StoreReceipt),
+	issue: looks(Issue, StoreIssue),
 	concrete: Concrete,
 	"concrete-form": ConcreteForm,
 	rebar: Rebar,
 	"rebar-plan": RebarPlan,
-	borrow: Borrow,
-	"borrow-detail": BorrowDetail,
-	"borrow-new": BorrowNew,
-	stock: Stock,
+	borrow: looks(Borrow, StoreBorrow),
+	"borrow-detail": looks(BorrowDetail, StoreReturn),
+	"borrow-new": looks(BorrowNew, StoreLoan),
+	stock: looks(Stock, StoreStock),
 	work: WorkHome,
 	reports: Reports,
 	"report-form": ReportForm,

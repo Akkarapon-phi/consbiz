@@ -44,7 +44,7 @@ import MoneyInput from "../../shared/components/MoneyInput.vue";
 import SelectBox from "../../shared/components/SelectBox.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import TopBar from "../../shared/components/TopBar.vue";
-import SendBar from "./SendBar.vue";
+import SendBar from "../../shared/mobile/SendBar.vue";
 import { back, celebrate, go, money, post, show_error, state, thai_date, today, upload, use_leave_guard } from "../../shared/api.js";
 import { load_money, store } from "./store.js";
 

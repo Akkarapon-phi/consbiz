@@ -10,7 +10,8 @@ const KEY = "consbiz.lab.mobile";
 // todo = งานที่มอบหมาย ใช้เมนูล่างชุดเดียวกับ Home
 // approve = หน้าอนุมัติ ใช้เมนูล่างชุดเดียวกับ Home เช่นกัน
 // self = Self Service ในแอพพนักงาน (/staff) ใช้แบบใหม่เสมอ ไม่ขึ้นกับสวิตช์
-const LAB_SECTIONS = ["purchase", "desktop", "todo", "approve", "self"];
+// store = สโตร์ (site_app/mobile/)
+const LAB_SECTIONS = ["purchase", "desktop", "todo", "approve", "self", "store"];
 // แถบสถานะของเครื่อง = สีพื้นหน้า (--ss-bg ใน styles/13-mobile-lab.css) ตามโหมดสี
 const PAGE = { light: "#f3f3f7", dark: "#121212" };
 
