@@ -93,7 +93,7 @@ class IntegrationTestApprovals(IntegrationTestCase):
 		# เมนูย่อยรายโมดูล + หน้าของโมดูลถามแบบเงียบ (ไม่มีสิทธิ์ = ค่าว่าง ไม่ error)
 		self.assertEqual(len(self.as_user(APPROVER, approvals.get_inbox, "hr")["leave"]), 1)
 		self.assertRaises(frappe.ValidationError, self.as_user, APPROVER, approvals.get_inbox, "unknown")
-		self.assertEqual(self.as_user(OUTSIDER, approvals.get_inbox, "hr", 1), {"can": {"leave": False, "checkin": False, "attendance": False, "advance": False, "claim": False}})
+		self.assertEqual(self.as_user(OUTSIDER, approvals.get_inbox, "hr", 1), {"can": {"leave": False, "checkin": False, "attendance": False, "dayoff": False, "advance": False, "claim": False}})
 
 	def test_leave_approval(self):
 		name = self.apply()

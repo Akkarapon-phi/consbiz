@@ -86,7 +86,7 @@
 							</div>
 							<p v-if="week_status(w)?.note" class="ss-note">{{ week_status(w).note }}</p>
 							<button
-								v-if="w.mine && w.pending && !w.locked && w.days[w.mine].open"
+								v-if="w.can_cancel && !w.locked && w.days[w.mine].open"
 								type="button"
 								class="ss-link ss-dayoff-clear"
 								:disabled="busy === w.week_start"

@@ -16,7 +16,7 @@
 							<button v-for="d in DAYS" :key="d" type="button" role="radio" :aria-checked="w.mine === OFF[d]" :disabled="blocked(w, d)" @click="pick(w, OFF[d])"><b><Icon v-if="w.mine === OFF[d]" name="check" :size="17" />{{ LABEL[d] }} {{ thai_date(w.days[d].date) }}</b><small>{{ slot_text(w, d) }}</small></button>
 						</div>
 						<p v-if="week_status(w)?.note" class="sf-hint sf-asked">{{ week_status(w).note }}</p>
-						<button v-if="w.mine && w.pending && !w.locked && w.days[w.mine].open" type="button" class="sf-undo" :disabled="busy === w.week_start" @click="pick(w, null)">ยกเลิกคำขอ</button>
+						<button v-if="w.can_cancel && !w.locked && w.days[w.mine].open" type="button" class="sf-undo" :disabled="busy === w.week_start" @click="pick(w, null)">ยกเลิกคำขอ</button>
 					</section>
 				</template>
 			</template>

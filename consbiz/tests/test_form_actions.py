@@ -83,7 +83,7 @@ class TestFormActions(UnitTestCase):
 		)
 		for field, expected in cases:
 			with self.subTest(field=field):
-				doc = frappe._dict(meta=frappe._dict(get_field=lambda name, df=field: df if name == "status" else None))
+				doc = FakeDoc(meta=frappe._dict(get_field=lambda name, df=field: df if name == "status" else None))
 				form_actions.reset_status(doc)
 				self.assertEqual(doc.status, expected)
 

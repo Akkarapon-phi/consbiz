@@ -59,7 +59,9 @@ def following(doc):
 		filters={"reference_doctype": doc.doctype, "reference_name": doc.name, "docstatus": ("<", 2)},
 		pluck="parent",
 	)
-	return sorted(set(names))
+	# เงินล่วงหน้าที่ใบแจ้งหนี้นี้ตัด: จ่ายไว้ก่อนแล้ว ERPNext ใส่เลขใบนี้กลับไปในใบจ่ายเงิน และปลดให้เองตอนยกเลิก
+	advances = {row.reference_name for row in doc.get("advances") or []}
+	return sorted(set(names) - advances)
 
 
 def load(kind, name, docstatus, ptype):

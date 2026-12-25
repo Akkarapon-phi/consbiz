@@ -7,6 +7,12 @@ from frappe.model.document import Document
 
 
 class LetterOut(Document):
+	def before_insert(self):
+		# ฉบับแก้ไข/สำเนาของหนังสือที่ปิดเรื่องแล้ว = เริ่มเรื่องใหม่
+		if self.document_status == "เสร็จสิ้น":
+			self.document_status = "ดำเนินการ"
+			self.complete_date = None
+
 	def validate(self):
 		from consbiz.saraban import DONE
 

@@ -764,6 +764,8 @@ def make_purchase_invoice(name):
 	po_rows = {row.name: row.purchase_order_item for row in agreement.items} if po else {}
 
 	pi = frappe.new_doc("Purchase Invoice")
+	# ใบเดิมถูกยกเลิก: ใบใหม่เป็นฉบับแก้ไขของใบนั้น ใครกดทำฉบับแก้ไขจากใบเดิมอีกจึงไม่ได้ (ไม่งั้นวางบิลงวดเดียวสองใบ)
+	pi.amended_from = claim.purchase_invoice if frappe.db.exists("Purchase Invoice", claim.purchase_invoice) else None
 	pi.update(
 		{
 			"supplier": claim.supplier,

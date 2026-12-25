@@ -46,7 +46,7 @@ class TestReminders(UnitTestCase):
 	def test_remind_saraban_due_sends_overdue_and_soon(self):
 		rows = [
 			frappe._dict(
-				name="LI-1", title="เกินกำหนด", due_date=date(2026, 12, 19), receiver="r@example.com", owner="o@example.com"
+				name="LI-1", title="เกินกำหนด", due_date=date(2026, 12, 20), receiver="r@example.com", owner="o@example.com"
 			),
 			frappe._dict(
 				name="LI-2", title="ครบวันนี้", due_date=date(2026, 12, 21), receiver=None, owner="o@example.com"
@@ -61,9 +61,13 @@ class TestReminders(UnitTestCase):
 
 		self.assertEqual(count, 2)
 		self.assertEqual(calls[0][0], ["r@example.com"])
-		self.assertIn("เกินกำหนด 2 วัน", calls[0][2])
+		self.assertIn("เกินกำหนด 1 วัน", calls[0][2])
 		self.assertEqual(calls[1][0], ["o@example.com"])
 		self.assertIn("ครบกำหนดวันนี้", calls[1][2])
+
+	def test_due_now_does_not_repeat_daily(self):
+		self.assertEqual([d for d in range(31) if reminders.due_now(d)], [0, 1, 3, 7, 14, 30])
+		self.assertEqual([d for d in range(1, 20) if reminders.due_now(-d)], [1, 8, 15])
 
 	def test_send_daily_reminders_isolates_failures(self):
 		with (

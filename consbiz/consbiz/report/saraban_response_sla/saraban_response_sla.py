@@ -7,13 +7,15 @@ import frappe
 from frappe import _
 from frappe.utils import cint, date_diff, getdate, nowdate
 
+from consbiz.saraban import LI_CLOSED
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
 	today = getdate(filters.as_of_date or nowdate())
 	doc_filters = {
 		"docstatus": 1,
-		"status": ("not in", ("เสร็จสิ้น", "ไม่อนุมัติ")),
+		"status": ("not in", LI_CLOSED),
 		"due_date": ("is", "set"),
 	}
 	for field in ("company", "project"):

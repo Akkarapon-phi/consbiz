@@ -974,6 +974,7 @@ def week_info(week_start, mine, taken):
 		"week_start": week_start,
 		"mine": mine and mine.day_off,
 		"pending": bool(mine and mine.approval_status == "Pending"),
+		"can_cancel": bool(mine and not mine.reviewed_on and mine.approval_status == "Pending"),
 		"requested_on": mine and mine.requested_on,
 		# หัวหน้าเปลี่ยนวันให้ = วันที่ขอไม่ตรงกับวันที่ได้
 		"changed": bool(mine and mine.requested_day and mine.requested_day != mine.day_off),
@@ -994,7 +995,7 @@ def get_day_off():
 		for r in frappe.get_all(
 			"Weekly Day Off",
 			filters={"employee": employee.name, "week_start": ("between", [weeks[0], weeks[-1]])},
-			fields=["week_start", "day_off", "off_date", "approval_status", "requested_on", "requested_day"],
+			fields=["week_start", "day_off", "off_date", "approval_status", "requested_on", "requested_day", "reviewed_on"],
 		)
 	}
 	taken = wdo.booked(employee.custom_project, weeks)
@@ -1027,7 +1028,7 @@ def book_day_off(week_start, day_off=None):
 	info = lambda mine: week_info(getdate(week), mine, wdo.booked(employee.custom_project, [week])[getdate(week)])  # noqa: E731
 	if not day_off:
 		if current:
-			if current.approval_status == "Approved":
+			if current.reviewed_on:
 				frappe.throw(_("หัวหน้าอนุมัติแล้ว ยกเลิกเองไม่ได้ เลือกอีกวันเพื่อขอเปลี่ยน"))
 			current.flags.from_self_service = True
 			current.delete(ignore_permissions=True)
@@ -1047,8 +1048,7 @@ def book_day_off(week_start, day_off=None):
 			"approval_status": "Pending",
 			"requested_on": now_datetime(),
 			"requested_day": day_off,
-			"reviewed_by": None,
-			"reviewed_on": None,
+			# reviewed_* ของครั้งก่อนคงไว้: เคยอนุมัติแล้ว = ยกเลิกเองไม่ได้ แม้ขอเปลี่ยนวันอยู่
 		}
 	)
 	doc.flags.from_self_service = True

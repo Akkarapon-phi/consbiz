@@ -49,6 +49,14 @@ class IntegrationTestLetterOut(IntegrationTestCase):
 		if not frappe.db.exists("Company", {}):
 			self.skipTest("ต้องมีบริษัทอย่างน้อยหนึ่งบริษัท")
 
+	def test_copy_of_finished_letter_starts_over(self):
+		from consbiz import form_actions
+
+		doc = make_letter(document_status="อนุมัติ")
+		saraban.complete("letters-out", doc.name)
+		copy = frappe.get_doc("Letter Out", form_actions.duplicate("Letter Out", doc.name)["name"])
+		self.assertEqual((copy.docstatus, copy.document_status, copy.complete_date), (0, "ดำเนินการ", None))
+
 	def test_complete_deletes_attachments(self):
 		doc = make_letter(document_status="อนุมัติ")
 		attach(doc)

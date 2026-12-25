@@ -34,6 +34,7 @@ class IntegrationTestWeeklyDayOff(IntegrationTestCase):
 		)
 		self.employees = [make_employee(user, custom_project=self.project) for user in USERS]
 		self.boss = make_employee(BOSS)
+		frappe.db.set_value("Employee", self.boss, "custom_project", None)
 		set_roles(BOSS, "Leave Approver")
 		frappe.db.delete("Weekly Day Off", {"employee": ("in", [*self.employees, self.boss])})
 		# สัปดาห์หน้า: ทุกวันยังไม่ผ่าน
@@ -100,7 +101,9 @@ class IntegrationTestWeeklyDayOff(IntegrationTestCase):
 		self.assertIsNone(self.team_card())
 		# อนุมัติแล้ว: ยกเลิกเองไม่ได้ เปลี่ยนวัน = รออนุมัติใหม่
 		self.assertRaises(frappe.ValidationError, self.book, 0, None)
-		self.assertTrue(self.book(0, "Saturday")["pending"])
+		again = self.book(0, "Saturday")
+		self.assertEqual((again["pending"], again["can_cancel"]), (True, False))
+		self.assertRaises(frappe.ValidationError, self.book, 0, None)
 		self.assertEqual(self.team_card()["waiting"], 1)
 
 	def test_stale_or_foreign_review_is_refused(self):

@@ -3,7 +3,8 @@
 
 """แจ้งเตือนอัตโนมัติรายวัน (scheduler_events.daily ใน hooks.py)
 
-กันแจ้งซ้ำรายวันด้วย Notification Log ของวันนี้ (ไม่เพิ่ม Custom Field):
+กันแจ้งซ้ำรายวันด้วย Notification Log ของวันนี้ (ไม่เพิ่ม Custom Field)
+จังหวะ (กันคนปิดแจ้งเตือนเพราะเด้งทุกวัน): ก่อนกำหนด = SOON_STEPS / เลยกำหนด = วันแรก แล้วทุก 7 วัน (due_now):
 - หนังสือเข้าใกล้/เกิน due_date
 - อุปกรณ์ยืมเกินกำหนดคืน (Equipment Borrowing)
 - เงินประกันผลงานใกล้ครบกำหนด (Retention Receivable / Retention Payable)
@@ -18,12 +19,23 @@ from frappe import _
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
 from consbiz import project_todo
+from consbiz.saraban import LI_CLOSED
 
 SARABAN_SOON_DAYS = 3
 RETENTION_SOON_DAYS = 7
 SUBCONTRACT_SOON_DAYS = 30
 PROBATION_SOON_DAYS = 14
 STALE_QA_DAYS = 7
+# เหลือกี่วันจึงเตือน (นับเฉพาะที่อยู่ในช่วงของแต่ละเรื่อง)
+SOON_STEPS = (30, 14, 7, 3, 1, 0)
+REPEAT_DAYS = 7
+# โครงการที่ไม่มีรายงานเกินนี้ = ไม่ได้ใช้ Daily Report ไม่เตือน
+REPORT_IN_USE_DAYS = 14
+
+
+def due_now(days_left):
+	"""วันนี้ถึงรอบเตือนไหม days_left ติดลบ = เลยกำหนด"""
+	return days_left in SOON_STEPS if days_left >= 0 else (-days_left - 1) % REPEAT_DAYS == 0
 
 
 def users_with_role(role):
@@ -97,12 +109,14 @@ def remind_saraban_due(today=None, soon_days=SARABAN_SOON_DAYS):
 		"Letter In",
 		filters={
 			"docstatus": 1,
-			"status": ("not in", ("เสร็จสิ้น", "ไม่อนุมัติ")),
+			"status": ("not in", LI_CLOSED),
 			"due_date": ("between", ("2000-01-01", str(limit_date))),
 		},
 		fields=["name", "title", "due_date", "receiver", "owner"],
 	):
 		days = date_diff(row.due_date, today)
+		if not due_now(days):
+			continue
 		label = (
 			_("เกินกำหนด {0} วัน").format(abs(days))
 			if days < 0
@@ -134,6 +148,8 @@ def remind_equipment_overdue(today=None):
 		fields=["name", "borrower_name", "due_date", "issued_by", "owner"],
 	):
 		days = abs(date_diff(row.due_date, today))
+		if not due_now(-days):
+			continue
 		targets = [row.issued_by] if row.issued_by else [row.owner]
 		sent += send_alert(
 			targets,
@@ -167,6 +183,8 @@ def remind_retention_due_soon(today=None, soon_days=RETENTION_SOON_DAYS):
 			fields=["name", "due_date", "outstanding_amount"],
 		):
 			days = date_diff(row.due_date, today)
+			if not due_now(days):
+				continue
 			when = _("วันนี้") if days == 0 else _("อีก {0} วัน").format(days)
 			sent += send_alert(
 				managers,
@@ -197,6 +215,8 @@ def remind_contracts_expiring(today=None, subcontract_days=SUBCONTRACT_SOON_DAYS
 			fields=["name", "supplier_name", "end_date"],
 		):
 			days = date_diff(row.end_date, today)
+			if not due_now(days):
+				continue
 			sent += send_alert(
 				pm_users,
 				"Subcontract Agreement",
@@ -220,6 +240,8 @@ def remind_contracts_expiring(today=None, subcontract_days=SUBCONTRACT_SOON_DAYS
 			fields=["name", "full_name", "prob_end_date"],
 		):
 			days = date_diff(row.prob_end_date, today)
+			if not due_now(days):
+				continue
 			sent += send_alert(
 				hr_users,
 				"Employment Contract",
@@ -239,11 +261,18 @@ def remind_missing_daily_reports(today=None):
 	if yesterday.weekday() == 6:
 		return 0
 	sent = 0
+	open_projects = frappe.get_all("Project", filters={"status": "Open"}, pluck="name")
 	for cm in frappe.get_all(
 		"Construction Management",
-		filters={"docstatus": ("<", 2)},
+		filters={"docstatus": ("<", 2), "status": "Active", "project": ("in", open_projects or [""])},
 		fields=["name", "project", "owner"],
 	):
+		in_use = frappe.db.exists(
+			"Daily Report",
+			{"construction_management": cm.name, "docstatus": ("<", 2), "date": (">=", str(add_days(yesterday, -REPORT_IN_USE_DAYS)))},
+		)
+		if not in_use:
+			continue
 		has_report = frappe.db.exists(
 			"Daily Report",
 			{"construction_management": cm.name, "date": str(yesterday), "docstatus": 1},
@@ -258,6 +287,11 @@ def remind_missing_daily_reports(today=None):
 			today=today,
 		)
 	return sent
+
+
+def readers(users, doctype, name):
+	"""เฉพาะคนที่เปิดเอกสารนั้นได้ (ผู้จัดการโครงการอื่นที่ถูกจำกัดโครงการไม่ได้รับ)"""
+	return [u for u in users if frappe.has_permission(doctype, "read", doc=name, user=u)]
 
 
 def remind_stale_qa(today=None, stale_days=STALE_QA_DAYS):
@@ -276,8 +310,10 @@ def remind_stale_qa(today=None, stale_days=STALE_QA_DAYS):
 		fields=["name", "title", "request_date", "owner"],
 	):
 		days = date_diff(today, row.request_date)
+		if (days - stale_days) % REPEAT_DAYS:
+			continue
 		sent += send_alert(
-			[row.owner, *pm_users],
+			[row.owner, *readers(pm_users, "Inspection Request", row.name)],
 			"Inspection Request",
 			row.name,
 			_("ใบขอตรวจงาน {0} ค้างผลตรวจ {1} วัน: {2}").format(row.name, days, row.title or ""),
@@ -294,8 +330,10 @@ def remind_stale_qa(today=None, stale_days=STALE_QA_DAYS):
 		fields=["name", "title", "date", "open_items", "owner"],
 	):
 		days = date_diff(today, row.date)
+		if (days - stale_days) % REPEAT_DAYS:
+			continue
 		sent += send_alert(
-			[row.owner, *pm_users],
+			[row.owner, *readers(pm_users, "Punch List", row.name)],
 			"Punch List",
 			row.name,
 			_("Punch List {0} ค้าง {1} รายการ ({2} วัน): {3}").format(

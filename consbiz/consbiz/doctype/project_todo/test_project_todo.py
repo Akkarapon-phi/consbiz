@@ -48,6 +48,16 @@ class IntegrationTestProjectTodo(IntegrationTestCase):
 		values = {"title": "ตามเหล็กล็อต 2", "project": self.project, "assignees": [self.worker, self.helper]}
 		return todo.save_todo(json.dumps({**values, **data}, default=str))
 
+	def test_assignee_cannot_become_the_reviewer(self):
+		"""แก้ช่อง read_only ผ่าน API ไม่ได้ (assigned_by = คนที่ตรวจผ่านได้)"""
+		from frappe.client import set_value
+
+		name = self.make()["name"]
+		frappe.set_user(self.worker)
+		for field, value in (("assigned_by", self.worker), ("submitted_by", self.helper), ("rework_count", 9)):
+			with self.assertRaises(frappe.PermissionError):
+				set_value("Project Todo", name, field, value)
+
 	def test_checklist_progress(self):
 		doc = self.make(items=[{"title": "โทร"}, {"title": "ขอวันส่ง"}, {"title": "แจ้งโฟร์แมน"}, {"title": " "}])
 		self.assertEqual((doc["status"], doc["progress"], len(doc["items"])), ("Open", 0, 3))

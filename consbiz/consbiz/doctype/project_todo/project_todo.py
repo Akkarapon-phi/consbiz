@@ -7,7 +7,25 @@ from frappe.model.document import Document
 from frappe.utils import cint, flt, getdate, now_datetime
 
 # ช่องที่เปลี่ยนได้ผ่าน consbiz/project_todo.py เท่านั้น (ตรวจสิทธิ์รายคำสั่งที่นั่น)
-GUARDED = ("title", "project", "description", "status", "start_date", "due_date", "reference_doctype", "reference_name")
+# read_only ใน DocType กันเฉพาะหน้าจอ ไม่กัน API ช่องที่ใช้ตัดสินสิทธิ์และเวลาจึงต้องอยู่ในนี้ด้วย (assigned_by = ผู้ตรวจงาน)
+GUARDED = (
+	"title",
+	"project",
+	"description",
+	"status",
+	"start_date",
+	"due_date",
+	"reference_doctype",
+	"reference_name",
+	"rework_count",
+	"assigned_by",
+	"assigned_on",
+	"started_on",
+	"submitted_by",
+	"submitted_on",
+	"reviewed_by",
+	"done_on",
+)
 
 
 class ProjectTodo(Document):
@@ -43,7 +61,7 @@ class ProjectTodo(Document):
 			return
 		rows = lambda doc: (
 			[r.user for r in doc.assignees],
-			[(r.name, r.title, cint(r.done)) for r in doc.get("items")],
+			[(r.name, r.title, cint(r.done), r.done_by, str(r.done_on or "")) for r in doc.get("items")],
 		)
 		if rows(self) != rows(before) or any(self.has_value_changed(f) for f in GUARDED):
 			frappe.throw(_("แก้งานนี้ที่หน้า งาน ใน ConsERP"), frappe.PermissionError)

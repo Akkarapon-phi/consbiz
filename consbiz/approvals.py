@@ -287,8 +287,11 @@ def get_history(module=None):
 	out["attendance"] = self_home.approval_rows(pending=False) if can["attendance"] else []
 	out["dayoff"] = day_off.inbox_rows(pending=False, since=since) if can["dayoff"] else []
 	advances = []
+	companies = self_advance.allowed_companies()
+	only_mine = {"company": ("in", companies)} if companies is not None else {}
 	if can["advance"]:
 		filters = {
+			**only_mine,
 			"custom_advance_type": ("in", self_advance.TYPES),
 			"custom_approval_status": ("in", ["Approved", "Rejected"]),
 			"modified": (">=", since),
@@ -306,7 +309,7 @@ def get_history(module=None):
 	out["advance"] = advances
 	claims = []
 	if can["claim"]:
-		filters = {"modified": (">=", since), "expense_approver": ("is", "set")}
+		filters = {**only_mine, "modified": (">=", since), "expense_approver": ("is", "set")}
 		if not hr:
 			filters["expense_approver"] = user
 		claims = [
@@ -510,7 +513,7 @@ def get_context(employee, kind, from_date=None, to_date=None):
 			frappe.throw(_("ไม่มีสิทธิ์ดูข้อมูลพนักงานคนนี้"), frappe.PermissionError)
 		out["leave"] = leave_context(employee, from_date, to_date)
 	elif kind in ("advance", "claim"):
-		if not can_see_money():
+		if not can_see_money() or not self_advance.can_access_company(frappe.db.get_value("Employee", employee, "company")):
 			frappe.throw(_("ไม่มีสิทธิ์ดูข้อมูลการเงินของพนักงาน"), frappe.PermissionError)
 		out["money"] = money_context(employee)
 	else:

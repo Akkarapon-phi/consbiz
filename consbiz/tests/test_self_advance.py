@@ -7,7 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_months, get_first_day, getdate, nowdate
 
-from consbiz import self_advance
+from consbiz import approvals, self_advance
 from consbiz.tests.test_self_service import COMPANY, make_employee, make_user
 
 EMPLOYEE = "advance-emp@example.com"
@@ -258,6 +258,10 @@ class IntegrationTestSelfAdvance(IntegrationTestCase):
 			self.assertNotIn(row.name, [a.name for a in pending])
 			self.assertRaises(
 				frappe.PermissionError, self.as_user, APPROVER, self_advance.review_advance, row.name, 1
+			)
+			# ข้อมูลเงินเดือน/วงเงินของพนักงานบริษัทอื่น
+			self.assertRaises(
+				frappe.PermissionError, self.as_user, APPROVER, approvals.get_context, row.employee, "advance"
 			)
 		finally:
 			frappe.delete_doc("User Permission", perm.name, ignore_permissions=True, force=True)

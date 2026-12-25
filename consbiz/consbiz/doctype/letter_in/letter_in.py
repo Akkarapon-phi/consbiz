@@ -30,6 +30,12 @@ def suggest_document_no(document_no, company, name=None):
 
 
 class LetterIn(Document):
+	def before_insert(self):
+		# ฉบับแก้ไข/สำเนาของหนังสือที่ปิดเรื่องแล้ว = เริ่มเรื่องใหม่
+		if self.status == "เสร็จสิ้น":
+			self.status = "รอเสนอ"
+			self.complete_date = None
+
 	def on_update_after_submit(self):
 		# เสร็จสิ้น = ลงวันที่เสร็จสิ้น + ลบไฟล์แนบ (ตั้งสถานะจากแอปหรือระบบเต็มก็ได้ผลเหมือนกัน)
 		from consbiz.saraban import on_done
