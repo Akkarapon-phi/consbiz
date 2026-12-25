@@ -189,6 +189,18 @@ doc_events = {
         "on_submit": "consbiz.doc_approval.after_submit"
     },
 
+    # ส่งอนุมัติ/อนุมัติ ใบเบิกงวดและใบงานเพิ่ม ผรม. (consbiz/doc_approval.py, ตกลง 2026-12-25)
+    "Subcontract Claim": {
+        "validate": "consbiz.doc_approval.guard_pending",
+        "before_submit": "consbiz.doc_approval.guard_submit",
+        "on_submit": "consbiz.doc_approval.after_submit"
+    },
+    "Subcontract Variation": {
+        "validate": "consbiz.doc_approval.guard_pending",
+        "before_submit": "consbiz.doc_approval.guard_submit",
+        "on_submit": "consbiz.doc_approval.after_submit"
+    },
+
     # สต็อกหน้างาน (consbiz/site_stock.py): คลังวัสดุผู้ว่าจ้างแยกจากคลังบริษัท, เบิกตัดคลังผู้ว่าจ้างก่อน, WBS ของรายการ
     "Stock Entry": {
         "before_validate": "consbiz.site_stock.split_employer_stock",

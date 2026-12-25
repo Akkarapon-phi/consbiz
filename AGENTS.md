@@ -130,7 +130,7 @@ Read the doc before touching its code. Backend modules listed are in `consbiz/` 
 | Site stock, store, employer-supplied materials, concrete, equipment borrowing | `consbiz/public/js/site_app/views/store/AGENTS.md` | `store_app.py`, `site_stock.py`, `employer_supplied.py` |
 | Office app general (sections, boot, company/project filter, KindList) | `consbiz/public/js/office_app/AGENTS.md` | `site_app.py` |
 | HR: attendance, shifts, payroll, advances, employees, contracts, WHT employee | `consbiz/public/js/office_app/views/hr/AGENTS.md` | `hr_*.py`, `contract_terms.py` |
-| Self Service and approval inbox | `consbiz/public/js/self_app/AGENTS.md` | `self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py` |
+| Self Service and approval inbox | `consbiz/public/js/self_app/AGENTS.md` | `self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py`, `approval_detail.py` |
 | Accounting: payments, WHT certs, tax invoices/reports, cheques, bank, ledger | `consbiz/public/js/office_app/views/accounting/AGENTS.md` | `accounting_app.py`, `bank_app.py`, `account_dashboard.py`, `account_ledger.py`, `received_wht.py` |
 | Retention (core + app) | `consbiz/public/js/office_app/views/retention/AGENTS.md` | `retention.py`, `retention_app.py` |
 | Saraban (letters, transmittals, envelopes) | `consbiz/public/js/office_app/views/saraban/AGENTS.md` | `saraban.py` |

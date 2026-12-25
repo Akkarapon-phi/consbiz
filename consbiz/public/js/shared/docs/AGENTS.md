@@ -64,6 +64,8 @@ Purchase (Material Request type Purchase → PO → PI) and sales (Quotation →
 
 ## Approval / signing (2026-11-19, `consbiz/doc_approval.py`)
 
+Also used by subcontract claims/variations (`office_app/views/subcontract/AGENTS.md`).
+
 - MR (buy / employer supplied) = draft → sent for approval → approved. PO / PI = draft → sent for signing → signed. Approve/sign = Submit.
   Sending back needs a reason; the sender can withdraw; users with the right can approve directly from draft (own documents too).
 - Approver/signer roles + "record signing on behalf" role = purchase settings > approval/signing (`settings/ApprovalSettings.vue`,

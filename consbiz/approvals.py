@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Siricons and contributors
 # For license information, please see license.txt
 
-"""โมดูลอนุมัติ (/conserp/approve, หมวด approve ของ bundle self_app) รวมเอกสารที่รอผู้ใช้อนุมัติไว้ที่เดียว (ตกลง 2026-11-11)
+"""โมดูลอนุมัติ (/conserp/approve, shared/approvals ใน bundle หลัก) รวมเอกสารที่รอผู้ใช้อนุมัติไว้ที่เดียว (ตกลง 2026-11-11)
 
 ตอนนี้เฉพาะงาน HR แต่ละชนิดใช้กติกาผู้อนุมัติเดิมของตัวเอง:
 - leave   ใบลา (Leave Application Open) Role Leave Approver หรือ HR
@@ -12,7 +12,9 @@
 - claim   ใบเคลียร์ / เบิกสำรองจ่าย (self_advance: Role Expense Approver)
 - labour_advance เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py: Projects Manager ในขอบเขตโครงการ ไม่ใช่ผู้ขอ) อนุมัติ = ส่งให้บัญชีจ่าย
 - mr / po / pi ใบขอซื้อ / ใบสั่งซื้อ / ใบแจ้งหนี้ซื้อ (consbiz/doc_approval.py: ผู้อนุมัติ/ผู้ลงนามที่ระบุในเอกสาร)
-  แตะรายการ = เปิดหน้าเอกสารในหมวดจัดซื้อ (อนุมัติ/ลงนามที่นั่น)
+- sc_claim / sc_variation ใบเบิกงวด / ใบงานเพิ่ม ผรม. (doc_approval เหมือนเอกสารจัดซื้อ, 2026-12-25)
+- letter  หนังสือเข้าที่เสนอให้ผู้ใช้อนุมัติ (consbiz/saraban.py decide, 2026-12-25)
+  รายละเอียดของเอกสารกลุ่มนี้ (รายการ ยอด ไฟล์) = consbiz/approval_detail.py อนุมัติได้ในหน้าอนุมัติเลย
 ชนิดใหม่: เพิ่มใน KINDS (ฟังก์ชันรายการ + ฟังก์ชันอนุมัติ) และหน้า ApproveInbox.vue
 """
 
@@ -20,7 +22,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, nowdate
 
-from consbiz import doc_approval, labour, self_advance, self_home, self_service
+from consbiz import doc_approval, labour, saraban, self_advance, self_home, self_service
 
 HR_ROLES = self_service.HR_ROLES
 HISTORY_DAYS = 31
@@ -30,8 +32,11 @@ MODULES = {
 	"hr": ("leave", "checkin", "attendance", "advance", "claim"),
 	"labour": ("labour_advance",),
 	"purchase": ("mr", "po", "pi"),
+	"subcontract": ("sc_claim", "sc_variation"),
+	"saraban": ("letter",),
 }
-PURCHASE_KINDS = MODULES["purchase"]
+# เอกสารที่ใช้ขั้นส่งอนุมัติ/ลงนามของ doc_approval
+FLOW_KINDS = (*MODULES["purchase"], *MODULES["subcontract"])
 
 
 def kinds_of(module=None):
@@ -159,6 +164,69 @@ def review_leave(name, approve, reason=None):
 	return doc.status
 
 
+# ---------------------------------------------------------------- หนังสือเข้า / ใบสำรองจ่าย
+
+
+def can_decide_letters():
+	return saraban.APPROVER_ROLE in frappe.get_roles() and bool(frappe.has_permission("Letter In", "read"))
+
+
+def letter_rows(since=None):
+	"""รอ = ที่เสนอให้ผู้ใช้คนนี้ / since = ที่ผู้ใช้พิจารณาแล้วตั้งแต่วันนั้น"""
+	me = frappe.session.user
+	filters = {"docstatus": 1, "approver": me}
+	if since:
+		filters.update(status=("in", (saraban.LI_APPROVED, saraban.LI_REJECTED)), approve_date=(">=", since))
+	else:
+		filters["status"] = saraban.LI_PROPOSE
+	rows = frappe.get_list(
+		"Letter In",
+		filters=filters,
+		fields=["name", "title", "document_no", "receive_date as date", "due_date", "project", "receiver", "status", "approve_date"],
+		order_by="approve_date desc" if since else "receive_date asc",
+		limit_page_length=200,
+	)
+	# วันที่เสนอ = วันที่สร้าง ToDo ของผู้อนุมัติ
+	sent = {}
+	if rows and not since:
+		sent = dict(
+			frappe.get_all(
+				"ToDo",
+				filters={
+					"reference_type": "Letter In",
+					"reference_name": ("in", [r.name for r in rows]),
+					"allocated_to": me,
+					"status": "Open",
+				},
+				fields=["reference_name", "creation"],
+				order_by="creation asc",
+				as_list=True,
+			)
+		)
+	for row in rows:
+		row.employee = row.receiver
+		row.employee_name = frappe.utils.get_fullname(row.receiver) if row.receiver else ""
+		row.sent_on = sent.get(row.name)
+	return rows
+
+
+def add_claim_summary(claims):
+	"""บอกว่าเบิกค่าอะไร (แถวของคนเดียวกันดูไม่ออกว่าใบไหน)"""
+	lines = {}
+	for r in frappe.get_all(
+		"Expense Claim Detail",
+		filters={"parent": ("in", [c.name for c in claims] or [""]), "parenttype": "Expense Claim"},
+		fields=["parent", "description", "expense_type"],
+		order_by="idx asc",
+	):
+		lines.setdefault(r.parent, []).append(frappe.utils.strip_html(r.description or "").strip() or r.expense_type)
+	for c in claims:
+		rows = lines.get(c.name)
+		if rows:
+			c.summary = rows[0] + (_(" และอีก {0} รายการ").format(len(rows) - 1) if len(rows) > 1 else "")
+	return claims
+
+
 # ---------------------------------------------------------------- รวม
 
 
@@ -170,7 +238,8 @@ def can_approve_any():
 		"advance": self_advance.can_approve(),
 		"claim": self_advance.APPROVER_ROLE in self_advance.roles(),
 		"labour_advance": labour.can_inbox(),
-		**{kind: doc_approval.can_inbox(kind) for kind in PURCHASE_KINDS},
+		**{kind: doc_approval.can_inbox(kind) for kind in FLOW_KINDS},
+		"letter": can_decide_letters(),
 	}
 
 
@@ -195,9 +264,10 @@ def get_inbox(module=None, quiet=0):
 		"checkin": self_service.get_reviews() if can.get("checkin") else [],
 		"attendance": self_home.approval_rows() if can.get("attendance") else [],
 		"advance": money["advances"],
-		"claim": money["claims"] if can.get("claim") else [],
+		"claim": add_claim_summary(money["claims"]) if can.get("claim") else [],
+		"letter": letter_rows() if can.get("letter") else [],
 		"labour_advance": labour.inbox_rows() if can.get("labour_advance") else [],
-		**{kind: doc_approval.inbox_rows(kind) if can.get(kind) else [] for kind in PURCHASE_KINDS},
+		**{kind: doc_approval.inbox_rows(kind) if can.get(kind) else [] for kind in FLOW_KINDS},
 	}
 
 
@@ -246,9 +316,10 @@ def get_history(module=None):
 			)
 			if c.docstatus == 1 or c.reject_reason
 		]
-	out["claim"] = claims
+	out["claim"] = add_claim_summary(claims)
+	out["letter"] = letter_rows(since) if can["letter"] else []
 	out["labour_advance"] = labour.inbox_rows(pending=False, since=since) if can["labour_advance"] else []
-	for kind in PURCHASE_KINDS:
+	for kind in FLOW_KINDS:
 		out[kind] = doc_approval.inbox_rows(kind, pending=False, since=since) if can[kind] else []
 	return out
 
@@ -267,13 +338,14 @@ def get_summary(project=None):
 		else 0,
 		"advance": 0,
 		"claim": 0,
+		"letter": len(letter_rows()) if can["letter"] else 0,
 		"labour_advance": len(labour.inbox_rows(with_limit=False)) if can["labour_advance"] else 0,
 	}
 	if can["advance"]:
 		money = self_advance.get_approvals()
 		counts["advance"] = len(money["advances"])
 		counts["claim"] = len(money["claims"]) if can["claim"] else 0
-	for kind in PURCHASE_KINDS:
+	for kind in FLOW_KINDS:
 		counts[kind] = len(doc_approval.inbox_rows(kind)) if can[kind] else 0
 	counts["total"] = sum(counts.values())
 	# ตัวเลขของเมนูย่อยรายโมดูล (approve-<โมดูล>)

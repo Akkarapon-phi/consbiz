@@ -115,7 +115,12 @@ class IntegrationTestContractorApp(IntegrationTestCase):
 			frappe.as_json(self.payload(5, name, view["doc"]["modified"])),
 		)
 
+		# เจ้าหน้าที่ส่งต่อให้ผู้อนุมัติแล้ว: ผรม. ถอนไม่ได้ และส่งกลับให้ ผรม. ไม่ได้จนกว่าจะดึงกลับ
+		frappe.db.set_value("Subcontract Claim", name, "custom_approval_status", "Pending")
+		self.assertRaises(frappe.ValidationError, contractor_app.withdraw_claim, name)
 		frappe.set_user("Administrator")
+		self.assertRaises(frappe.ValidationError, subcontract.return_claim, name, "x")
+		frappe.db.set_value("Subcontract Claim", name, "custom_approval_status", "")
 		self.assertRaises(frappe.ValidationError, subcontract.return_claim, name, "")
 		subcontract.return_claim(name, "ปริมาณไม่ตรงหน้างาน")
 		doc.reload()

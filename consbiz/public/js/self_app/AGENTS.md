@@ -80,17 +80,19 @@ APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py
   (`Expense Claim Detail.custom_receipt`, viewed via `self_advance.receipt`). The company needs a Default Expense Claim Payable Account.
 - The employee advance account must be Receivable (HRMS finds paid amounts from Advance Payment Ledger Entry by account type).
 
-## Approval inbox (`/conserp/approve`, `approvals.py`, `shared/approvals/ApproveInbox.vue`, 2026-11-11)
+## Approval inbox (`/conserp/approve`, `approvals.py`, `shared/approvals/`, 2026-11-11, redesigned 2026-12-25)
 
-- Lives in the main bundle (`site_app.bundle.js`, section/routes in `shared/approvals/section.js`, 2026-12-25) so Home ↔ inbox ↔ purchase document never reloads the page.
+- Lives in the main bundle (`site_app.bundle.js`, section/routes in `shared/approvals/section.js`) so Home ↔ inbox ↔ document never reloads the page.
   It still belongs to the "พนักงาน" group (`MODULE_META.self`, `section_apps.approve = "self"`). `self_service.boot_data` leaves it out of `sections`: Self Service only links to it.
-  The last list per menu is kept in memory (shown at once on return, then refreshed).
-- Only a collection point: each module can approve on its own pages with permission, using `shared/approvals/ApprovalSheet.vue` + `kinds.js` (KINDS/MODULES/`find_pending`).
-- Sub-menus = modules: `approve` = all, `approve-<module>` (e.g. `approve-hr`, `approve-purchase`); tabs = document kinds.
-  Toggle pending / reviewed (31 days) at the right of the tab bar (mobile: above tabs).
-- `approvals.MODULES` must match `MODULES` in kinds.js. `get_inbox(module, quiet)` / `get_summary` return counts per module. New module: add MODULES + menu in `shared/approvals/section.js`.
-- Kinds = `KINDS` in approvals.py and ApproveInbox.vue: leave (`review_leave`, Leave Approver in project scope or HR) / check-in (`self_service.review_checkin`) /
-  attendance request (`self_home.review_attendance_request`) / advances + clearances (`self_advance.review_*`).
+- Stays a tab in ConsERP, not a separate app (user, 2026-12-25). No tabs per document kind and no module menus: the user found them too many. Kinds are piles, oldest waiting first.
+- `ApproveInbox.vue` picks the layout: `ApproveWide.vue` (≥768: piles left, whole document right, arrow keys, next one opens by itself), `mobile/ApproveMobile.vue` (new look: summary card + piles) →
+  `mobile/ApproveFlow.vue` (`approve-pile/<kind|all>`, one document at a time, skip = to the end), `ApproveList.vue` (old phone look). `approve-done` = reviewed in the last 31 days.
+- Shared parts: `inbox.js` (data kept across pages, piles, details cache, flow state), `review.js` (`use_review`: all approve/reject calls, confirm for documents, 0.7 s guard so a double tap never hits the next one),
+  `ReviewBody.vue` (details), `ReviewBar.vue` (buttons + reason), `ApprovalSheet.vue` (body + bar in a sheet, used by the HR pages too).
+- `approvals.MODULES` / `KINDS` must match `shared/approvals/kinds.js`. New kind = both + rows in `get_inbox` / `get_history` / `get_summary`; kinds with `open` also need a builder in `consbiz/approval_detail.py`.
+- Kinds: leave (`review_leave`) / check-in (`self_service.review_checkin`) / attendance request (`self_home.review_attendance_request`) / advances + clearances (`self_advance.review_*`) / labour advances /
+  purchase documents, subcontract claims and variations (`doc_approval`, only those sent to the user) / letters in proposed to the user (`saraban.decide`).
+  Assigned tasks waiting for review are NOT here (own tab in the task app).
 - Approvers are defined by Role only (leave/check-in = Leave Approver; advances/clearances = Expense Approver + Executive Approver).
   The section is visible when the user can approve at least one kind (`approve_sections`, `boot.can.approve_<kind>`). The self app group on Desktop is named "พนักงาน".
 - Detail page context (`shared/components/EmployeeContext.vue`, `approvals.get_context`): leave/check-in = leave balance, leave history,

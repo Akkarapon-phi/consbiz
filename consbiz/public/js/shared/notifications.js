@@ -87,6 +87,8 @@ const APP_PAGES = {
 		{ section: "subcontract", view: "claim", args: {} },
 		{ section: "contractor", view: "contractor-claim", args: {} },
 	],
+	"Subcontract Variation": { section: "subcontract", view: "variation", args: {} },
+	"Letter In": { section: "saraban", view: "saraban-doc", args: { kind: "letters-in" } },
 	// งาน HR: ผู้อนุมัติ = โมดูลอนุมัติ (เปิดใบนั้น) ไม่มีสิทธิ์ = หน้าของตัวเองใน Self Service (หน้าแรกที่เข้าหมวดได้)
 	"Employee Checkin": [
 		{ section: "approve", view: "approve", args: {} },

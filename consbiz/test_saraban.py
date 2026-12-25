@@ -77,10 +77,16 @@ class IntegrationTestSaraban(IntegrationTestCase):
 		self.assertRaises(frappe.PermissionError, saraban.decide, name, 1)
 		frappe.set_user(approver)
 		try:
+			# เห็นในหน้าอนุมัติรวม พร้อมรายละเอียด
+			from consbiz import approval_detail, approvals
+
+			self.assertIn(name, [r.name for r in approvals.get_inbox()["letter"]])
+			self.assertTrue(approval_detail.get_detail("letter", name)["facts"])
 			# ไม่อนุมัติต้องมีเหตุผล
 			self.assertRaises(frappe.ValidationError, saraban.decide, name, 0, None, "")
 			view = saraban.decide(name, 0, "2026-11-14", "ข้อมูลไม่ครบ")
 			self.assertEqual(view["doc"]["status"], saraban.LI_REJECTED)
+			self.assertNotIn(name, [r.name for r in approvals.letter_rows()])
 		finally:
 			frappe.set_user("Administrator")
 

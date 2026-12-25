@@ -702,10 +702,12 @@ def return_claim(name, reason):
 	doc.check_permission("write")
 	if doc.docstatus != 0 or doc.status != "Pending Review":
 		frappe.throw(_("ส่งกลับได้เฉพาะใบเบิกที่ผู้รับเหมาส่งมาและยังไม่อนุมัติ"))
+	if doc.custom_approval_status == "Pending":
+		frappe.throw(_("ใบเบิกนี้รออนุมัติอยู่ ดึงกลับก่อนส่งให้ผู้รับเหมาแก้"))
 	reason = (reason or "").strip()
 	if not reason:
 		frappe.throw(_("ระบุเหตุผลที่ส่งกลับแก้"))
-	doc.db_set({"status": "Returned", "return_reason": reason})
+	doc.db_set({"status": "Returned", "return_reason": reason, "custom_approval_status": ""})
 	doc.add_comment("Info", _("ส่งกลับให้ผู้รับเหมาแก้: {0}").format(reason))
 	notify_users(
 		[doc.prepared_by],

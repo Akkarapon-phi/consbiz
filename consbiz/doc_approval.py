@@ -8,6 +8,8 @@
 - ผู้ส่งดึงเอกสารกลับได้ระหว่างรอ ผู้มีสิทธิ์อนุมัติ/ลงนามกดจากร่างได้เลย (อนุมัติของตัวเองได้ถ้ามีสิทธิ์)
 - บันทึกการลงนามแทน (PO/PI, เมนู ⋯): ผู้บริหารที่ไม่ได้ใช้ระบบเซ็นบนกระดาษ เจ้าหน้าที่บันทึกในระบบแทน
   ผู้ลงนาม + วันที่ลงนาม + ไฟล์สแกน/รูปเอกสารที่เซ็นแล้ว (บังคับ) → Submit โดยผู้ลงนาม = คนนั้น, Comment + แจ้งผู้ลงนาม
+- ใบเบิกงวด / ใบงานเพิ่ม ผรม. (ตกลง 2026-12-25) = อนุมัติ แบบส่งกลับแก้ไขอย่างเดียว (mode review ไม่มีไม่อนุมัติแบบปิด)
+  ช่องเป็นช่องของ DocType เอง (ชื่อ custom_* เหมือนกันเพื่อใช้โมดูลนี้ร่วม) ผู้อนุมัติที่เลือกมีผลเฉพาะระหว่างรอ (ไม่มีช่องนี้ในฟอร์ม)
 
 Role ที่อนุมัติ/ลงนาม และ Role ที่บันทึกแทนได้ ตั้งในหน้า ตั้งค่าจัดซื้อ > การอนุมัติ/ลงนาม
 (global default `consbiz_approval::<DocType>` = JSON {"roles": [...], "proxy_roles": [...]}) ยังไม่ตั้ง = DEFAULTS
@@ -26,6 +28,8 @@ FLOWS = {
 	"Material Request": {"kind": "mr", "mode": "approve", "label": "ใบขอซื้อ"},
 	"Purchase Order": {"kind": "po", "mode": "sign", "label": "ใบสั่งซื้อ"},
 	"Purchase Invoice": {"kind": "pi", "mode": "sign", "label": "ใบแจ้งหนี้ซื้อ"},
+	"Subcontract Claim": {"kind": "sc_claim", "mode": "review", "label": "ใบเบิกงวด"},
+	"Subcontract Variation": {"kind": "sc_variation", "mode": "review", "label": "ใบงานเพิ่ม"},
 }
 # ใบขอซื้อประเภทอื่น (โอน/เบิก ของคลัง) ไม่ผ่านขั้นนี้
 MR_TYPES = ("Purchase", "Customer Provided")
@@ -33,6 +37,8 @@ DEFAULTS = {
 	"Material Request": {"roles": ["Purchase Manager", "Projects Manager"], "proxy_roles": []},
 	"Purchase Order": {"roles": ["Purchase Manager", "Projects Manager"], "proxy_roles": ["Purchase User"]},
 	"Purchase Invoice": {"roles": ["Purchase Manager", "Accounts Manager"], "proxy_roles": ["Accounts User"]},
+	"Subcontract Claim": {"roles": ["Projects Manager", "Purchase Manager"], "proxy_roles": []},
+	"Subcontract Variation": {"roles": ["Projects Manager", "Purchase Manager"], "proxy_roles": []},
 }
 EDIT_ROLES = ("System Manager",)
 WORDS = {
@@ -44,6 +50,14 @@ WORDS = {
 		"reject": "ส่งกลับแก้ไข",
 		# ไม่อนุมัติแบบปิดเลย (ตกลง 2026-11-19, ใบขอซื้อ): ร่างล็อก ส่งใหม่ไม่ได้ เก็บเป็นประวัติ
 		"decline": "ไม่อนุมัติ",
+		"who": "ผู้อนุมัติ",
+	},
+	"review": {
+		"send": "ส่งอนุมัติ",
+		"do": "อนุมัติ",
+		"done": "อนุมัติแล้ว",
+		"pending": "รออนุมัติ",
+		"reject": "ส่งกลับแก้ไข",
 		"who": "ผู้อนุมัติ",
 	},
 	"sign": {
@@ -97,7 +111,10 @@ APPROVER_FIELD = {
 	"Material Request": "custom_approve_by",
 	"Purchase Order": "custom_approver",
 	"Purchase Invoice": "custom_approver",
+	"Subcontract Claim": "custom_approver",
+	"Subcontract Variation": "custom_approver",
 }
+SUBCONTRACT = ("Subcontract Claim", "Subcontract Variation")
 
 
 def approver_of(doc):
@@ -109,6 +126,8 @@ def can_approve(doc, user=None):
 	"""ปุ่มอนุมัติ/ลงนาม = เฉพาะผู้ที่ระบุในเอกสาร (และยังมี Role) ไม่ระบุ = ผู้มี Role (เอกสารเก่า/ระบบเต็ม)"""
 	user = user or frappe.session.user
 	named = approver_of(doc)
+	if doc.doctype in SUBCONTRACT and doc.get("custom_approval_status") != "Pending":
+		named = None
 	if named:
 		return user == named and has_role(settings_of(doc.doctype)["roles"], user)
 	return has_role(settings_of(doc.doctype)["roles"], user)
@@ -257,13 +276,19 @@ def info(doc):
 		"proxy_name": fullname(doc.get("custom_signed_by_proxy")),
 		"proof": doc.get("custom_signed_proof"),
 		"closed": closed,
-		"can_send": bool(writer and not pending and not closed),
+		"can_send": bool(writer and not pending and not closed and not contractor_busy(doc)),
 		"can_withdraw": bool(pending and (doc.get("custom_sent_by") == user or doc.owner == user)),
 		"can_approve": bool(approver),
 		"can_reject": bool(pending and approver),
 		"can_decline": bool(pending and approver and "decline" in w),
 		"can_record": bool(draft and not closed and can_record(doc)),
 	}
+
+
+def contractor_busy(doc):
+	from consbiz.subcontract_app import contractor_busy as busy
+
+	return doc.doctype == "Subcontract Claim" and busy(doc)
 
 
 def person_name(doctype, user):
@@ -290,10 +315,14 @@ def status_label(row_status, docstatus, approval_status, doctype):
 # ---------------------------------------------------------------- คำสั่ง
 
 
-def load(kind, name):
+def doctype_of(kind):
 	from consbiz.site_docs import config_of
 
-	doc = frappe.get_doc(config_of(kind)["doctype"], name)
+	return INBOX_KINDS.get(kind) or config_of(kind)["doctype"]
+
+
+def load(kind, name):
+	doc = frappe.get_doc(doctype_of(kind), name)
 	doc.check_permission("read")
 	if not flow_of(doc):
 		frappe.throw(_("เอกสารนี้ไม่มีขั้นอนุมัติ/ลงนาม"))
@@ -305,6 +334,10 @@ def load(kind, name):
 
 
 def save_state(doc, **values):
+	if doc.doctype in SUBCONTRACT and values["custom_approval_status"] != "Pending":
+		# ดึงกลับ/ส่งกลับ ต้องทำได้เสมอ แม้ใบไม่ผ่านการตรวจแล้ว (ใบอื่นของสัญญาเดียวกันอนุมัติไปก่อนจนปริมาณเกิน)
+		doc.db_set(values)
+		return
 	doc.update(values)
 	doc.flags.approval_action = True
 	doc.flags.ignore_permissions = True
@@ -323,6 +356,10 @@ def doc_title(doc):
 
 
 def result(kind, name):
+	if INBOX_KINDS.get(kind) in SUBCONTRACT:
+		from consbiz.subcontract_app import view_of
+
+		return view_of({"sc_claim": "claims", "sc_variation": "variations"}[kind], name)
 	from consbiz.site_docs import get_doc
 
 	return get_doc(kind, name)
@@ -336,6 +373,8 @@ def send(kind, name, approver=None):
 	doc.check_permission("write")
 	if doc.custom_approval_status == "Pending":
 		frappe.throw(_("ส่งไปแล้ว"))
+	if contractor_busy(doc):
+		frappe.throw(_("ผู้รับเหมากำลังแก้ใบเบิกนี้ รอผู้รับเหมาส่งก่อน"))
 	w = words(doc)
 	named = approver or approver_of(doc)
 	if not named:
@@ -456,9 +495,7 @@ def get_signers(kind, name):
 @frappe.whitelist()
 def search_approvers(kind, txt=None):
 	"""ผู้ลงนามที่เลือกได้ในฟอร์ม (ผู้มี Role ลงนามของเอกสารชนิดนี้)"""
-	from consbiz.site_docs import config_of
-
-	doctype = config_of(kind)["doctype"]
+	doctype = doctype_of(kind)
 	if doctype not in FLOWS:
 		frappe.throw(_("เอกสารนี้ไม่มีขั้นอนุมัติ/ลงนาม"))
 	frappe.has_permission(doctype, "read", throw=True)
@@ -597,7 +634,7 @@ def set_roles(doctype, roles=None, proxy_roles=None, reset=0):
 
 # ---------------------------------------------------------------- โมดูลอนุมัติรวม (/conserp/approve, consbiz/approvals.py)
 
-INBOX_KINDS = {"mr": "Material Request", "po": "Purchase Order", "pi": "Purchase Invoice"}
+INBOX_KINDS = {flow["kind"]: doctype for doctype, flow in FLOWS.items()}
 INBOX_FIELDS = {
 	"Material Request": [
 		"title",
@@ -617,6 +654,8 @@ INBOX_FIELDS = {
 		"posting_date as date",
 		"project",
 	],
+	"Subcontract Claim": ["title", "supplier_name as party", "net_amount as amount", "posting_date as date", "project", "claim_no"],
+	"Subcontract Variation": ["title", "supplier_name as party", "addition_amount as amount", "posting_date as date", "project"],
 }
 
 
@@ -629,6 +668,25 @@ def can_inbox(kind):
 		and has_role(settings_of(doctype)["roles"])
 		and frappe.has_permission(doctype, "read")
 	)
+
+
+def item_summaries(doctype, names):
+	"""ชื่อรายการแรก + จำนวนที่เหลือ ให้แถวในหน้าอนุมัติบอกได้ว่าเป็นค่าอะไร (ใบเบิกงวด/ใบงานเพิ่มใช้ชื่องาน)"""
+	if not names or doctype in SUBCONTRACT:
+		return {}
+	items = {}
+	for r in frappe.get_all(
+		f"{doctype} Item",
+		filters={"parent": ("in", names), "parenttype": doctype},
+		fields=["parent", "item_name"],
+		order_by="idx asc",
+	):
+		items.setdefault(r.parent, []).append(r.item_name)
+	return {
+		name: rows[0] + (_(" และอีก {0} รายการ").format(len(rows) - 1) if len(rows) > 1 else "")
+		for name, rows in items.items()
+		if rows[0]
+	}
 
 
 def inbox_rows(kind, pending=True, since=None):
@@ -675,8 +733,10 @@ def inbox_rows(kind, pending=True, since=None):
 		limit_page_length=200,
 	)
 	w = WORDS[FLOWS[doctype]["mode"]]
+	summaries = item_summaries(doctype, [r.name for r in rows])
 	for row in rows:
 		row.kind = kind
+		row.summary = summaries.get(row.name)
 		row.employee = row.sent_by
 		row.employee_name = frappe.utils.get_fullname(row.sent_by) if row.sent_by else ""
 		row.action = _(w["do"])

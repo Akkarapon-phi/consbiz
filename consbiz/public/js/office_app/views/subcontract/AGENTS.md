@@ -54,6 +54,16 @@ Variations `consbiz/subcontract_variation.py`. Contractor app (`/contractor`) in
 - Agreement totals are recomputed from submitted claims every time (`refresh_agreement`). Cancelling a claim deletes the draft PI (a submitted PI must be cancelled first).
 - Actual % per row comes from `Construction Management Task.progress` by WBS. Over-claiming warns (does not block). The app form computes amounts on the server live (`preview_claim`).
 
+## Send for approval (claims + variations, 2026-12-25)
+
+- Same module as purchase documents: `consbiz/doc_approval.py`, kinds `sc_claim` / `sc_variation`, mode `review` (send back only, no "decline"). UI = `ApprovalStep.vue`
+  (banner, approver sheet, reason sheet) + `approval` in `get_claim` / `get_variation`. Approver roles: purchase settings > approval (default Projects / Purchase Manager).
+- The fields are the DocTypes' own fields but keep the `custom_*` names of the purchase Custom Fields so the module works for both.
+- Pending = nobody can edit; only the chosen approver approves (`Submit`) or sends back; the sender withdraws. Not sent = anyone with the role may still approve directly.
+- Withdraw / send back use `db_set` (no validation): another claim approved first can make this one exceed the agreement, and it must still be possible to return it.
+- Contractor claims: staff check first (`Pending Review`), then send for approval. While pending approval it cannot be returned to or withdrawn by the subcontractor.
+- Menu numbers: `to_approve` (waiting for me) and `claims_review` (sent by the subcontractor, staff must check). Plain drafts are no longer counted as "รออนุมัติ".
+
 ## Variations (`Subcontract Variation`, `SCV-`, page `VariationPage.vue`, 2026-11-15)
 
 - Always an "appendix" to the agreement: new agreement rows with `variation`; the main work doesn't change (milestone % only from main work).

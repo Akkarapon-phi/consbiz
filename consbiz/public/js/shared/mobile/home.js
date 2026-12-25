@@ -47,26 +47,23 @@ const TODO = [
 	{ section: "accounting", icon: "receive", label: "รับชำระเงินค้างร่าง", tone: "gray", count: (s) => s.receipts_draft?.count, open: () => go("acc-receipts") },
 	{ section: "hr", icon: "calendar", label: "วันทำงานรอตรวจ", one: true, tone: "amber", note: () => "เดือนนี้", count: (s) => s.flag, open: () => go("hr-attendance") },
 	{ section: "hr", icon: "file", label: "ครบทดลองงาน รอประเมิน", tone: "amber", count: (s) => s.probation_due?.count, open: () => go("hr-contracts") },
-	{ section: "saraban", icon: "clipboard-check", label: "หนังสือเข้ารออนุมัติ", tone: "amber", count: (s) => s.to_approve?.count, open: () => go("letters-in") },
 	{ section: "saraban", icon: "inbox", label: "หนังสือเข้าที่มอบหมายให้คุณ", tone: "blue", count: (s) => s["letters-in_todo"]?.count, open: () => go("letters-in") },
 	{ section: "saraban", icon: "send", label: "หนังสือออกที่มอบหมายให้คุณ", tone: "blue", count: (s) => s["letters-out_todo"]?.count, open: () => go("letters-out") },
 	{ section: "saraban", icon: "layers", label: "ใบนำส่งยังไม่ได้ส่ง", tone: "amber", count: (s) => s.to_send?.count, open: () => go("transmittals") },
-	{ section: "subcontract", icon: "receive", label: "ใบเบิกงวดรออนุมัติ", tone: "amber", count: (s) => s.claims_draft?.count, open: () => go("claims") },
+	{ section: "subcontract", icon: "receive", label: "ใบเบิกงวดที่ผู้รับเหมาส่งมา รอตรวจ", tone: "amber", count: (s) => s.claims_review?.count, open: () => go("claims") },
 	{ section: "subcontract", icon: "file", label: "ใบเบิกงวดรอทำใบแจ้งหนี้", tone: "blue", count: (s) => s.to_invoice?.count, open: () => go("claims") },
-	{ section: "subcontract", icon: "plus", label: "ใบงานเพิ่มรออนุมัติ", tone: "amber", count: (s) => s.variations_draft?.count, open: () => go("variations") },
 	{ section: "self", icon: "clock", label: "ลืมลงเวลาออก", tone: "rose", count: (s) => s.missing_out, open: open_url("/conserp/self") },
 	{ section: "self", icon: "calculator", label: "เงินทดรองเลยกำหนดเคลียร์", tone: "rose", count: (s) => s.overdue_clearing, open: open_url("/conserp/self/advances") },
 ];
-const APPROVE_ICON = { leave: "calendar", checkin: "clock", attendance: "calendar", advance: "calculator", claim: "receive", labour_advance: "hardhat", mr: "clipboard", po: "cart", pi: "file" };
 const APPROVE = Object.entries(KINDS).map(([kind, k]) => ({
 	section: "approve",
-	icon: APPROVE_ICON[kind] || "file",
+	icon: k.icon,
 	label: k.label,
 	note: () => "รอคุณอนุมัติ",
 	tone: "amber",
 	first: true,
 	count: (s) => s[kind],
-	open: () => go(`approve-${k.module}`),
+	open: () => go("approve-pile", { kind }),
 }));
 // ลำดับ: รออนุมัติ > เลยกำหนด > รอทำ > ร่าง
 const RANK = { rose: 1, amber: 2, blue: 3, gray: 4 };
@@ -88,7 +85,6 @@ export const MAX_SHORTCUTS = 4;
 // ชื่อเต็มบนการ์ด: ชื่อเมนูในหมวดสั้นเกินไปเมื่ออยู่นอกหมวด
 const LABELS = {
 	mr: "ใบขอซื้อ", po: "ใบสั่งซื้อ", pi: "ใบแจ้งหนี้ซื้อ", "buy-retention": "เงินประกันจ่าย",
-	approve: "อนุมัติ", "approve-hr": "อนุมัติงานบุคคล", "approve-labour": "อนุมัติเบิกคนงาน", "approve-purchase": "อนุมัติจัดซื้อ",
 	qtn: "ใบเสนอราคา", so: "ใบสั่งขาย", si: "ใบแจ้งหนี้ขาย", "sell-retention": "เงินประกันรับ",
 	todo: "งานวันนี้", reports: "รายงานประจำ\u2060วัน", issue: "เบิกของ", pm: "ภาพรวมโครงการ", "pm-docs": "เอกสารโครงการ",
 };

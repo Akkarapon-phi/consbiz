@@ -10,6 +10,7 @@ export const BILLING_METHODS = [
 export const billing_label = (value) =>
 	BILLING_METHODS.find((m) => m.value === value)?.label || value;
 
+const waiting = (r) => r.docstatus === 0 && r.custom_approval_status === "Pending";
 const status_is =
 	(...values) =>
 	(row) =>
@@ -59,10 +60,10 @@ export const SUBCONTRACT_KINDS = {
 		amount_label: "มูลค่างวด",
 		search: ["name", "title", "supplier_name", "project", "subcontract_agreement"],
 		filters: [
-			// ใบที่ ผรม. ร่างในแอป /contractor นับรออนุมัติเมื่อ ผรม. ส่งแล้ว (Pending Review)
+			// ค้างอยู่ = ร่างของเจ้าหน้าที่ + ที่ ผรม. ส่งมาแล้ว (Pending Review) + ที่ส่งให้ผู้อนุมัติแล้ว (ดูจากป้ายสถานะ)
 			{
 				value: "draft",
-				label: "รออนุมัติ",
+				label: "ค้างอยู่",
 				test: (r) => r.docstatus === 0 && !contractor_busy(r),
 			},
 			{ value: "contractor", label: "ผรม. ร่างอยู่", test: contractor_busy },
@@ -97,7 +98,8 @@ export const SUBCONTRACT_KINDS = {
 		amount_label: "มูลค่างานเพิ่ม",
 		search: ["name", "title", "supplier_name", "project", "subcontract_agreement"],
 		filters: [
-			{ value: "draft", label: "รออนุมัติ", test: (r) => r.docstatus === 0 },
+			{ value: "draft", label: "ค้างอยู่", test: (r) => r.docstatus === 0 },
+			{ value: "pending", label: "รออนุมัติ", test: waiting },
 			{ value: "approved", label: "อนุมัติแล้ว", test: (r) => r.docstatus === 1 },
 			{ value: "all", label: "ทั้งหมด", test: () => true },
 		],

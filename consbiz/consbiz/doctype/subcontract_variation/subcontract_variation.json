@@ -28,6 +28,15 @@
   "addition_amount",
   "column_break_amounts2",
   "revised_amount",
+  "section_approval",
+  "custom_approval_status",
+  "custom_approver",
+  "custom_review_note",
+  "column_break_approval",
+  "custom_sent_by",
+  "custom_sent_on",
+  "custom_signed_by",
+  "custom_signed_on",
   "section_po",
   "purchase_order",
   "column_break_po",
@@ -190,6 +199,77 @@
    "read_only": 1
   },
   {
+   "fieldname": "section_approval",
+   "fieldtype": "Section Break",
+   "label": "Approval",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "custom_approval_status",
+   "fieldtype": "Select",
+   "label": "Approval Status",
+   "options": "\nPending\nApproved\nRejected",
+   "description": "ส่งอนุมัติ/อนุมัติผ่าน ConsERP (consbiz/doc_approval.py) ใช้ชื่อช่องเดียวกับเอกสารจัดซื้อ",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "custom_approver",
+   "fieldtype": "Link",
+   "label": "Approver",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "custom_review_note",
+   "fieldtype": "Small Text",
+   "label": "Review Note",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "column_break_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "custom_sent_by",
+   "fieldtype": "Link",
+   "label": "Sent By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "custom_sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "custom_signed_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "custom_signed_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
    "fieldname": "section_po",
    "fieldtype": "Section Break",
    "label": "ใบสั่งซื้อ"
@@ -229,7 +309,7 @@
  "grid_page_length": 50,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-15 16:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Subcontract Variation",

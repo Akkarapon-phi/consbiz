@@ -10,6 +10,7 @@
 
 			<Skeleton v-if="!doc" :rows="6" />
 			<template v-else>
+				<ApprovalStep ref="step" kind="sc_variation" :name="doc.name" :approval="view.approval" @done="after_step" />
 				<section class="ss-card ss-form">
 					<div v-if="!editable" class="ss-doc-head-top">
 						<span class="ss-tag" :class="`tone-${doc.status_tone}`">{{
@@ -300,6 +301,7 @@ import {
 	today,
 	use_leave_guard,
 } from "../../../shared/api.js";
+import ApprovalStep from "./ApprovalStep.vue";
 import { API } from "./kinds.js";
 
 const TABS = [{ value: "items", label: "รายการงานเพิ่ม" }];
@@ -313,6 +315,7 @@ const saved = ref("");
 const error = ref(null);
 const tab = ref("items");
 const busy = ref(false);
+const step = ref(null);
 const row = ref(null);
 const wbs = ref([]);
 const deleting = ref(false);
@@ -458,6 +461,10 @@ async function run(task, message) {
 		busy.value = false;
 	}
 }
+function after_step(result) {
+	apply(result);
+	reload_summary();
+}
 async function save() {
 	const result = await run(
 		() => post(`${API}.save_variation`, { data: payload() }),
@@ -505,15 +512,18 @@ const actions = computed(() => {
 	const d = doc.value;
 	const v = view.value;
 	return step_actions({
-		stage: editable.value ? "draft" : "done",
+		stage: v.approval?.pending ? "pending" : editable.value ? "draft" : "done",
 		is_new: !d.name,
 		dirty: dirty.value,
 		save: editable.value && { run: save, disabled: !d.subcontract_agreement },
+		send: v.approval?.can_send && { disabled: !!error.value, run: () => step.value.send() },
+		withdraw: v.approval?.can_withdraw && (() => step.value.withdraw()),
 		submit: v.can_submit && d.name && {
 			label: LABELS.approve,
 			disabled: !!error.value,
 			run: () => (confirm_submit.value = true),
 		},
+		reject: v.approval?.can_reject && { label: LABELS.send_back, run: () => step.value.reject() },
 		cancel: v.can_cancel && (() => (confirm_cancel.value = true)),
 	});
 });

@@ -1,28 +1,28 @@
 // ชนิดเอกสารที่อนุมัติได้ + โมดูลเจ้าของ (ตรงกับ KINDS / MODULES ใน consbiz/approvals.py)
 // โมดูลอนุมัติ (/conserp/approve) เป็นแค่ที่รวม: แต่ละโมดูลอนุมัติในหน้าของตัวเองได้ด้วย ApprovalSheet.vue ชุดเดียวกัน
-// ชนิดใหม่: เพิ่มที่ KINDS (+ module) และ to_item / ApprovalSheet ถ้าแสดงต่างจากเดิม
-import { thai_date } from "../api.js";
+// ชนิดใหม่: เพิ่มที่ KINDS (+ module) และ to_item / ReviewBody ถ้าแสดงต่างจากเดิม
+import { go, thai_date, today } from "../api.js";
+import { open_doc } from "../docs/kinds.js";
 import { advance_status, claim_status, TYPE } from "./status.js";
 
 // method = API อนุมัติของชนิดนั้น reason = ชื่อช่องเหตุผลของ API
+// flow = เอกสารที่ใช้ขั้นส่งอนุมัติ/ลงนามของ consbiz/doc_approval.py (อนุมัติ / ส่งกลับแก้ไข) do = ชื่อปุ่ม decline = ไม่อนุมัติแบบปิดเลยได้ด้วย
+// open = เปิดเอกสารเต็มใบ ชนิดที่มี open ใช้รายละเอียดจาก consbiz/approval_detail.py
+const flow = { flow: true, back: "ส่งกลับแก้ไข" };
 export const KINDS = {
-	leave: { label: "ใบลา", tone: "teal", module: "hr", method: "consbiz.approvals.review_leave", reason: "reason" },
-	checkin: { label: "ลงเวลา", tone: "amber", module: "hr", method: "consbiz.self_service.review_checkin", reason: "note" },
-	attendance: { label: "แจ้งมาทำงาน", tone: "blue", module: "hr", method: "consbiz.self_home.review_attendance_request", reason: "reason" },
-	advance: { label: "ใบเบิก", tone: "green", module: "hr", method: "consbiz.self_advance.review_advance", reason: "reason" },
-	claim: { label: "เคลียร์/สำรองจ่าย", tone: "violet", module: "hr", method: "consbiz.self_advance.review_claim", reason: "reason" },
+	leave: { label: "ใบลา", tone: "teal", icon: "calendar", module: "hr", method: "consbiz.approvals.review_leave", reason: "reason" },
+	checkin: { label: "ลงเวลา", tone: "amber", icon: "clock", module: "hr", method: "consbiz.self_service.review_checkin", reason: "note" },
+	attendance: { label: "แจ้งมาทำงาน", tone: "blue", icon: "user", module: "hr", method: "consbiz.self_home.review_attendance_request", reason: "reason" },
+	advance: { label: "ใบเบิก", tone: "green", icon: "calculator", module: "hr", method: "consbiz.self_advance.review_advance", reason: "reason" },
+	claim: { label: "เคลียร์/สำรองจ่าย", tone: "violet", icon: "wallet", module: "hr", method: "consbiz.self_advance.review_claim", reason: "reason" },
 	// เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py) อนุมัติ = ส่งให้บัญชีจ่าย ไม่มีปุ่มจ่ายในกล่องอนุมัติ
-	labour_advance: { label: "เบิกคนงาน", tone: "amber", module: "labour", method: "consbiz.labour.review_advance", reason: "reason" },
-	// เอกสารจัดซื้อ (consbiz/doc_approval.py): แตะ = เปิดหน้าเอกสารในหมวดจัดซื้อ (page) อนุมัติ/ลงนามที่นั่น
-	mr: { label: "ใบขอซื้อ", tone: "teal", module: "purchase", page: "mr" },
-	po: { label: "ใบสั่งซื้อ", tone: "blue", module: "purchase", page: "po" },
-	pi: { label: "ใบแจ้งหนี้ซื้อ", tone: "violet", module: "purchase", page: "pi" },
-};
-// โมดูลเจ้าของเอกสาร = เมนูย่อยของโมดูลอนุมัติ (view = approve-<key>)
-export const MODULES = {
-	hr: { label: "บุคคล", icon: "users" },
-	labour: { label: "คนงานรายวัน", icon: "hardhat" },
-	purchase: { label: "จัดซื้อ", icon: "cart" },
+	labour_advance: { label: "เบิกคนงาน", tone: "amber", icon: "hardhat", module: "labour", method: "consbiz.labour.review_advance", reason: "reason" },
+	mr: { label: "ใบขอซื้อ", tone: "teal", icon: "clipboard", module: "purchase", ...flow, do: "อนุมัติ", decline: true, open: (name) => open_doc("mr", name) },
+	po: { label: "ใบสั่งซื้อ", tone: "blue", icon: "cart", module: "purchase", ...flow, do: "ลงนาม", open: (name) => open_doc("po", name) },
+	pi: { label: "ใบแจ้งหนี้ซื้อ", tone: "violet", icon: "file", module: "purchase", ...flow, do: "ลงนาม", open: (name) => open_doc("pi", name) },
+	sc_claim: { label: "ใบเบิกงวดผู้รับเหมา", tone: "amber", icon: "receive", module: "subcontract", ...flow, do: "อนุมัติ", open: (name) => go("claim", { name }) },
+	sc_variation: { label: "ใบงานเพิ่มผู้รับเหมา", tone: "violet", icon: "plus", module: "subcontract", ...flow, do: "อนุมัติ", open: (name) => go("variation", { name }) },
+	letter: { label: "หนังสือเข้า", tone: "blue", icon: "mail", module: "saraban", method: "consbiz.saraban.decide", reason: "remark", open: (name) => go("saraban-doc", { kind: "letters-in", name }) },
 };
 export const kinds_of = (module) => Object.keys(KINDS).filter((k) => !module || KINDS[k].module === module);
 
@@ -51,11 +51,25 @@ export function context_dates(item) {
 	return [undefined, undefined];
 }
 
+// จำนวนวันที่รอ (นับจากวันที่ส่ง)
+const days_since = (value) => (value ? Math.max(0, Math.floor((new Date(`${today()}T00:00`) - new Date(`${String(value).slice(0, 10)}T00:00`)) / 864e5)) : 0);
+export const LATE_DAYS = 3; // รอเกินนี้ = สีแดง
+export const age_text = (age) => (age ? `รอ ${age} วัน` : "วันนี้");
+
 // แปลงแต่ละชนิดเป็นรายการรูปแบบเดียวกัน history = รายการที่พิจารณาแล้ว (มีป้ายผล)
+// head = เรื่องอะไร who = ใครส่ง age = รอมากี่วัน title/sub = แบบเดิม (รายการบนมือถือแบบเดิม, ApprovalSheet)
 export function to_item(kind, row, history = false) {
+	const item = base_item(kind, row, history);
+	item.who = row.employee_name || row.party || "";
+	item.head ??= row.summary || item.title;
+	item.age = days_since({ checkin: row.time, attendance: row.creation, labour_advance: row.requested_on }[kind] || row.sent_on || row.posting_date || item.date);
+	return item;
+}
+function base_item(kind, row, history) {
 	const item = { kind, row, key: `${kind}:${row.name}`, amount: null, status: null };
 	if (kind === "leave") {
-		Object.assign(item, { title: `ลา${row.leave_type}`, sub: `${leave_range(row)} · ${days(row.total_leave_days)} วัน`, date: row.from_date });
+		const type = /^ลา/.test(row.leave_type) ? row.leave_type : `ลา${row.leave_type}`;
+		Object.assign(item, { title: type, head: `${type} ${days(row.total_leave_days)} วัน`, sub: `${leave_range(row)} · ${days(row.total_leave_days)} วัน`, date: row.from_date });
 		if (history) item.status = DONE[row.status];
 	} else if (kind === "checkin") {
 		Object.assign(item, {
@@ -68,21 +82,26 @@ export function to_item(kind, row, history = false) {
 		Object.assign(item, { title: REQUEST_REASON[row.reason] || "แจ้งมาทำงาน", sub: leave_range(row), date: row.from_date });
 		if (history) item.status = DONE[row.approval];
 	} else if (kind === "advance") {
-		Object.assign(item, { title: TYPE[row.advance_type], sub: row.purpose, amount: row.advance_amount, date: row.posting_date });
+		Object.assign(item, { title: TYPE[row.advance_type], head: row.purpose, sub: row.purpose, amount: row.advance_amount, date: row.posting_date });
 		item.status = history ? advance_status(row) : row.over_limit ? { label: "เกินวงเงิน", tone: "violet" } : null;
 	} else if (kind === "labour_advance") {
 		Object.assign(item, {
 			title: `เบิกล่วงหน้า ${row.worker_name}`,
+			head: row.reason,
 			sub: [row.project_name, row.reason].filter(Boolean).join(" · "),
 			amount: row.amount,
 			date: history ? row.reviewed_on : row.requested_on,
 		});
 		if (history) item.status = { label: row.status_label, tone: row.status_tone };
-	} else if (KINDS[kind].page) {
+	} else if (kind === "letter") {
+		Object.assign(item, { title: KINDS.letter.label, head: row.title, sub: row.document_no || row.name, date: history ? row.approve_date : row.date });
+		if (history) item.status = row.status === "อนุมัติ" ? DONE.Approved : DONE.Rejected;
+	} else if (KINDS[kind].flow) {
 		Object.assign(item, {
 			title: `${row.action} ${KINDS[kind].label}`,
+			head: row.summary || row.title || row.party,
 			sub: [row.name, row.party || row.title].filter(Boolean).join(" · "),
-			amount: row.amount,
+			amount: row.amount || null,
 			date: history ? row.signed_on || row.date : row.sent_on || row.date,
 		});
 		if (history) item.status = { label: row.result, tone: row.docstatus === 1 ? "green" : "rose" };

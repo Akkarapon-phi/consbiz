@@ -473,7 +473,8 @@ def claim_view(doc):
 		"files": files,
 		"can_edit": editable,
 		"can_send": not doc.is_new() and editable,
-		"can_withdraw": doc.docstatus == 0 and doc.status == "Pending Review",
+		# เจ้าหน้าที่ส่งต่อให้ผู้อนุมัติแล้ว = ถอนไม่ได้
+		"can_withdraw": doc.docstatus == 0 and doc.status == "Pending Review" and doc.custom_approval_status != "Pending",
 		"can_delete": not doc.is_new() and editable,
 		"can_upload": not doc.is_new() and editable and len(files) < MAX_FILES,
 	}
@@ -595,7 +596,9 @@ def withdraw_claim(name, token=None):
 	doc = check_claim(name)
 	if doc.docstatus != 0 or not doc.from_contractor or doc.status != "Pending Review":
 		frappe.throw(_("ถอนได้เฉพาะใบเบิกที่รอตรวจ"))
-	doc.db_set({"status": "Draft", "submitted_on": None})
+	if doc.custom_approval_status == "Pending":
+		frappe.throw(_("ใบเบิกนี้กำลังรออนุมัติ ถอนกลับไม่ได้ ติดต่อเจ้าหน้าที่ของบริษัท"))
+	doc.db_set({"status": "Draft", "submitted_on": None, "custom_approval_status": ""})
 	doc.add_comment("Info", _("ผู้รับเหมาถอนใบเบิกกลับไปแก้"))
 	return claim_view(doc)
 

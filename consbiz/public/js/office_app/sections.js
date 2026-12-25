@@ -255,19 +255,20 @@ export const SECTIONS = {
 				label: "ใบเบิกงวด",
 				icon: "receive",
 				when: (b) => b.subcontract?.claims,
-				badge: (s) => (s?.claims_draft?.count || 0) + (s?.to_invoice?.count || 0),
-				alert: (s) => s?.claims_draft?.count,
+				// แดง = รอผู้ใช้อนุมัติ + ที่ผู้รับเหมาส่งมารอตรวจ
+				badge: (s) => (s?.to_approve?.claims || 0) + (s?.claims_review?.count || 0) + (s?.to_invoice?.count || 0),
+				alert: (s) => (s?.to_approve?.claims || 0) + (s?.claims_review?.count || 0),
 			},
 			{
 				view: "variations",
 				label: "ใบงานเพิ่ม",
 				icon: "plus",
 				when: (b) => b.subcontract?.variations,
-				badge: (s) => s?.variations_draft?.count,
-				alert: (s) => s?.variations_draft?.count,
+				badge: (s) => s?.to_approve?.variations,
+				alert: (s) => s?.to_approve?.variations,
 			},
 		],
-		badge: (s) => s?.claims_draft?.count,
+		badge: (s) => (s?.to_approve?.claims || 0) + (s?.to_approve?.variations || 0) + (s?.claims_review?.count || 0),
 	},
 	// บัญชี: รับ/จ่ายชำระ, หัก ณ ที่จ่าย, ภาษีขาย/ซื้อ, รายงานภาษี (views/accounting, API consbiz/accounting_app.py)
 	// + เงินประกันผลงาน 2 ฝั่ง (views/retention, API consbiz/retention_app.py)

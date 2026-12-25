@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-from consbiz import contract_terms, row_social, store_app, subcontract, subcontract_terms
+from consbiz import contract_terms, doc_approval, row_social, store_app, subcontract, subcontract_terms
 
 LIST_LIMIT = 500
 KINDS = {
@@ -47,6 +47,7 @@ KINDS = {
 			"status",
 			"purchase_invoice",
 			"from_contractor",
+			"custom_approval_status",
 		),
 		"date": "posting_date",
 	},
@@ -64,6 +65,7 @@ KINDS = {
 			"addition_amount",
 			"revised_amount",
 			"status",
+			"custom_approval_status",
 		),
 		"date": "posting_date",
 	},
@@ -150,6 +152,9 @@ def label_status(row, invoice_status=None):
 		label, tone = _("ผรม. กำลังร่าง"), "gray"
 	if row.get("status") == "Approved" and row.get("purchase_invoice"):
 		label, tone = (_("ตั้งหนี้แล้ว"), "green") if invoice_status == 1 else (_("ร่างใบแจ้งหนี้แล้ว"), "teal")
+	if row.get("docstatus") == 0 and row.get("custom_approval_status") in ("Pending", "Rejected"):
+		# ขั้นส่งอนุมัติ (doc_approval) ชื่อสถานะเหมือนกันทั้งใบเบิกและใบงานเพิ่ม
+		label, tone = doc_approval.status_label(None, 0, row["custom_approval_status"], "Subcontract Claim")
 	row["status_label"], row["status_tone"] = label, tone
 	return row
 
@@ -189,7 +194,7 @@ def get_list(kind, company=None, project=None, agreement=None):
 
 @frappe.whitelist()
 def get_summary(company=None, project=None, **_kwargs):
-	"""ตัวเลขเมนู: ใบเบิกที่รออนุมัติ (ร่าง) และใบเบิกที่อนุมัติแล้วแต่ยังไม่มีใบแจ้งหนี้"""
+	"""ตัวเลขเมนู: ใบที่รอผู้ใช้อนุมัติ ใบเบิกที่ ผรม. ส่งมารอตรวจ และใบเบิกที่อนุมัติแล้วแต่ยังไม่มีใบแจ้งหนี้"""
 	if not frappe.has_permission("Subcontract Claim", "read"):
 		return {}
 	filters = {}
@@ -197,18 +202,14 @@ def get_summary(company=None, project=None, **_kwargs):
 		filters["company"] = company
 	if project:
 		filters["project"] = project
-	# รออนุมัติ = ร่างของเจ้าหน้าที่ + ที่ ผรม. ส่งมาแล้ว (ใบที่ ผรม. ยังร่าง/แก้อยู่ไม่นับ)
-	draft = len(
-		[
-			row
-			for row in frappe.get_list(
-				"Subcontract Claim",
-				filters={**filters, "docstatus": 0},
-				fields=["from_contractor", "status"],
-				limit=999,
-			)
-			if not contractor_busy(row)
-		]
+	# ผรม. ส่งมา รอเจ้าหน้าที่ตรวจ (ยังไม่ได้ส่งต่อให้ผู้อนุมัติ)
+	review = len(
+		frappe.get_list(
+			"Subcontract Claim",
+			filters={**filters, "docstatus": 0, "status": "Pending Review", "custom_approval_status": ("!=", "Pending")},
+			pluck="name",
+			limit=999,
+		)
 	)
 	to_invoice = len(
 		frappe.get_list(
@@ -218,16 +219,15 @@ def get_summary(company=None, project=None, **_kwargs):
 			limit=999,
 		)
 	)
-	out = {"claims_draft": {"count": draft}, "to_invoice": {"count": to_invoice}}
-	if frappe.has_permission("Subcontract Variation", "read"):
-		out["variations_draft"] = {
-			"count": len(
-				frappe.get_list(
-					"Subcontract Variation", filters={**filters, "docstatus": 0}, pluck="name", limit=999
-				)
-			)
-		}
-	return out
+	return {
+		"claims_review": {"count": review},
+		"to_invoice": {"count": to_invoice},
+		# รอผู้ใช้คนนี้อนุมัติ (ชุดเดียวกับหน้าอนุมัติ)
+		"to_approve": {
+			"claims": len(doc_approval.inbox_rows("sc_claim")),
+			"variations": len(doc_approval.inbox_rows("sc_variation")),
+		},
+	}
 
 
 # ---------------------------------------------------------------- สัญญา
@@ -498,6 +498,7 @@ def serialize_claim(doc):
 		"prepared_by",
 		"submitted_on",
 		"return_reason",
+		"custom_approval_status",
 	)
 	out = {field: doc.get(field) for field in fields}
 	out.update(
@@ -590,15 +591,27 @@ def contractor_busy(doc):
 	return bool(doc.get("from_contractor")) and doc.get("status") in ("Draft", "Returned")
 
 
+def approval_of(doc):
+	"""ขั้นส่งอนุมัติ (doc_approval) ใบใหม่ที่ยังไม่บันทึก = ไม่มี"""
+	return None if doc.is_new() else doc_approval.info(doc)
+
+
+def can_approve(doc, approval):
+	return doc.docstatus == 0 and bool(doc.has_permission("submit")) and (not approval or approval["can_approve"])
+
+
 def claim_actions(doc):
 	can_write = bool(doc.has_permission("write"))
 	pi_status = doc_status("Purchase Invoice", doc.purchase_invoice)
 	busy = contractor_busy(doc)
+	approval = approval_of(doc)
+	pending = bool(approval and approval["pending"])
 	return {
-		"can_delete": store_app.can_delete(doc) and not doc.from_contractor,
-		"can_edit": doc.docstatus == 0 and can_write and not busy,
-		"can_submit": doc.docstatus == 0 and bool(doc.has_permission("submit")) and not busy,
-		"can_return": doc.docstatus == 0 and can_write and doc.status == "Pending Review",
+		"approval": approval,
+		"can_delete": store_app.can_delete(doc) and not doc.from_contractor and not pending,
+		"can_edit": doc.docstatus == 0 and can_write and not busy and not pending,
+		"can_submit": can_approve(doc, approval) and not busy,
+		"can_return": doc.docstatus == 0 and can_write and doc.status == "Pending Review" and not pending,
 		"contractor_busy": doc.docstatus == 0 and busy,
 		"can_cancel": doc.docstatus == 1 and bool(doc.has_permission("cancel")) and pi_status != 1,
 		"pi_status": pi_status,
@@ -821,6 +834,7 @@ def serialize_variation(doc):
 		"revised_amount",
 		"purchase_order",
 		"po_snapshot",
+		"custom_approval_status",
 	)
 	out = {field: doc.get(field) for field in fields}
 	out.update(
@@ -847,10 +861,13 @@ def variation_context(agreement):
 
 def variation_actions(doc):
 	can_write = bool(doc.has_permission("write"))
+	approval = approval_of(doc)
+	pending = bool(approval and approval["pending"])
 	return {
-		"can_delete": store_app.can_delete(doc),
-		"can_edit": doc.docstatus == 0 and can_write,
-		"can_submit": doc.docstatus == 0 and bool(doc.has_permission("submit")),
+		"approval": approval,
+		"can_delete": store_app.can_delete(doc) and not pending,
+		"can_edit": doc.docstatus == 0 and can_write and not pending,
+		"can_submit": can_approve(doc, approval),
 		"can_cancel": doc.docstatus == 1 and bool(doc.has_permission("cancel")),
 	}
 

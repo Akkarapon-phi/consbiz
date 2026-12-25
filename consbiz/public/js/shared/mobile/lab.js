@@ -7,7 +7,8 @@ import { app } from "../app.js";
 const KEY = "consbiz.lab.mobile";
 // desktop = Home (เฉพาะ bundle หลัก: Self Service พาไป Home ของ bundle หลักใน Desktop.vue)
 // todo = งานที่มอบหมาย ใช้เมนูล่างชุดเดียวกับ Home
-const LAB_SECTIONS = ["purchase", "desktop", "todo"];
+// approve = หน้าอนุมัติ ใช้เมนูล่างชุดเดียวกับ Home เช่นกัน
+const LAB_SECTIONS = ["purchase", "desktop", "todo", "approve"];
 // แถบสถานะของเครื่อง = สีพื้นหน้า (--ss-bg ใน styles/13-mobile-lab.css) ตามโหมดสี
 const PAGE = { light: "#f3f3f7", dark: "#121212" };
 

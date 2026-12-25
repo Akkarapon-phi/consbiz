@@ -514,7 +514,7 @@ const more_tabs = computed(() => (mobile_tabs.value.length > NAV_MAX ? mobile_ta
 const more_active = computed(() => more_tabs.value.some((t) => t.view === active_view.value));
 // Home แบบใหม่มีเมนูล่างของตัวเอง (อนุมัติ = เฉพาะผู้มีสิทธิ์ ตัวเลข = summary ของหมวด approve)
 const me_open = ref(false);
-const home_nav = computed(() => lab_on.value && (desktop.value || active_view.value === "todo"));
+const home_nav = computed(() => lab_on.value && (desktop.value || ["todo", "approve"].includes(active_view.value)));
 // หน้าที่มีเมนูล่างของตัวเอง (แอปงาน: มุมมอง) ใส่ [{ view, label, icon, badge?, badge_tone?, active, run }] เอง และล้างตอนออกจากหน้า
 const page_nav = shallowRef(null);
 provide("page_nav", page_nav);
@@ -523,12 +523,11 @@ const home_tabs = computed(() =>
 	[
 		{ view: "desktop", label: "Home", icon: "home" },
 		has_module("approve") && {
-			view: "__approve",
+			view: "approve",
 			label: "อนุมัติ",
 			icon: "clipboard-check",
 			badge: state.summaries.approve?.total || 0,
 			badge_tone: "is-danger",
-			run: () => go("approve"),
 		},
 		has_module("todo") && {
 			view: "todo",

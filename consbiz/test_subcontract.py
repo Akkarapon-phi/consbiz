@@ -190,6 +190,48 @@ class IntegrationTestSubcontract(IntegrationTestCase):
 		self.assertEqual(agreement.revision, 0)
 		self.assertEqual(len(agreement.items), 2)
 
+	def test_send_for_approval(self):
+		from consbiz import approval_detail, approvals, doc_approval, subcontract_app
+		from consbiz.tests.test_self_service import make_user, set_roles
+
+		boss, other = "sub-boss@example.com", "sub-other@example.com"
+		for user in (boss, other):
+			make_user(user)
+			set_roles(user, "Projects Manager")
+		self.addCleanup(frappe.set_user, "Administrator")
+		agreement = self.agreement()
+		claim = self.claim(agreement, [(0, 6)])
+		second = self.claim(agreement, [(0, 6)])
+		for doc in (claim, second):
+			view = doc_approval.send("sc_claim", doc.name, boss)
+		self.assertTrue(view["approval"]["pending"])
+		self.assertFalse(view["can_edit"])
+		claim.reload()
+		claim.remarks = "x"
+		self.assertRaises(frappe.ValidationError, claim.save)
+
+		# คนอื่นที่มี Role ไม่เห็นและอนุมัติแทนไม่ได้ (ทุกทาง)
+		frappe.set_user(other)
+		self.assertNotIn(claim.name, [r.name for r in approvals.get_inbox()["sc_claim"]])
+		self.assertRaises(frappe.PermissionError, doc_approval.approve, "sc_claim", claim.name)
+		self.assertRaises(frappe.PermissionError, subcontract_app.submit_doc, "claims", claim.name)
+
+		frappe.set_user(boss)
+		self.assertIn(claim.name, [r.name for r in approvals.get_inbox()["sc_claim"]])
+		detail = approval_detail.get_detail("sc_claim", claim.name)
+		self.assertEqual((len(detail["items"]), detail["total"]), (1, claim.net_amount))
+		self.assertRaises(frappe.ValidationError, doc_approval.reject, "sc_claim", claim.name)
+		self.assertEqual(doc_approval.approve("sc_claim", claim.name)["doc"]["docstatus"], 1)
+		# ใบที่สองเกินปริมาณแล้ว: อนุมัติไม่ได้แต่ต้องส่งกลับได้
+		self.assertRaises(frappe.ValidationError, doc_approval.approve, "sc_claim", second.name)
+		view = doc_approval.reject("sc_claim", second.name, "ปริมาณเกิน")
+		self.assertEqual((view["approval"]["status"], view["approval"]["review_note"]), ("Rejected", "ปริมาณเกิน"))
+
+		variation = self.variation(agreement, [("งานเพิ่ม", 2, 1000)])
+		doc_approval.send("sc_variation", variation.name, boss)
+		self.assertEqual(approval_detail.get_detail("sc_variation", variation.name)["total"], 2000)
+		self.assertTrue(doc_approval.withdraw("sc_variation", variation.name)["can_edit"])
+
 	def test_milestone_with_appendix(self):
 		agreement = self.agreement(
 			"Milestone",

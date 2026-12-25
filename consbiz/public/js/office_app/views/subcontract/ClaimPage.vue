@@ -9,6 +9,7 @@
 
 			<Skeleton v-if="!doc" :rows="6" />
 			<template v-else>
+				<ApprovalStep ref="step" kind="sc_claim" :name="doc.name" :approval="view.approval" @done="after_step" />
 				<section class="ss-card ss-form">
 					<div v-if="!editable" class="ss-doc-head-top">
 						<span class="ss-tag" :class="`tone-${doc.status_tone}`">{{
@@ -97,7 +98,7 @@
 					</label>
 				</section>
 
-				<div v-if="doc.from_contractor && doc.docstatus === 0" class="ss-notice" :class="`tone-${view.contractor_busy ? 'gray' : 'amber'}`">
+				<div v-if="doc.from_contractor && doc.docstatus === 0 && !view.approval?.pending" class="ss-notice" :class="`tone-${view.contractor_busy ? 'gray' : 'amber'}`">
 					<Icon name="user" :size="22" />
 					<div>
 						<div class="ss-notice-title">
@@ -115,7 +116,7 @@
 								>แก้หรืออนุมัติได้เมื่อผู้รับเหมาส่งให้ตรวจ</template
 							>
 							<template v-else
-								>ตรวจและแก้ปริมาณได้ แล้วอนุมัติ หรือส่งกลับให้ผู้รับเหมาแก้ (ต้องระบุเหตุผล)
+								>ตรวจและแก้ปริมาณได้ แล้วส่งอนุมัติ หรือส่งกลับให้ผู้รับเหมาแก้ (ต้องระบุเหตุผล)
 								ไฟล์แนบดูได้ในระบบเต็ม</template
 							>
 						</div>
@@ -336,6 +337,7 @@ import {
 	today,
 	use_leave_guard,
 } from "../../../shared/api.js";
+import ApprovalStep from "./ApprovalStep.vue";
 import { API } from "./kinds.js";
 
 const TABS = [
@@ -351,6 +353,7 @@ const saved = ref("");
 const error = ref(null);
 const tab = ref("items");
 const busy = ref(false);
+const step = ref(null);
 const deleting = ref(false);
 const confirm_submit = ref(false);
 const confirm_cancel = ref(false);
@@ -507,6 +510,10 @@ async function run(task, message) {
 		busy.value = false;
 	}
 }
+function after_step(result) {
+	apply(result);
+	reload_summary();
+}
 async function save() {
 	const result = await run(() => post(`${API}.save_claim`, { data: payload() }), "บันทึกแล้ว");
 	if (!result) return;
@@ -568,21 +575,25 @@ async function load() {
 		back("claims");
 	}
 }
-// หัวฟอร์ม: ร่าง → บันทึก → อนุมัติ (หรือส่งกลับแก้) → สร้างใบแจ้งหนี้ (PI)
+// หัวฟอร์ม: ร่าง → บันทึก → อนุมัติ (หรือส่งอนุมัติให้คนอื่น / ส่งกลับแก้) → สร้างใบแจ้งหนี้ (PI)
 const actions = computed(() => {
 	const d = doc.value;
 	const v = view.value;
 	return step_actions({
-		stage: editable.value ? "draft" : "done",
+		stage: v.approval?.pending ? "pending" : editable.value ? "draft" : "done",
 		is_new: !d.name,
 		dirty: dirty.value,
 		save: editable.value && { run: () => save(), disabled: !d.subcontract_agreement },
+		send: v.approval?.can_send && { disabled: !!error.value, run: () => step.value.send() },
+		withdraw: v.approval?.can_withdraw && (() => step.value.withdraw()),
 		submit: v.can_submit && d.name && {
 			label: LABELS.approve,
 			disabled: !!error.value,
 			run: () => (confirm_submit.value = true),
 		},
-		reject: v.can_return && { label: "ส่งกลับแก้", run: () => (returning.value = true) },
+		reject: v.approval?.can_reject
+			? { label: LABELS.send_back, run: () => step.value.reject() }
+			: v.can_return && { label: "ส่งกลับแก้", run: () => (returning.value = true) },
 		cancel: v.can_cancel && (() => (confirm_cancel.value = true)),
 		next: [v.can_make_pi && { label: "สร้างใบแจ้งหนี้ (PI)", icon: "plus", run: make_invoice }],
 	});
