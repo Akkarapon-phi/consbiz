@@ -8,7 +8,7 @@
 		<TopBar
 			:title="readonly ? 'แผนงาน' : 'แก้ไขแผนงาน'"
 			:subtitle="p.data?.project_name || state.project?.project_name"
-			:back_to="readonly ? undefined : 'plan'"
+			:back_to="readonly ? back_to : 'plan'"
 			:no_project="!readonly"
 		>
 			<template #actions>
@@ -507,6 +507,8 @@ import { from_day, today } from "../../../construction_management/schedule.js";
 const props = defineProps({
 	params: { type: Object, default: () => ({}) },
 	readonly: Boolean,
+	// มือถือแบบใหม่: Gantt เป็นหน้าย่อยของรายการงาน (mobile/PmPlan.vue)
+	back_to: String,
 });
 
 const STORAGE = "consbiz.planner.settings";

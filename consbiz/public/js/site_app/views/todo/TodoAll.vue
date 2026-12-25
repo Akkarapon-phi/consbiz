@@ -2,7 +2,7 @@
      หมวดงาน (todo-all = ทุกโครงการ) และเมนู งานที่มอบหมาย ในหมวดโครงการ (pm-todo = โครงการที่เลือก) -->
 <template>
 	<div>
-		<TopBar title="งานทั้งหมด" :subtitle="in_project ? state.project?.project_name : ''" :no_project="!in_project" :back_to="lab_on ? 'todo' : undefined">
+		<TopBar title="งานทั้งหมด" :subtitle="in_project ? state.project?.project_name : ''" :no_project="!in_project" :back_to="lab_on ? (in_project ? 'pm' : 'todo') : undefined">
 			<template v-if="lab_on" #title>
 				<button type="button" class="m-home-title" aria-haspopup="dialog" @click="picking = true">
 					<b>{{ tab === "review" ? "รอฉันตรวจ" : "งานทั้งหมด" }}</b><small><span>{{ filter_label }}</span><Icon name="chevron-down" :size="13" /></small>
@@ -211,7 +211,7 @@ const groups = computed(() => {
 	return GROUPS.map((label, i) => ({ label, late: !i, rows: shown.value.filter((r) => group_of(r, data.value.today) === i) })).filter((g) => g.rows.length);
 });
 const projects = computed(() => [...new Map((data.value?.rows || []).map((r) => [r.project, { value: r.project, label: r.project_name }])).values()]);
-const project_label = computed(() => projects.value.find((p) => p.value === project.value)?.label || "ทุกโครงการ");
+const project_label = computed(() => in_project ? state.project?.project_name || state.project?.name : projects.value.find((p) => p.value === project.value)?.label || "ทุกโครงการ");
 const scoped = computed(() => !["all", "review"].includes(tab.value));
 const filter_count = computed(() => [scoped.value, project.value, who.value].filter(Boolean).length);
 const filter_label = computed(() => [scoped.value && TABS[tab.value].label, project_label.value, who.value && user(who.value)].filter(Boolean).join(" · "));

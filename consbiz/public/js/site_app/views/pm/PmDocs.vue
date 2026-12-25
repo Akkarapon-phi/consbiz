@@ -18,7 +18,8 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content">
+		<PmDocsPhone v-if="lab_on" :m="mobile" />
+		<div v-else class="ss-content">
 			<LoadError v-if="failed" @retry="load" />
 			<Skeleton v-else-if="data === null" :rows="4" />
 			<Empty
@@ -161,7 +162,7 @@
 
 		<Teleport to="#ss-layer">
 			<Transition name="ss-pop">
-				<button v-if="can_create && !wide" type="button" class="ss-fab" @click="create">
+				<button v-if="can_create && !wide && !lab_on" type="button" class="ss-fab" @click="create">
 					<Icon name="plus" :size="26" :stroke="2.6" />
 					<span>สร้าง {{ active.label }}</span>
 				</button>
@@ -171,7 +172,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, reactive, ref, watch } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
@@ -190,6 +191,8 @@ import {
 	state,
 	thai_date,
 } from "../../../shared/api.js";
+import { lab_on } from "../../../shared/mobile/lab.js";
+import PmDocsPhone from "../../mobile/PmDocs.vue";
 import { matches, use_wide } from "../../../shared/table.js";
 import { PROJECT_KINDS } from "../project_docs/kinds.js";
 
@@ -384,7 +387,7 @@ function open(url) {
 function reveal_tab() {
 	nextTick(() =>
 		document
-			.querySelector(".ss-list-tab.is-active, .ss-tab.is-active")
+			.querySelector(".ss-list-tab.is-active, .ss-tab.is-active, .ss-tab-jump.is-active")
 			?.scrollIntoView({ inline: "center", block: "nearest" })
 	);
 }
@@ -446,5 +449,6 @@ watch(tab, (value) => {
 	load_rows();
 });
 
+const mobile = reactive({ data, failed, rows, rows_failed, shown_rows, txt, tab, tabs, active, item, plan_items, can_create, load, load_rows, open_row, create, long_date, plan_url, list_url });
 load();
 </script>

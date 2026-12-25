@@ -2,6 +2,7 @@
 <template>
 	<div class="pl-board">
 		<Empty v-if="!rows.length" icon="users" title="ยังไม่มีแผนคนและเครื่องจักร" text="ใส่คนและเครื่องจักรของแต่ละงานที่แท็บทรัพยากรของงาน" />
+		<PmStuff v-else-if="lab_on" v-model="filter" :filters="FILTERS.map((f) => ({ ...f, count: count(f.value) }))" :rows="phone_rows" />
 		<template v-else>
 			<div class="ss-filters rb-filters">
 				<button
@@ -55,6 +56,8 @@
 <script setup>
 import { computed, ref } from "vue";
 import Empty from "../../../../shared/components/Empty.vue";
+import { lab_on } from "../../../../shared/mobile/lab.js";
+import PmStuff from "../../../mobile/PmStuff.vue";
 import { num, thai_date } from "../../../../shared/api.js";
 import { from_day } from "../../../../construction_management/schedule.js";
 import { people_rows } from "./resource_rows.js";
@@ -75,4 +78,17 @@ const shown = computed(() => rows.value.filter((row) => matches(row, filter.valu
 
 const date = (day) => (day === null || day === undefined ? "-" : thai_date(from_day(day), { year: true }));
 const range = (row) => (row.first === null ? "ยังไม่มีวันในแผน" : `${date(row.first)} – ${date(row.last)}`);
+// มือถือแบบใหม่: ตัวเลขขวา = จำนวนสูงสุดต่อวัน
+const phone_rows = computed(() =>
+	shown.value.map((row) => ({
+		key: row.key,
+		title: row.label,
+		sub: range(row),
+		lines: [`รวม ${num(row.total)} ${row.type.total_unit} · ${row.task_count} งาน`, row.next ? `จองภายใน ${date(row.next.target)}: ${row.next.label}` : ""].filter(Boolean),
+		value: num(row.peak),
+		unit: /วัน/.test(row.type.unit) ? row.type.unit : `${row.type.unit}/วัน`,
+		tag: row.pill?.label,
+		tone: row.pill?.tone,
+	}))
+);
 </script>

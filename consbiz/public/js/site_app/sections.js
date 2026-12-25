@@ -84,6 +84,7 @@ export const SECTIONS = {
 	pm: {
 		key: "pm",
 		...MODULE_META.site.pm,
+		phone_home: { label: "หน้าแรก", icon: "home" },
 		// ไม่มีสิทธิ์อ่านแผนงาน (เข้าได้เพื่อดูทรัพยากร) = เปิดหน้าทรัพยากร
 		get home() {
 			return view_plan(boot) ? "pm" : "resources";
@@ -92,9 +93,9 @@ export const SECTIONS = {
 		lazy: true,
 		tabs: [
 			{ view: "pm", label: "ภาพรวม", icon: "home", when: view_plan },
-			{ view: "pm-info", label: "ข้อมูลโครงการ", icon: "info", when: view_plan },
+			{ view: "pm-info", label: "ข้อมูลโครงการ", icon: "info", when: view_plan, phone_last: true },
 			{ view: "plan", label: "แผนงาน", icon: "gantt", when: view_plan },
-			{ view: "lookahead", label: "Look-ahead", icon: "calendar", when: view_plan },
+			{ view: "lookahead", label: "Look-ahead", phone_label: "รายสัปดาห์", icon: "calendar", when: view_plan },
 			// ทรัพยากร (เดิมเป็นหมวดแยก) ต้องสั่ง / ยอดวัสดุ / คน-เครื่อง / Gantt / รายเดือน เป็น tab ในหน้า (views/resources)
 			{ view: "resources", label: "ทรัพยากร", icon: "users" },
 			{ view: "resource-supply", label: "ยอดวัสดุ", icon: "package", sub: true },
@@ -166,7 +167,8 @@ export const ROUTES = {
 	// แผนงาน
 	pm: { section: "pm", params: [] },
 	"pm-info": { section: "pm", params: [] },
-	plan: { section: "pm", params: [] },
+	// mode = gantt: มือถือแบบใหม่เปิดตาราง Gantt (ปกติเป็นรายการงาน) จอใหญ่ไม่ใช้
+	plan: { section: "pm", params: ["mode"] },
 	// แก้แผนงาน (Gantt ของระบบเต็มใน iframe) cm = ชื่อ Construction Management (ว่าง = ของโครงการที่เลือก)
 	"plan-edit": { section: "pm", params: ["cm"] },
 	lookahead: { section: "pm", params: ["week"] },

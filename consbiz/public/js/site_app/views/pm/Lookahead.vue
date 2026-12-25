@@ -15,7 +15,8 @@
 			</template>
 		</TopBar>
 
-		<div class="ss-content ss-content--full">
+		<PmLookahead v-if="lab_on" :m="mobile" />
+		<div v-else class="ss-content ss-content--full">
 			<LoadError v-if="failed" @retry="load" />
 			<Skeleton v-else-if="data === null" :rows="4" />
 			<Empty
@@ -236,7 +237,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, reactive, ref } from "vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import Skeleton from "../../../shared/components/Skeleton.vue";
@@ -245,6 +246,8 @@ import Empty from "../../../shared/components/Empty.vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import HtmlPreview from "../../../shared/components/HtmlPreview.vue";
 import ListHead from "../../../shared/components/ListHead.vue";
+import { lab_on } from "../../../shared/mobile/lab.js";
+import PmLookahead from "../../mobile/PmLookahead.vue";
 import { call, iso_date, replace_params, show_error, state, thai_date } from "../../../shared/api.js";
 
 // สถานะของวัน: ชุดเดียวกับ Tab Look-ahead ของ CM (project_dashboard/LookAhead.vue day_state)
@@ -513,5 +516,6 @@ async function load() {
 	}
 }
 
+const mobile = reactive({ data, failed, weeks, shown_week, ref_date, week_days, groups, summary, DAY_STATES, load, choose_week, set_date, cells, pct });
 load();
 </script>

@@ -171,6 +171,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 
 - `lab_on` (`mobile/lab.js`) = on by default, off per device with the switch in appearance settings (`consbiz.lab.mobile` = "0"; keep the old look until it has run in production ~2 weeks) + width <768 + section in `LAB_SECTIONS`. It sets `html[data-lab]`; all CSS is in
   `styles/13-mobile-lab.css` (classes `m-`). Everything else must look unchanged when it is off. Visual rules: DESIGN.md "มือถือแบบใหม่".
+- Main pages of sections that depend on a project show title + project name (tap to change) in `TopBar.vue` (`phone_project`) instead of the full-width project bar.
 - `TopBar.vue` / `AppShell.vue` / `DocList.vue` / `DocsHome.vue` branch on `lab_on`; list state and filters stay in `DocList.vue`, `DocListMobile.vue` only renders.
 - Server: extra list tabs = `DOCS[kind]["tabs"]`, VAT sums with `get_docs(detail=1)`, dashboard = `site_docs.get_purchase_dashboard`.
 - Status bar colour = page background (`PAGE` in `lab.js`, same values as `--ss-bg` in the CSS). The manifest must NOT have `theme_color`:

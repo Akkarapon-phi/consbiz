@@ -2,6 +2,7 @@
 <template>
 	<div class="pl-board">
 		<Empty v-if="!orders.length" icon="cart" title="ยังไม่มีแผนจัดซื้อวัสดุ" text="ใส่วัสดุของแต่ละงานที่แท็บทรัพยากรของงาน" />
+		<PmStuff v-else-if="lab_on" v-model="filter" :filters="FILTERS.map((f) => ({ ...f, count: count(f.value) }))" :rows="phone_rows" @toggle="(r) => toggle(r.order)" />
 		<template v-else>
 			<div class="ss-filters rb-filters">
 				<button
@@ -67,6 +68,8 @@
 <script setup>
 import { computed, ref } from "vue";
 import Empty from "../../../../shared/components/Empty.vue";
+import { lab_on } from "../../../../shared/mobile/lab.js";
+import PmStuff from "../../../mobile/PmStuff.vue";
 import { num, thai_date } from "../../../../shared/api.js";
 import { from_day } from "../../../../construction_management/schedule.js";
 import { material_orders } from "./resource_rows.js";
@@ -94,6 +97,25 @@ const shown = computed(() => orders.value.filter((order) => matches(order, filte
 const qty = (value) => num(value || 0);
 const date = (day) => (day === null || day === undefined ? "-" : thai_date(from_day(day), { year: true }));
 const stage = (order, key) => (order.coverage?.[key] ? qty(order.coverage[key]) : "-");
+
+// มือถือแบบใหม่: 1 แถวต่อวัสดุของงาน
+const phone_rows = computed(() =>
+	shown.value.map((order) => ({
+		key: order.key,
+		order,
+		title: order.row.item_label || order.row.item_code,
+		sub: order.label,
+		lines: [
+			`สั่งภายใน ${date(order.target)} · ถึงภายใน ${date(order.required_by)}`,
+			[["ขอแล้ว", "requested"], ["สั่งซื้อ", "ordered"], ["รับ", "received"]].filter(([, key]) => order.coverage?.[key]).map(([label, key]) => `${label} ${stage(order, key)}`).join(" · "),
+		].filter(Boolean),
+		value: qty(order.row.qty),
+		unit: order.row.uom,
+		tag: order.pill.label,
+		tone: order.pill.tone,
+		checked: props.selectable && order.requestable ? props.selected.has(order.row.name) : undefined,
+	}))
+);
 
 function toggle(order) {
 	if (props.selected.has(order.row.name)) props.selected.delete(order.row.name);

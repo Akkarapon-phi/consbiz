@@ -481,7 +481,7 @@ const group_members = (group) => all_tabs.value.filter((t) => t.group === group)
 const group_label = (group) => section.value?.groups?.[group]?.label || "";
 const group_sheet = ref(null);
 // แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰)
-const nav_look = (tab) => (lab_on.value && !home_nav.value && state.section !== "self" && tab.view === section.value.home ? { label: "Dashboard", icon: "chart", ...section.value.phone_home } : tab);
+const nav_look = (tab) => (lab_on.value && !home_nav.value && state.section !== "self" && tab.view === section.value.home ? { label: "Dashboard", icon: "chart", ...section.value.phone_home } : lab_on.value && tab.phone_label ? { ...tab, label: tab.phone_label } : tab);
 function tap_nav(tab) {
 	if (tab.run) tab.run();
 	else if (tab.view === MORE) more_open.value = true;
@@ -506,7 +506,11 @@ const module_settings = computed(() => {
 	const wanted = s.groups?.[active_group.value]?.settings || s.settings;
 	return (topics.find((p) => p.key === wanted) || topics[0])?.key || null;
 });
-const mobile_tabs = computed(() => tabs.value.filter((t) => !t.wide_only));
+// tab.phone_last = แบบใหม่ย้ายไปท้าย (อยู่ใน "อื่นๆ") ให้เมนูที่ใช้ทุกวันขึ้นแถบล่าง
+const mobile_tabs = computed(() => {
+	const list = tabs.value.filter((t) => !t.wide_only);
+	return lab_on.value ? [...list.filter((t) => !t.phone_last), ...list.filter((t) => t.phone_last)] : list;
+});
 // แถบล่างมีได้ NAV_MAX ช่อง เกินแล้วช่องสุดท้ายเป็น "อื่นๆ" (เปิด sheet เลือกเมนูที่เหลือ)
 const NAV_MAX = 5;
 const MORE = "__more";

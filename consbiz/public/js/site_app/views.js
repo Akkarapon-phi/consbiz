@@ -36,6 +36,9 @@ import WorkReports from "./mobile/WorkReports.vue";
 import WorkConcrete from "./mobile/WorkConcrete.vue";
 import WorkInspections from "./mobile/WorkInspections.vue";
 import WorkRebar from "./mobile/WorkRebar.vue";
+// โครงการ มือถือแบบใหม่ (เอกสาร Look-ahead และทรัพยากร สลับหน้าตาในไฟล์ของตัวเอง)
+import PmHomePhone from "./mobile/PmHome.vue";
+import PmPlan from "./mobile/PmPlan.vue";
 // แผนงาน
 import PmHome from "./views/pm/PmHome.vue";
 import PmInfo from "./views/pm/PmInfo.vue";
@@ -80,9 +83,9 @@ export default {
 	"report-form": ReportForm,
 	"report-view": ReportView,
 	inspections: looks(Inspections, WorkInspections),
-	pm: PmHome,
+	pm: looks(PmHome, PmHomePhone),
 	"pm-info": PmInfo,
-	plan: Plan,
+	plan: looks(Plan, PmPlan),
 	"plan-edit": PlanEdit,
 	lookahead: Lookahead,
 	"pm-docs": PmDocs,

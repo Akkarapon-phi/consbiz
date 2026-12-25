@@ -39,6 +39,9 @@
 		</button>
 		<div class="ss-topbar-title">
 			<slot name="title">
+			<!-- มือถือแบบใหม่ หน้าเมนูหลักที่ขึ้นกับโครงการ: ชื่อหน้า + โครงการ แตะเพื่อเปลี่ยน (แทนแถบโครงการเต็มแถว) -->
+			<button v-if="phone_project" type="button" class="m-home-title" :aria-label="`${title} โครงการ ${project_label} แตะเพื่อเปลี่ยน`" @click="open_picker()"><b>{{ title }}</b><small><span>{{ project_label }}</span><Icon name="chevron-down" :size="13" /></small></button>
+			<template v-else>
 			<small v-if="lab_on && !back_to" class="ss-topbar-section">{{ section.label }}</small>
 			<div class="ss-topbar-main" :title="title">
 				<span v-if="breadcrumb" class="ss-topbar-crumb">{{ breadcrumb }}<span aria-hidden="true">›</span></span>{{ title }}
@@ -46,6 +49,7 @@
 			<div v-if="subtitle && !(lab_on && !back_to)" class="ss-topbar-sub" :class="{ 'is-project': sub_is_project }">
 				{{ subtitle }}
 			</div>
+			</template>
 			</slot>
 			<!-- ป้ายสถานะของเอกสาร (หน้าดู/ฟอร์ม) ต่อจากเลขที่ -->
 			<slot name="status" />
@@ -131,7 +135,7 @@
 		<Icon name="chevron-down" :size="16" />
 	</button>
 	<!-- มือถือ: ปุ่มโครงการเต็มแถวใต้แถบบน แสดงชื่อเต็ม (จอ ≥768 ใช้ปุ่มในแถบบน) -->
-	<button v-if="show_project" type="button" class="ss-project-bar" @click="open_picker()">
+	<button v-if="show_project && !phone_project" type="button" class="ss-project-bar" @click="open_picker()">
 		<span class="ss-avatar" :class="`tone-${tone(state.project?.name || 'all')}`">{{
 			project_initials
 		}}</span>
@@ -196,6 +200,7 @@ const show_project = computed(
 		// อ่าน Project ไม่ได้ = ไม่มีโครงการให้เลือก (site_app.add_apps → boot.can.project)
 		boot.can?.project !== false
 );
+const phone_project = computed(() => lab_on.value && show_project.value);
 // กลุ่มออฟฟิศ: ปุ่มบริษัท (มีบริษัทเดียว = ไม่ต้องเลือก) หน้าเมนูหลักเท่านั้น
 const show_company = computed(
 	() =>
