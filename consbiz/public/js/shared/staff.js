@@ -3,5 +3,8 @@
 export const STAFF = /^\/staff(\/|$)/.test(window.location.pathname);
 export const BASE = STAFF ? "/staff" : "/conserp";
 export const LOGIN_URL = `${BASE}/login`;
+// หน้าติดตั้งแอพพนักงาน (www/staff_install.html) เปิดนอก ConsERP เพราะเบราว์เซอร์ติดตั้งแอพตามหน้าที่เปิดอยู่
+export const STAFF_INSTALL = "/staff/install";
 export const APP_NAME = STAFF ? "ConsERP พนักงาน" : "ConsERP";
-export const APP_ICON = `/assets/consbiz/site_app/${STAFF ? "hrms" : "erp"}.svg`;
+export const STAFF_ICON = "/assets/consbiz/site_app/hrms.svg";
+export const APP_ICON = STAFF ? STAFF_ICON : "/assets/consbiz/site_app/erp.svg";

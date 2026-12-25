@@ -7,6 +7,8 @@ APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py
 
 - A second PWA (own icon, manifest `site_app/staff.webmanifest`, scope `/staff`, login `/staff/login`) with the same www page (`self.html`), bundle and views as `/conserp/self`.
   `shared/staff.js` (`STAFF`, `BASE`, `LOGIN_URL`) tells them apart by URL. `/conserp/self` stays for people who work in ConsERP (links, shortcuts, old notifications).
+- Installing (2026-12-25): `/staff/install` (`www/staff_install.html`, no login, shareable by LINE) installs it as its own app: browsers install the app of the page that is open,
+  so ConsERP only links there (avatar menu "ติดตั้งแอพพนักงาน" + `InstallCard` on `/conserp/self`). Both apps share localStorage: keep install keys separate.
 - In `/staff`: phones always use the new look (no switch), no ☰, no link to desk, and it also has the assigned tasks (`todo` section, added by `boot_data(staff=True)`). Everything else is ConsERP and opens there.
 - New phone look (`self_app/mobile/`, agreed "A" 2026-12-25), also in `/conserp/self` when the switch is on: `StaffHome` (check-in card, 4 shortcuts, "เรื่องของคุณ", week dots),
   `StaffCalendar`, `StaffRequests`, `StaffMe`, `StaffClock` (live camera in a circle, one button takes the photo and checks in). Bottom bar = home / calendar / requests / me;

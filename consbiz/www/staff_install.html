@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="{{ lang }}">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="light dark" />
+		<meta name="theme-color" content="#f1f3fd" id="theme-color" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="พนักงาน" />
+		<meta name="robots" content="noindex" />
+		<title>ติดตั้งแอพพนักงาน</title>
+		<link rel="manifest" href="/assets/consbiz/site_app/staff.webmanifest?v=2" />
+		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/hrms-v2-192.png" />
+		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/hrms-v2-apple.png" />
+		<style>
+			@font-face {
+				font-family: "Noto Sans Thai";
+				font-weight: 100 900;
+				font-display: swap;
+				src: url("/assets/consbiz/fonts/noto-sans-thai/NotoSansThai-Variable-thai.woff2") format("woff2");
+				unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+			}
+			@font-face { font-family: "Inter"; font-weight: 400 500; font-display: swap; src: url("/assets/frappe/css/fonts/inter/Inter-Regular.woff2") format("woff2"); }
+			@font-face { font-family: "Inter"; font-weight: 600 650; font-display: swap; src: url("/assets/frappe/css/fonts/inter/Inter-SemiBold.woff2") format("woff2"); }
+			@font-face { font-family: "Inter"; font-weight: 700 900; font-display: swap; src: url("/assets/frappe/css/fonts/inter/Inter-Bold.woff2") format("woff2"); }
+
+			/* ค่าสี/มุม/เงาเดียวกับ shared/style.css (DESIGN.md) หน้านี้ไม่โหลด bundle จึงประกาศซ้ำเฉพาะที่ใช้ */
+			:root {
+				--navy: #17233f;
+				--brand: #283a9d;
+				--brand-fill: #17233f;
+				--on-brand: #fff;
+				--bg: #f1f3fd;
+				--surface: #fff;
+				--field: #f1f3f9;
+				--border: #e3e7f2;
+				--border-strong: #818d9f;
+				--text: #182235;
+				--muted: #566579;
+				--danger: #c42b3d;
+				--danger-soft: #fde3e6;
+				--focus: #283a9d;
+				--radius: 14px;
+				--radius-sm: 10px;
+				--shadow: 0 0 0 1px var(--border), 0 4px 16px #1a223814;
+				--ease: cubic-bezier(0.22, 1, 0.36, 1);
+			}
+			:root[data-theme="dark"] {
+				--brand: #9db4ff;
+				--brand-fill: #3a3a3a;
+				--bg: #121212;
+				--surface: #1c1c1c;
+				--field: #2a2a2a;
+				--border: #333333;
+				--border-strong: #858585;
+				--text: #ededed;
+				--muted: #a6a6a6;
+				--danger: #ff8a98;
+				--danger-soft: #3a1e24;
+				--focus: #f5c451;
+				--shadow: 0 0 0 1px var(--border);
+			}
+			* { box-sizing: border-box; }
+			/* หน้าเดียวกับจอ ไม่เลื่อน/ไม่ยืดเด้งขึ้นลง: เลื่อนได้เฉพาะเมื่อเนื้อหาสูงกว่าจอจริง (เช่นแป้นพิมพ์ขึ้นบนจอเตี้ย) */
+			html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overscroll-behavior: none; }
+			body {
+				display: flex;
+				overflow-y: auto;
+				padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+				font-family: "Inter", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+				font-size: 14px;
+				line-height: 1.45;
+				font-variant-numeric: tabular-nums;
+			}
+			.card {
+				margin: auto;
+				width: min(380px, 100%);
+				padding: 28px 24px 22px;
+				border-radius: var(--radius);
+				background: var(--surface);
+				box-shadow: var(--shadow);
+				animation: rise 0.4s var(--ease) both;
+			}
+			.brand { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 22px; text-align: center; }
+			.brand img { width: 64px; height: 64px; }
+			.brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+			.brand p { margin: 0; color: var(--muted); font-size: 13px; }
+			.brand img { width: 88px; height: 88px; }
+			.btn {
+				display: grid;
+				place-items: center;
+				width: 100%;
+				min-height: 44px;
+				margin-top: 10px;
+				border: 0;
+				border-radius: var(--radius-sm);
+				background: var(--field);
+				color: var(--text);
+				font: inherit;
+				font-weight: 600;
+				text-decoration: none;
+				cursor: pointer;
+			}
+			.btn.is-main { background: var(--brand-fill); color: var(--on-brand); }
+			.btn:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+			[hidden] { display: none !important; }
+			ol { display: grid; gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; counter-reset: n; }
+			li { counter-increment: n; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; }
+			li::before { content: counter(n); display: grid; place-items: center; height: 26px; border-radius: 50%; background: var(--field); font-weight: 700; font-size: 13px; }
+			li svg { width: 18px; height: 18px; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+			.note { margin: 14px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+			.web { display: block; margin-top: 16px; padding: 6px; color: var(--brand); text-align: center; font-weight: 600; text-decoration: none; }
+			@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+		</style>
+		<script>
+			// โหมดมืด/สว่างเดียวกับตัวแอป (คีย์ consbiz.theme: auto = ตามเครื่อง)
+			(function () {
+				var mq = window.matchMedia("(prefers-color-scheme: dark)");
+				function apply() {
+					var pick = "auto";
+					try { pick = localStorage.getItem("consbiz.theme") || "auto"; } catch (e) {}
+					var dark = pick === "dark" || (pick !== "light" && mq.matches);
+					document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+					document.documentElement.style.colorScheme = dark ? "dark" : "light";
+					document.getElementById("theme-color").content = dark ? "#121212" : "#f1f3fd";
+				}
+				apply();
+				if (mq.addEventListener) mq.addEventListener("change", apply);
+			})();
+		</script>
+	</head>
+	<body>
+		<main class="card">
+			<div class="brand">
+				<img src="/assets/consbiz/site_app/hrms.svg" width="88" height="88" alt="" />
+				<div>
+					<h1>ConsERP พนักงาน</h1>
+					<p>ลงเวลา ขอลา เบิกเงิน และดูสลิปเงินเดือน<br />เป็นแอพแยก มีไอคอนของตัวเองบนหน้าจอ</p>
+				</div>
+			</div>
+			<section id="prompt" hidden>
+				<button class="btn is-main" id="install" type="button">ติดตั้งแอพ</button>
+			</section>
+			<section id="done" hidden>
+				<p class="note" role="status">ติดตั้งแล้ว เปิดจากไอคอน "พนักงาน" บนหน้าจอได้เลย</p>
+			</section>
+			<section id="ios" hidden>
+				<ol>
+					<li><span>แตะปุ่ม <b>แชร์</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> ของเบราว์เซอร์</span></li>
+					<li><span>เลือก <b>เพิ่มไปยังหน้าจอโฮม</b></span></li>
+					<li><span>แตะ <b>เพิ่ม</b> มุมขวาบน</span></li>
+				</ol>
+				<p class="note">ไม่เห็นเมนูนี้? คัดลอกลิงก์ไปเปิดใน Safari</p>
+			</section>
+			<section id="android" hidden>
+				<ol>
+					<li><span>เปิดหน้านี้ใน <b>Chrome</b></span></li>
+					<li><span>แตะ <b>⋮</b> มุมขวาบน</span></li>
+					<li><span>เลือก <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b></span></li>
+				</ol>
+				<a class="btn is-main" id="chrome">เปิดใน Chrome</a>
+			</section>
+			<section id="desktop" hidden>
+				<p class="note">เปิดลิงก์นี้บนมือถือของพนักงานเพื่อติดตั้ง หรือติดตั้งบนคอมด้วย Chrome หรือ Edge จากเมนูของเบราว์เซอร์</p>
+			</section>
+			<button class="btn" id="copy" type="button">คัดลอกลิงก์</button>
+			<a class="web" href="/staff/self">ใช้งานบนเว็บโดยไม่ติดตั้ง</a>
+		</main>
+		<script>
+			(function () {
+				var ua = navigator.userAgent;
+				var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+				var android = /android/i.test(ua);
+				var event = null;
+				var done = false;
+				var $ = function (id) { return document.getElementById(id); };
+				// openExternalBrowser = ให้ LINE เปิดในเบราว์เซอร์ของเครื่อง (ในหน้าต่างของ LINE ติดตั้งไม่ได้)
+				var link = location.origin + "/staff/install?openExternalBrowser=1";
+
+				function show() {
+					$("done").hidden = !done;
+					$("prompt").hidden = done || !event;
+					$("ios").hidden = done || !ios;
+					$("android").hidden = done || !android || !!event;
+					$("desktop").hidden = done || ios || android || !!event;
+				}
+				$("chrome").href = "intent://" + location.host + "/staff/install#Intent;scheme=https;package=com.android.chrome;end";
+				window.addEventListener("beforeinstallprompt", function (e) {
+					e.preventDefault();
+					event = e;
+					show();
+				});
+				window.addEventListener("appinstalled", function () {
+					done = true;
+					show();
+				});
+				$("install").addEventListener("click", function () {
+					var e = event;
+					if (!e) return;
+					// prompt() ใช้ได้ครั้งเดียว กดยกเลิก = กลับไปแสดงวิธีติดตั้งจากเมนู
+					event = null;
+					e.prompt();
+					e.userChoice.then(function (choice) {
+						if (choice.outcome === "accepted") done = true;
+						show();
+					});
+				});
+				$("copy").addEventListener("click", function () {
+					var button = this;
+					function say(text) {
+						button.textContent = text;
+						setTimeout(function () { button.textContent = "คัดลอกลิงก์"; }, 2000);
+					}
+					if (!navigator.clipboard) return window.prompt("คัดลอกลิงก์นี้", link);
+					navigator.clipboard.writeText(link).then(function () { say("คัดลอกแล้ว"); }, function () { window.prompt("คัดลอกลิงก์นี้", link); });
+				});
+				show();
+			})();
+		</script>
+	</body>
+</html>

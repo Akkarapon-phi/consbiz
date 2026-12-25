@@ -341,7 +341,7 @@ import { install_overlay_scroll } from "./overlay_scroll.js";
 import { install_lab, lab_on } from "./mobile/lab.js";
 import AppDrawer from "./mobile/AppDrawer.vue";
 import MeSheet from "./mobile/MeSheet.vue";
-import { LOGIN_URL, STAFF } from "./staff.js";
+import { LOGIN_URL, STAFF, STAFF_INSTALL } from "./staff.js";
 import { has_module } from "./mobile/home.js";
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from "vue";
 import Icon from "./components/Icon.vue";
@@ -793,6 +793,10 @@ const user_groups = computed(() => [
 		: []),
 	...(install_mode.value
 		? [{ items: [{ key: "install", label: "ติดตั้งแอป", icon: "download", onclick: start_install }] }]
+		: []),
+	// แอพพนักงานเป็นอีกแอพ (ไอคอนแยก) ติดตั้งจากหน้าของตัวเอง ไม่ใช่จาก ConsERP
+	...(!STAFF && (app.key === "self" || (boot.modules || []).some((m) => m.section === "self"))
+		? [{ items: [{ key: "staff-app", label: "ติดตั้งแอพพนักงาน", icon: "download", href: STAFF_INSTALL }] }]
 		: []),
 	{ items: [{ key: "logout", label: "ออกจากระบบ", icon: "log-out", onclick: logout }] },
 ]);

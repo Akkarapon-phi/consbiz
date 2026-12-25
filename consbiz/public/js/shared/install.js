@@ -4,8 +4,11 @@
 // iPhone / iPad: เว็บติดตั้งเองไม่ได้ แตะปุ่ม = แผ่นวิธี "เพิ่มไปยังหน้าจอโฮม" (install.help)
 // เปิดอยู่ในแอปที่ติดตั้งแล้ว / หน้าที่ไม่มี manifest (ผู้รับเหมา) / เบราว์เซอร์ที่ติดตั้งไม่ได้ = ไม่แสดงปุ่ม
 import { computed, reactive } from "vue";
+import { STAFF } from "./staff.js";
 
-const DISMISS_KEY = "consbiz.install.dismissed";
+// สองแอพอยู่เว็บเดียวกันจึงใช้ localStorage ร่วมกัน: ปิดการ์ดของแอพหนึ่งต้องไม่ซ่อนของอีกแอพ
+const DISMISS_KEY = STAFF ? "consbiz.staff.install.dismissed" : "consbiz.install.dismissed";
+const STAFF_CARD_KEY = "consbiz.staff.card.dismissed";
 
 const is_ios = () =>
 	/iphone|ipad|ipod/i.test(navigator.userAgent) ||
@@ -14,9 +17,9 @@ const standalone = () =>
 	window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
 const has_manifest = () => !!document.querySelector('link[rel="manifest"]');
 
-function read_dismissed() {
+function read_dismissed(key) {
 	try {
-		return localStorage.getItem(DISMISS_KEY) === "1";
+		return localStorage.getItem(key) === "1";
 	} catch {
 		return false;
 	}
@@ -29,7 +32,9 @@ export const install = reactive({
 	// iOS ใน Chrome/Edge/Firefox: ปุ่มแชร์อยู่บนแถบที่อยู่ ไม่ใช่แถบล่างแบบ Safari
 	ios_other: /crios|edgios|fxios/i.test(navigator.userAgent),
 	help: false,
-	dismissed: read_dismissed(),
+	dismissed: read_dismissed(DISMISS_KEY),
+	// การ์ดชวนติดตั้งแอพพนักงานในหน้าพนักงานของ ConsERP
+	staff_dismissed: read_dismissed(STAFF_CARD_KEY),
 });
 
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -66,11 +71,18 @@ export async function start_install() {
 }
 
 // ปิดการ์ดบนหน้าแรก (เมนู avatar ยังมีปุ่มติดตั้ง)
-export function dismiss_install() {
-	install.dismissed = true;
+function remember(key) {
 	try {
-		localStorage.setItem(DISMISS_KEY, "1");
+		localStorage.setItem(key, "1");
 	} catch {
 		// ปิดได้เฉพาะครั้งนี้
 	}
+}
+export function dismiss_install() {
+	install.dismissed = true;
+	remember(DISMISS_KEY);
+}
+export function dismiss_staff_card() {
+	install.staff_dismissed = true;
+	remember(STAFF_CARD_KEY);
 }

@@ -31,6 +31,7 @@
 				</div>
 			</header>
 
+			<InstallCard />
 			<Skeleton v-if="data === null" :rows="4" />
 			<div v-else class="ss-work-grid ss-self-grid">
 				<!-- ลงเวลา -->
@@ -227,6 +228,7 @@
 <script setup>
 import { ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
+import InstallCard from "../../shared/components/InstallCard.vue";
 import KpiCard from "../../shared/components/KpiCard.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import TopBar from "../../shared/components/TopBar.vue";

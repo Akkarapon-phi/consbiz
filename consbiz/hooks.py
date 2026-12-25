@@ -53,6 +53,7 @@ website_route_rules = [
 	{"from_route": "/conserp/login", "to_route": "conserp_login"},
 	# แอพพนักงาน (PWA แยก scope /staff, 2026-12-25) หน้าเดียวกับ /conserp/self
 	{"from_route": "/staff/login", "to_route": "conserp_login"},
+	{"from_route": "/staff/install", "to_route": "staff_install"},
 	{"from_route": "/staff", "to_route": "self"},
 	{"from_route": "/staff/<path:app_path>", "to_route": "self"},
 	*(
