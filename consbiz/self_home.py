@@ -208,8 +208,11 @@ def suggestions(employee, checkin, calendar):
 
 
 @frappe.whitelist()
-def get_home(month=None):
-	"""หน้าแรกของ Self Service: ลงเวลาวันนี้ + ปฏิทินเดือน + สรุปปี + รายการรออนุมัติ + สิ่งที่ควรทำ"""
+def get_home(month=None, year=1):
+	"""หน้าแรกของ Self Service: ลงเวลาวันนี้ + ปฏิทินเดือน + สรุปปี + รายการรออนุมัติ + สิ่งที่ควรทำ + งานที่ได้รับ
+	year = 0 ไม่คิดสรุปปี (มือถือแบบใหม่ไม่แสดง และคำนวณย้อนทั้งปีช้า)"""
+	from consbiz import project_todo
+
 	employee = self_service.my_employee()
 	month = month_or_now(month)
 	checkin = self_service.get_checkin_data()
@@ -218,12 +221,34 @@ def get_home(month=None):
 		**checkin,
 		"first_name": frappe.db.get_value("Employee", employee.name, "first_name") or employee.employee_name,
 		"calendar": calendar,
-		"year": year_totals(employee),
+		"year": year_totals(employee) if cint(year) else {},
+		"shift": shift_today(employee),
+		"tasks": project_todo.my_open(),
 		"pending": my_pending(employee),
 		"suggestions": suggestions(employee, checkin, calendar),
 		"request_days": ATTENDANCE_REQUEST_DAYS,
 		"today": nowdate(),
 	}
+
+
+def shift_today(employee):
+	"""เวลางานของวันนี้ (กะชุดเดียวกับ hr_attendance) {start, end} แบบ HH:MM หาไม่ได้ = None"""
+	assigned = frappe.get_all(
+		"Shift Assignment",
+		filters={"employee": employee.name, "docstatus": 1, "status": "Active", "start_date": ("<=", nowdate())},
+		fields=["shift_type", "end_date"],
+		order_by="start_date desc",
+	)
+	name = next((r.shift_type for r in assigned if not r.end_date or getdate(r.end_date) >= getdate()), None)
+	name = (
+		name
+		or frappe.db.get_value("Employee", employee.name, "default_shift")
+		or hr_attendance.company_shift(employee.company)
+	)
+	row = name and frappe.db.get_value("Shift Type", name, ["start_time", "end_time"], as_dict=True)
+	if not row or row.start_time is None or row.end_time is None:
+		return None
+	return {"start": str(row.start_time).zfill(8)[:5], "end": str(row.end_time).zfill(8)[:5]}
 
 
 def month_payload(employee, month):
@@ -240,6 +265,12 @@ def month_payload(employee, month):
 def get_month(month=None):
 	"""ปฏิทินเดือนอื่น (เลื่อนเดือนในหน้าแรก)"""
 	return month_payload(self_service.my_employee(), month_or_now(month))
+
+
+@frappe.whitelist()
+def get_requests():
+	"""หน้าคำขอของแอพพนักงาน: คำขอแจ้งมาทำงานของตัวเอง (ใบลา/ใบเบิก หน้าเว็บอ่านจาก API ของแต่ละเรื่อง)"""
+	return {"requests": my_requests(self_service.my_employee()), "request_days": ATTENDANCE_REQUEST_DAYS, "today": nowdate()}
 
 
 # ---------------------------------------------------------------- แจ้งมาทำงาน (Attendance Request)

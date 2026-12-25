@@ -19,7 +19,7 @@
 			<span v-if="show_tabs" class="ss-topbar-module-name">{{ section.label }}</span>
 		</component>
 		<button
-			v-if="lab_on && !back_to"
+			v-if="lab_on && !back_to && !STAFF"
 			type="button"
 			class="ss-icon-btn"
 			aria-label="เมนู"
@@ -153,6 +153,7 @@ import { app } from "../app.js";
 import { back, boot, initials, project_abbr, state, tone } from "../api.js";
 import { is_company_section, module_list } from "../modules.js";
 import { lab_on } from "../mobile/lab.js";
+import { STAFF } from "../staff.js";
 
 const props = defineProps({
 	title: String,

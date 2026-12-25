@@ -199,6 +199,18 @@ class IntegrationTestProjectTodo(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			todo.get_calendar(nowdate(), add_days(nowdate(), 400))
 
+	def test_my_open(self):
+		late = self.make(due_date=add_days(nowdate(), -900), items=[{"title": "a"}, {"title": "b"}])
+		done = self.make()["name"]
+		frappe.set_user(self.worker)
+		todo.set_status(done, "submit")
+		mine = todo.my_open(limit=200)
+		row = next(r for r in mine["rows"] if r.name == late["name"])
+		self.assertEqual((mine["rows"][0].name, row.items_total, row.items_done), (late["name"], 2, 0))
+		self.assertNotIn(done, [r.name for r in mine["rows"]])
+		frappe.set_user(self.outsider)
+		self.assertEqual(todo.my_open(), {"count": 0, "rows": []})
+
 	def test_summary(self):
 		frappe.set_user(self.worker)
 		before = todo.get_summary()

@@ -3,7 +3,7 @@
      ปุ่มตา = ซ่อนตัวเลข (จำในเครื่อง) API consbiz.self_home.get_pay / self_service.get_slip -->
 <template>
 	<div>
-		<TopBar title="เงินเดือน" no_project>
+		<TopBar title="เงินเดือน" no_project :back_to="lab_on ? 'self-me' : undefined">
 			<template #actions>
 				<button type="button" class="ss-icon-btn" :aria-label="hidden ? 'แสดงตัวเลข' : 'ซ่อนตัวเลข'" @click="toggle_hidden">
 					<Icon :name="hidden ? 'eye' : 'ban'" :size="20" />
@@ -153,6 +153,7 @@
 import { ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
 import KpiCard from "../../shared/components/KpiCard.vue";
+import { lab_on } from "../../shared/mobile/lab.js";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";
@@ -182,7 +183,9 @@ const hidden = ref(read_hidden());
 
 function read_hidden() {
 	try {
-		return localStorage.getItem(HIDE_KEY) === "1";
+		// มือถือแบบใหม่ / แอพพนักงาน: ยังไม่เคยเลือก = ซ่อนไว้ก่อน
+		const saved = localStorage.getItem(HIDE_KEY);
+		return saved ? saved === "1" : lab_on.value;
 	} catch {
 		return false;
 	}

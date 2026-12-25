@@ -51,6 +51,10 @@ _SELF_SECTIONS = ("self",)
 website_route_rules = [
 	# หน้าเข้าสู่ระบบในแอป (ต้องอยู่ก่อน /conserp/<path:app_path>)
 	{"from_route": "/conserp/login", "to_route": "conserp_login"},
+	# แอพพนักงาน (PWA แยก scope /staff, 2026-12-25) หน้าเดียวกับ /conserp/self
+	{"from_route": "/staff/login", "to_route": "conserp_login"},
+	{"from_route": "/staff", "to_route": "self"},
+	{"from_route": "/staff/<path:app_path>", "to_route": "self"},
 	*(
 		rule
 		for section in _SELF_SECTIONS

@@ -4,6 +4,7 @@
 import { onBeforeUnmount, reactive } from "vue";
 import { app, is_desktop, is_filter_section, is_tab, route_in, section_for, section_of } from "./app.js";
 import { is_company_section } from "./modules.js";
+import { LOGIN_URL } from "./staff.js";
 
 const API = "consbiz.store_app.";
 const section_key = () => `${app.storage}.section`;
@@ -142,7 +143,7 @@ export async function call(method, args = {}, { post = false } = {}) {
 	}
 	if (!response.ok || data.exc) {
 		if (response.status === 401 || data.exc_type === "SessionExpired") {
-			window.location.href = `/conserp/login?redirect-to=${encodeURIComponent(location.pathname)}`;
+			window.location.href = `${LOGIN_URL}?redirect-to=${encodeURIComponent(location.pathname)}`;
 		}
 		const messages = server_messages(data);
 		throw new ApiError(

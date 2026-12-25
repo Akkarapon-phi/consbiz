@@ -3,7 +3,7 @@
      ใบที่ยังไม่พิจารณาถอนได้ (ลบ) จำนวนวันคำนวณที่ server (หักวันหยุดตามประเภทการลา) -->
 <template>
 	<div>
-		<TopBar title="ลา" no_project>
+		<TopBar title="ลา" no_project :back_to="lab_on ? 'self-requests' : undefined">
 			<template #actions>
 				<button
 					v-if="!wide"
@@ -203,6 +203,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import Icon from "../../shared/components/Icon.vue";
 import KpiCard from "../../shared/components/KpiCard.vue";
+import { lab_on } from "../../shared/mobile/lab.js";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";

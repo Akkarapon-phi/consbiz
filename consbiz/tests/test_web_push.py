@@ -1,6 +1,7 @@
 # Copyright (c) 2026, Siricons and Contributors
 # See license.txt
 
+import frappe
 from frappe.tests import UnitTestCase
 
 from consbiz import web_push
@@ -40,3 +41,12 @@ class TestWebPushEndpointValidation(UnitTestCase):
 		for endpoint in invalid:
 			with self.subTest(endpoint=endpoint):
 				self.assertFalse(web_push.is_valid_endpoint(endpoint))
+
+	def test_each_notification_goes_to_one_app(self):
+		"""ผู้ใช้ที่เปิดรับทั้ง ConsERP และแอพพนักงานต้องไม่ได้แจ้งเตือนซ้ำ ไม่มีเครื่องของแอปนั้น = ส่งอีกแอป"""
+		both = [frappe._dict(name="a", app="conserp"), frappe._dict(name="b", app="staff"), frappe._dict(name="c", app=None)]
+		names = lambda rows: [r.name for r in rows]
+		self.assertEqual(names(web_push.only_app(both, "staff")), ["b"])
+		self.assertEqual(names(web_push.only_app(both, "conserp")), ["a", "c"])
+		self.assertEqual(names(web_push.only_app(both[:1], "staff")), ["a"])
+		self.assertEqual(names(web_push.only_app(both)), ["a", "b", "c"])

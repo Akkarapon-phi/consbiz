@@ -2,9 +2,9 @@
      ปิดการ์ดแล้วยังติดตั้งได้จากเมนู avatar -->
 <template>
 	<section v-if="install_mode && !install.dismissed" class="ss-install-card" aria-label="ติดตั้งแอป">
-		<img class="ss-install-logo" src="/assets/consbiz/site_app/conserp-round-192.png" alt="" width="44" height="44" />
+		<img class="ss-install-logo" :src="APP_ICON" alt="" width="44" height="44" />
 		<div class="ss-install-text">
-			<div class="ss-install-title">ติดตั้งแอป ConsERP</div>
+			<div class="ss-install-title">ติดตั้งแอป {{ APP_NAME }}</div>
 			<div class="ss-install-sub">
 				{{ install_mode === "ios" ? "เพิ่มไปยังหน้าจอโฮม เปิดได้เหมือนแอป และรับแจ้งเตือนได้" : "เปิดจากไอคอนบนหน้าจอได้เลย ไม่ต้องพิมพ์ลิงก์" }}
 			</div>
@@ -21,4 +21,5 @@
 <script setup>
 import Icon from "./Icon.vue";
 import { dismiss_install, install, install_mode, start_install } from "../install.js";
+import { APP_ICON, APP_NAME } from "../staff.js";
 </script>

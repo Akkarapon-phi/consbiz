@@ -19,7 +19,6 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime, strip_html
 
-SCOPE = "/conserp/"
 # endpoint ที่ตอบ 404/410 = เครื่องยกเลิกแล้ว ลบทิ้ง error อื่นนับครั้ง ครบนี้ลบ
 MAX_FAILURES = 5
 # อีเมลติดต่อของผู้ส่งตามมาตรฐาน VAPID (บริการ push ใช้ติดต่อเมื่อมีปัญหา ไม่ต้องเป็นอีเมลจริงของใคร)
@@ -100,7 +99,7 @@ def get_config(endpoint=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def subscribe(subscription, device=None):
+def subscribe(subscription, device=None, app="conserp"):
 	"""บันทึกเครื่องนี้ (PushSubscription.toJSON() ของเบราว์เซอร์) เครื่องเดิมเปลี่ยนผู้ใช้ = ย้ายมาเป็นของผู้ใช้นี้"""
 	check_user()
 	try:
@@ -118,6 +117,7 @@ def subscribe(subscription, device=None):
 	values = {
 		"user": frappe.session.user,
 		"device": (device or "")[:140],
+		"app": app if app in HOMES else "conserp",
 		"p256dh": keys["p256dh"],
 		"auth": keys["auth"],
 		"failures": 0,
@@ -149,9 +149,8 @@ def send_test():
 	sent = push_to_user(
 		frappe.session.user,
 		{
-			"title": "ConsERP",
 			"body": _("ทดสอบการแจ้งเตือน: เครื่องนี้รับแจ้งเตือนได้แล้ว"),
-			"url": SCOPE + "desktop",
+			"path": "",
 			# แอปที่เปิดอยู่ขึ้น toast ด้วย: ได้ toast แต่ไม่เห็นแจ้งเตือน = เครื่อง/ระบบปฏิบัติการซ่อนไว้
 			"test": True,
 		},
@@ -189,14 +188,29 @@ def send_notification_log(name):
 	push_to_user(
 		log.for_user,
 		{
-			"title": "ConsERP",
 			"body": body[:300],
-			"url": f"{SCOPE}desktop?notif={name}",
+			"path": f"?notif={name}",
 			# แจ้งเตือนของเอกสารเดียวกันแทนที่อันเก่าบนเครื่อง ไม่ซ้อนกันเป็นกอง
 			"tag": f"{log.document_type}:{log.document_name}" if log.document_name else name,
 			"notif": name,
 		},
+		app=app_for(log),
 	)
+
+
+# หน้าแรกของแต่ละแอป (PWA แยกกัน ผู้ใช้คนเดียวติดตั้งได้ทั้งสอง)
+HOMES = {"conserp": ("ConsERP", "/conserp/desktop"), "staff": ("ConsERP พนักงาน", "/staff/self")}
+# เอกสารของพนักงานเอง → ช่องที่บอกว่าเป็นของใคร
+OWN_DOCS = ("Leave Application", "Employee Checkin", "Attendance Request", "Employee Advance", "Expense Claim", "Salary Slip")
+
+
+def app_for(log):
+	"""แอปที่ควรเด้ง: เรื่องของตัวเอง (ใบลา ลงเวลา เบิกเงินของฉัน) = แอพพนักงาน ที่เหลือ = ConsERP"""
+	if log.document_type in OWN_DOCS and log.document_name:
+		employee = frappe.db.get_value(log.document_type, log.document_name, "employee")
+		if employee and frappe.db.get_value("Employee", employee, "user_id") == log.for_user:
+			return "staff"
+	return "conserp"
 
 
 def vapid_signer():
@@ -206,17 +220,20 @@ def vapid_signer():
 	return Vapid.from_pem(vapid_keys()[0].encode())
 
 
-def push_to_user(user, payload):
+def push_to_user(user, payload, app=None):
 	"""ส่งไปทุกเครื่องของผู้ใช้ คืนจำนวนเครื่องที่ส่งสำเร็จ
+	app = ส่งเฉพาะแอปนั้น (ผู้ใช้ที่เปิดรับทั้งสองแอปไม่ได้แจ้งเตือนซ้ำ) ไม่มีเครื่องของแอปนั้น = ส่งอีกแอป
 	error ห้ามบันทึกเป็น traceback (log ของ Frappe เก็บค่าตัวแปร กุญแจจะติดไปด้วย) บันทึกเฉพาะข้อความ"""
 	from pywebpush import WebPushException, webpush
 
 	signer = vapid_signer()
 	sent = 0
-	data = json.dumps(payload, ensure_ascii=False)
-	for sub in frappe.get_all(
-		"Push Subscription", filters={"user": user}, fields=["name", "endpoint", "p256dh", "auth", "failures"]
-	):
+	subs = frappe.get_all(
+		"Push Subscription", filters={"user": user}, fields=["name", "endpoint", "p256dh", "auth", "failures", "app"]
+	)
+	for sub in only_app(subs, app):
+		title, home = HOMES[sub.app if sub.app in HOMES else "conserp"]
+		data = json.dumps({"title": title, **payload, "url": home + payload.get("path", "")}, ensure_ascii=False)
 		if not is_valid_endpoint(sub.endpoint):
 			frappe.db.delete("Push Subscription", {"name": sub.name})
 			continue
@@ -256,6 +273,11 @@ def push_to_user(user, payload):
 			)
 			frappe.log_error("Web push failed", f"{user} {sub.name}\n{error}")
 	return sent
+
+
+def only_app(subs, app=None):
+	mine = [s for s in subs if (s.app or "conserp") == app] if app else subs
+	return mine or subs
 
 
 # ---------------------------------------------------------------- service worker
@@ -312,7 +334,7 @@ self.addEventListener("push", (event) => {
 			let shown = true;
 			await self.registration.showNotification(data.title || "ConsERP", {
 				body: data.body || "",
-				icon: "/assets/consbiz/site_app/conserp-round-192.png",
+				icon: `/assets/consbiz/site_app/${self.registration.scope.includes("/staff/") ? "staff" : "conserp"}-round-192.png`,
 				// badge = ไอคอนเล็กบนแถบสถานะ Android ใช้แค่รูปร่าง (alpha) จึงต้องเป็นตึกขาวพื้นโปร่งใส ไม่ใช่โลโก้สี่เหลี่ยม
 				badge: "/assets/consbiz/site_app/conserp-badge-96.png",
 				tag: data.tag || undefined,
@@ -334,7 +356,9 @@ self.addEventListener("notificationclick", (event) => {
 	event.waitUntil(
 		(async () => {
 			const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-			const client = list.find((c) => new URL(c.url).pathname.startsWith("/conserp"));
+			// แต่ละแอป (scope /conserp/ หรือ /staff/) เปิดในหน้าต่างของตัวเอง
+			const base = new URL(self.registration.scope).pathname;
+			const client = list.find((c) => new URL(c.url).pathname.startsWith(base));
 			if (client) {
 				await client.focus();
 				try {
@@ -355,6 +379,7 @@ def service_worker():
 	from werkzeug.wrappers import Response
 
 	response = Response(SERVICE_WORKER, mimetype="application/javascript")
-	response.headers["Service-Worker-Allowed"] = SCOPE
+	# ลงทะเบียนได้ 2 scope: /conserp/ และ /staff/ (shared/push.js)
+	response.headers["Service-Worker-Allowed"] = "/"
 	response.headers["Cache-Control"] = "no-cache"
 	return response

@@ -151,7 +151,9 @@ def approve_rights():
 	return {f"approve_{kind}": allowed for kind, allowed in can_approve_any().items()}
 
 
-def boot_data():
+def boot_data(staff=False):
+	"""staff = แอพพนักงาน (/staff): มีหมวดงานที่มอบหมาย (project_todo) ด้วย เพราะไม่มี ConsERP ให้ไปต่อ"""
+	from consbiz import project_todo
 	from consbiz.site_app import add_apps
 
 	user = frappe.get_cached_doc("User", frappe.session.user)
@@ -165,7 +167,7 @@ def boot_data():
 		"today": nowdate(),
 		"desk": user.user_type == "System User",
 		# หมวดอนุมัติอยู่ bundle หลัก (www/site.html): ที่นี่เป็นลิงก์จาก boot.modules
-		"sections": [s for s in sections if s != "approve"],
+		"sections": [s for s in sections if s != "approve"] + (["todo"] if staff and project_todo.is_member() else []),
 		"employee": employee,
 	}
 	add_apps(boot, ("self", sections))

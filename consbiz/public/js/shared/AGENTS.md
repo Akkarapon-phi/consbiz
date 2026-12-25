@@ -25,6 +25,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   Plain HTML + JS (no bundle) posting to Frappe `/api/method/login`; Guest on `www/site.py` / `self.py`, session expiry (`api.js`) and logout all go there.
   `redirect-to` passes `safe_target` (local paths only, tested in `consbiz/test_conserp_login.py`). Not yet: OTP/2FA, LDAP/social login, password reset
   (page tells the user to contact the admin). `www/contractor.py` still uses Frappe `/login` (outsiders, not part of the PWA).
+- Staff app = second PWA `/staff` (same pages as `/conserp/self`): see `self_app/AGENTS.md`. Never hard-code `/conserp/login` or the service worker scope: use `shared/staff.js`.
 - Old URLs `/site`, `/office`, `/conserp/office`, `/store`, `/conserp/admin` (→ `labour`) redirect (`website_redirects`, first match wins).
 - Entry from desk: Desktop Icon "ConsERP" (`consbiz/desktop_icon/conserp.json`, External → /conserp/desktop) and "ConsOffice" (`consoffice.json` → /conserp/purchase,
   patch `add_consoffice_to_desktop_layouts`). Users with their own Desktop Layout only see new icons that are in their layout (patch `add_conserp_to_desktop_layouts`).

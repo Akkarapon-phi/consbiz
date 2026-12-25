@@ -3,7 +3,7 @@
      ผู้อนุมัติ = Role Expense Approver (โมดูลอนุมัติ หน้า approve) จ่ายเงิน/รับเงินคืน ฝ่ายบัญชีทำในระบบเต็ม -->
 <template>
 	<div>
-		<TopBar title="เบิกเงิน" no_project>
+		<TopBar title="เบิกเงิน" no_project :back_to="lab_on ? 'self-requests' : undefined">
 			<template #actions>
 				<button
 					v-if="!wide"
@@ -233,6 +233,7 @@ import { computed, inject, ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
 import ImageViewer from "../../shared/components/ImageViewer.vue";
 import KpiCard from "../../shared/components/KpiCard.vue";
+import { lab_on } from "../../shared/mobile/lab.js";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";

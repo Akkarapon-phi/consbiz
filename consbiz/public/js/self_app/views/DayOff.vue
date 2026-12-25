@@ -4,7 +4,7 @@
      tab ทีม = ใครหยุดวันไหนในสัปดาห์ที่เลือก (พนักงานในโครงการเดียวกัน) API self_service.get_day_off / book_day_off / get_team_day_off -->
 <template>
 	<div>
-		<TopBar title="จองกะ" no_project>
+		<TopBar title="จองกะ" no_project :back_to="lab_on ? 'self-me' : undefined">
 			<template #actions>
 				<button
 					v-if="!wide"
@@ -148,6 +148,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import Icon from "../../shared/components/Icon.vue";
+import { lab_on } from "../../shared/mobile/lab.js";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";

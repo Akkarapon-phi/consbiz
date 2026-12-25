@@ -19,8 +19,9 @@ import TopBar from "./TopBar.vue";
 import HomeMobile from "../mobile/HomeMobile.vue";
 import { lab_on, lab_phone } from "../mobile/lab.js";
 import { app } from "../app.js";
+import { STAFF } from "../staff.js";
 import { switch_section } from "../api.js";
 
 // Home แบบใหม่ต้องใช้ข้อมูลของ bundle หลัก: เปิดจาก Self Service = โหลดหน้า Home จริง
-if (app.key === "self" && lab_phone()) window.location.replace("/conserp/desktop");
+if (app.key === "self" && lab_phone()) window.location.replace(STAFF ? "/staff/self" : "/conserp/desktop");
 </script>

@@ -341,6 +341,7 @@ import { install_overlay_scroll } from "./overlay_scroll.js";
 import { install_lab, lab_on } from "./mobile/lab.js";
 import AppDrawer from "./mobile/AppDrawer.vue";
 import MeSheet from "./mobile/MeSheet.vue";
+import { LOGIN_URL, STAFF } from "./staff.js";
 import { has_module } from "./mobile/home.js";
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from "vue";
 import Icon from "./components/Icon.vue";
@@ -480,7 +481,7 @@ const group_members = (group) => all_tabs.value.filter((t) => t.group === group)
 const group_label = (group) => section.value?.groups?.[group]?.label || "";
 const group_sheet = ref(null);
 // แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰)
-const nav_look = (tab) => (lab_on.value && !home_nav.value && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
+const nav_look = (tab) => (lab_on.value && !home_nav.value && state.section !== "self" && tab.view === section.value.home ? { label: "Dashboard", icon: "chart" } : tab);
 function tap_nav(tab) {
 	if (tab.run) tab.run();
 	else if (tab.view === MORE) more_open.value = true;
@@ -539,9 +540,14 @@ const home_tabs = computed(() =>
 		{ view: "__me", label: "ฉัน", icon: "user", menu: true, run: () => (me_open.value = true) },
 	].filter(Boolean)
 );
+const staff_tabs = computed(() => {
+	const summary = state.summaries.self;
+	return visible_tabs(SECTIONS.self).map((t) => ({ ...t, badge: t.badge?.(summary) || 0, badge_tone: t.alert?.(summary) ? "is-danger" : "" }));
+});
 const nav_tabs = computed(() => {
 	if (page_nav.value) return page_nav.value;
-	if (home_nav.value) return home_tabs.value;
+	// แอพพนักงาน: หน้างานใช้เมนูล่างของพนักงาน (หน้าแรก / ปฏิทิน / คำขอ / ฉัน)
+	if (home_nav.value) return STAFF ? staff_tabs.value : home_tabs.value;
 	if (!more_tabs.value.length) return mobile_tabs.value;
 	const badge = more_tabs.value.reduce((sum, t) => sum + (Number(t.badge) || 0), 0);
 	const more = {
@@ -778,7 +784,7 @@ const user_groups = computed(() => [
 	...(PERSONAL.length
 		? [{ items: [{ key: "settings", label: "บัญชีของฉัน", icon: "user", onclick: () => open_settings() }] }]
 		: []),
-	...(boot.desk
+	...(boot.desk && !STAFF
 		? [{ items: [{ key: "desk", label: "ระบบเต็ม", icon: "monitor", href: "/app" }] }]
 		: []),
 	// คีย์ลัดมีประโยชน์เฉพาะจอที่ใช้คีย์บอร์ด/เมาส์
@@ -796,7 +802,7 @@ async function logout() {
 	} catch {
 		// ออกไม่สำเร็จก็ไปหน้าเข้าสู่ระบบ (session อาจหมดแล้ว)
 	}
-	window.location.href = "/conserp/login";
+	window.location.href = LOGIN_URL;
 }
 provide("open_launcher", () => (launcher.value = true));
 // ค้นหาทั้งระบบ: ปุ่มบนแถบบน + Ctrl/⌘ + K ผู้เปิดจากลิงก์ไม่ login ไม่มี
@@ -822,6 +828,7 @@ onBeforeUnmount(install_overlay_scroll());
 onBeforeUnmount(install_lab());
 const drawer = ref(false);
 provide("open_drawer", () => (drawer.value = true));
+provide("user_items", computed(() => user_groups.value.flatMap((g) => g.items)));
 provide("user_menu", { open: user_menu, toggle: toggle_header_user_menu });
 // เมนูของหมวดบนแถบบน (SectionTabs.vue ใน TopBar จอ ≥768)
 provide("section_nav", { tabs, active_view, open_tab, group_members, group_label });

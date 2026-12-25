@@ -3,6 +3,7 @@
 import { reactive } from "vue";
 import { boot, call, desk_url, go, post, state } from "./api.js";
 import { app } from "./app.js";
+import { STAFF } from "./staff.js";
 import { DOC_KINDS, open_doc } from "./docs/kinds.js";
 
 const API = "frappe.desk.doctype.notification_log.notification_log";
@@ -123,7 +124,8 @@ export async function open_document(doctype, name) {
 	const modules = boot.modules || (boot.sections || []).map((section) => ({ section }));
 	const can_open = (p) => modules.some((m) => m.section === p.section);
 	const pages = [APP_PAGES[doctype]].flat().filter(Boolean);
-	const page = pages.find(can_open);
+	// แอพพนักงาน: หน้าของตัวเองก่อน (ผู้อนุมัติเปิดหน้าอนุมัติใน ConsERP)
+	const page = (STAFF && pages.find((p) => can_open(p) && app.routes[p.view])) || pages.find(can_open);
 	if (!page) {
 		window.open(desk_url(doctype, name), "_blank", "noopener");
 		return;
@@ -143,6 +145,7 @@ export async function open_document(doctype, name) {
 		return;
 	}
 	// คนละกลุ่มแอป หรือคนละโครงการ: โหลดหน้าใหม่ (AppShell เลือกโครงการจาก ?project=)
-	const path = [app.base, page.section, page.view, ...Object.values(args).map(encodeURIComponent)].join("/");
+	// หมวดที่ไม่ได้อยู่ในแอปนี้อยู่ใน ConsERP เสมอ (แอพพนักงานมี base เป็น /staff)
+	const path = [app.routes[page.view] ? app.base : "/conserp", page.section, page.view, ...Object.values(args).map(encodeURIComponent)].join("/");
 	window.location.href = project ? `${path}?project=${encodeURIComponent(project)}` : path;
 }

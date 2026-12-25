@@ -2,7 +2,7 @@
      แถบ 7 วัน → เลยกำหนด (ปักไว้เสมอ) → รอฉันตรวจ → งานของวันที่เลือก → (วันนี้) กำลังทำอยู่ / ยังไม่มีกำหนด  มุมมองอื่นอยู่หน้า todo-all -->
 <template>
 	<div>
-		<TopBar title="งาน" no_project>
+		<TopBar title="งาน" no_project :back_to="STAFF && lab_on ? 'checkin' : undefined">
 			<template v-if="lab_on" #title><div class="m-home-title"><b>งาน</b><small>{{ data ? `ของฉันค้าง ${mine.length} เรื่อง` : "" }}</small></div></template>
 			<template v-if="lab_on" #search><button type="button" class="ss-icon-btn" aria-label="ดูงานทั้งหมด" title="ดูงานทั้งหมด" @click="open_all('me')"><Icon name="list-checks" :size="22" /></button></template>
 		</TopBar>
@@ -42,6 +42,7 @@ import Skeleton from "../../../shared/components/Skeleton.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
 import CreateFab from "../../../shared/mobile/CreateFab.vue";
 import { lab_on } from "../../../shared/mobile/lab.js";
+import { STAFF } from "../../../shared/staff.js";
 import { go, thai_date, today as local_today } from "../../../shared/api.js";
 import { add_day, DOW, dow } from "./todo.js";
 import { use_todos } from "./use_todos.js";

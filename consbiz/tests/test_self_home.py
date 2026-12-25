@@ -100,3 +100,18 @@ class IntegrationTestSelfHome(IntegrationTestCase):
 		for key in ("current", "upcoming", "ytd", "sso_total", "slips"):
 			self.assertIn(key, data)
 		self.assertEqual(data["year"], getdate().year)
+
+	def test_staff_app_home(self):
+		"""แอพพนักงาน (/staff): หน้าแรกไม่คิดสรุปปี มีงานที่ได้รับ และเวลางาน / คำขอของตัวเอง"""
+		data = self.as_user(EMPLOYEE, self_home.get_home, year=0)
+		self.assertEqual(data["year"], {})
+		self.assertEqual(data["tasks"], {"count": 0, "rows": []})
+		self.assertTrue(data["shift"] is None or set(data["shift"]) == {"start", "end"})
+		self.assertEqual(self.as_user(EMPLOYEE, self_home.get_requests)["requests"], [])
+
+	def test_todo_section_only_in_staff_app(self):
+		from unittest.mock import patch
+
+		with patch("consbiz.project_todo.is_member", return_value=True):
+			self.assertIn("todo", self.as_user(EMPLOYEE, self_service.boot_data, True)["sections"])
+			self.assertNotIn("todo", self.as_user(EMPLOYEE, self_service.boot_data)["sections"])

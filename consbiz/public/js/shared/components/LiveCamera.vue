@@ -37,7 +37,7 @@
 						class="ss-camera-shutter"
 						aria-label="ถ่ายรูป"
 						:disabled="!ready"
-						@click="capture"
+						@click="take"
 					></button>
 					<button
 						v-if="can_switch"
@@ -56,8 +56,9 @@
 </template>
 
 <script setup>
-import { nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { watch } from "vue";
 import Icon from "./Icon.vue";
+import { use_camera } from "../camera.js";
 
 const props = defineProps({
 	open: Boolean,
@@ -69,68 +70,15 @@ const props = defineProps({
 });
 const emit = defineEmits(["capture", "close"]);
 
-const video = ref(null);
-const ready = ref(false);
-const error = ref("");
-const facing = ref(props.facing_mode);
-const can_switch = ref(false);
-let stream = null;
-
-function stop() {
-	stream?.getTracks().forEach((track) => track.stop());
-	stream = null;
-	ready.value = false;
-}
-
-async function start() {
-	stop();
-	error.value = "";
-	if (!navigator.mediaDevices?.getUserMedia) {
-		error.value = window.isSecureContext
-			? "เบราว์เซอร์นี้เปิดกล้องไม่ได้"
-			: "เปิดกล้องได้เฉพาะเว็บที่เป็น HTTPS";
-		return;
-	}
-	try {
-		stream = await navigator.mediaDevices.getUserMedia({
-			video: { facingMode: facing.value, width: { ideal: 960 }, height: { ideal: 960 } },
-			audio: false,
-		});
-		if (!props.open) return stop();
-		await nextTick();
-		if (!video.value) return stop();
-		video.value.srcObject = stream;
-		await video.value.play().catch(() => {});
-		ready.value = true;
-		const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
-		can_switch.value = devices.filter((d) => d.kind === "videoinput").length > 1;
-	} catch (e) {
-		stop();
-		error.value =
-			e?.name === "NotAllowedError"
-				? "ไม่ได้รับอนุญาตให้ใช้กล้อง เปิดสิทธิ์กล้องของเบราว์เซอร์แล้วลองใหม่"
-				: e?.name === "NotFoundError" || e?.name === "OverconstrainedError"
-				? "ไม่พบกล้องในอุปกรณ์นี้"
-				: e?.name === "NotReadableError"
-				? "กล้องถูกใช้งานโดยแอปอื่นอยู่"
-				: "เปิดกล้องไม่ได้";
-	}
-}
-
-function switch_camera() {
-	facing.value = facing.value === "user" ? "environment" : "user";
-	start();
-}
-
-function capture() {
-	const el = video.value;
-	if (!el?.videoWidth) return;
-	const scale = Math.min(1, props.max / Math.max(el.videoWidth, el.videoHeight));
-	const canvas = document.createElement("canvas");
-	canvas.width = Math.round(el.videoWidth * scale);
-	canvas.height = Math.round(el.videoHeight * scale);
-	canvas.getContext("2d").drawImage(el, 0, 0, canvas.width, canvas.height);
-	emit("capture", canvas.toDataURL("image/jpeg", props.quality));
+const { video, ready, error, facing, can_switch, start, stop, switch_camera, capture } = use_camera({
+	is_open: () => props.open,
+	facing_mode: props.facing_mode,
+	max: props.max,
+	quality: props.quality,
+});
+function take() {
+	const photo = capture();
+	if (photo) emit("capture", photo);
 }
 
 watch(
@@ -143,5 +91,4 @@ watch(
 	},
 	{ immediate: true }
 );
-onBeforeUnmount(stop);
 </script>

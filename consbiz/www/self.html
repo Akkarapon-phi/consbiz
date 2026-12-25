@@ -11,11 +11,11 @@
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<meta name="apple-mobile-web-app-title" content="ConsERP" />
-		<title>ConsERP</title>
-		<link rel="manifest" href="/assets/consbiz/site_app/manifest.webmanifest?v=9" />
-		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/conserp-round-192.png" />
-		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/conserp-round-192.png" />
+		<meta name="apple-mobile-web-app-title" content="{{ "พนักงาน" if staff else "ConsERP" }}" />
+		<title>{{ "พนักงาน" if staff else "ConsERP" }}</title>
+		<link rel="manifest" href="/assets/consbiz/site_app/{{ "staff.webmanifest?v=1" if staff else "manifest.webmanifest?v=9" }}" />
+		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/{{ "staff" if staff else "conserp" }}-round-192.png" />
+		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/{{ "staff" if staff else "conserp" }}-round-192.png" />
 		<link rel="preload" as="font" type="font/woff2" crossorigin
 			href="/assets/consbiz/fonts/noto-sans-thai/NotoSansThai-Variable-thai.woff2" />
 		<style>
@@ -117,7 +117,7 @@
 	<body>
 		<div id="self-app">
 			<div class="boot-splash">
-				<img class="logo" width="76" height="76" fetchpriority="high" src="/assets/consbiz/site_app/conserp-round-192.png" alt="ConsERP" />
+				<img class="logo" width="76" height="76" fetchpriority="high" src="/assets/consbiz/site_app/{{ "staff" if staff else "conserp" }}-round-192.png" alt="ConsERP" />
 			</div>
 		</div>
 		<script>

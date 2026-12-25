@@ -3,10 +3,12 @@
 // iPhone/iPad: รับ push ได้เฉพาะแอปที่ "เพิ่มไปยังหน้าจอโฮม" แล้ว (iOS 16.4+) ใน Safari ธรรมดาไม่มี PushManager
 import { reactive } from "vue";
 import { call, post } from "./api.js";
+import { BASE, STAFF } from "./staff.js";
 
 const API = "consbiz.web_push";
 const SW_URL = `/api/method/${API}.service_worker`;
-const SCOPE = "/conserp/";
+// ConsERP กับแอพพนักงานลงทะเบียนแยกกัน (คนละ PWA) server เลือกว่าเรื่องไหนเด้งแอปไหน (web_push.app_for)
+const SCOPE = `${BASE}/`;
 
 // status: unsupported (เบราว์เซอร์นี้ไม่รองรับ) / install (iPhone ต้องเพิ่มไปหน้าจอโฮมก่อน) / denied (ผู้ใช้บล็อกไว้ในเครื่อง)
 //         off / on / loading
@@ -165,6 +167,7 @@ export async function enable_push() {
 		await post(`${API}.subscribe`, {
 			subscription: JSON.stringify(sub),
 			device: device_name(),
+			app: STAFF ? "staff" : "conserp",
 		});
 		push.status = "on";
 		return true;

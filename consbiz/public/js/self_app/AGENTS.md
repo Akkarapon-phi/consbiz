@@ -3,6 +3,19 @@
 Bundle `public/js/self_app/`, www `self.html`, section `self` in `_SELF_SECTIONS` of hooks.py. The approval inbox moved to the main bundle on 2026-12-25 (below).
 APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py`. HR-side pages: `office_app/views/hr/AGENTS.md`.
 
+## Staff app (`/staff`, 2026-12-25)
+
+- A second PWA (own icon, manifest `site_app/staff.webmanifest`, scope `/staff`, login `/staff/login`) with the same www page (`self.html`), bundle and views as `/conserp/self`.
+  `shared/staff.js` (`STAFF`, `BASE`, `LOGIN_URL`) tells them apart by URL. `/conserp/self` stays for people who work in ConsERP (links, shortcuts, old notifications).
+- In `/staff`: phones always use the new look (no switch), no ☰, no link to desk, and it also has the assigned tasks (`todo` section, added by `boot_data(staff=True)`). Everything else is ConsERP and opens there.
+- New phone look (`self_app/mobile/`, agreed "A" 2026-12-25), also in `/conserp/self` when the switch is on: `StaffHome` (check-in card, 4 shortcuts, "เรื่องของคุณ", week dots),
+  `StaffCalendar`, `StaffRequests`, `StaffMe`, `StaffClock` (live camera in a circle, one button takes the photo and checks in). Bottom bar = home / calendar / requests / me;
+  leave and advances sit under requests, pay and shift booking under me (`PARENT_TAB`). `looks.js` switches between old and new per view.
+- Logic lives in `attendance.js` (`use_attendance`), sheets in `views/AttendanceSheets.vue`, shared by the old `Checkin.vue` and the new pages. `light` skips the year totals (slow).
+- Pay amounts are hidden until the user taps the eye (new look, when never chosen before).
+- Push: each app registers its own service worker scope; `web_push.app_for` picks one app per notification (own HR documents → staff app, the rest → ConsERP; no device there = the other one).
+- In `:disabled="..."` never let the expression end as an empty string (`problem && ...`): Vue treats `""` as disabled. This kept "ยืนยันลงเวลา" disabled inside the area.
+
 ## Security model
 
 - Every API finds the employee from `Employee.user_id` = logged-in user. Never accept an employee id from outside
