@@ -24,6 +24,6 @@ def get_context(context):
 	context.no_cache = 1
 	context.staff = staff
 	# ใส่ใน <script> ได้ปลอดภัย (ชื่อผู้ใช้มี "</" ไม่ปิดแท็ก)
-	context.boot = json.dumps(boot_data(staff), default=str).replace("</", "<\\/")
+	context.boot = json.dumps(boot_data(), default=str).replace("</", "<\\/")
 	context.lang = frappe.local.lang or "th"
 	return context

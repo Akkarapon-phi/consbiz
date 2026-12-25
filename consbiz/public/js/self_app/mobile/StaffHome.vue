@@ -1,4 +1,5 @@
-<!-- หน้าแรกของแอพพนักงาน (แบบ ก ตกลง 2026-12-25): การ์ดลงเวลา → ทางลัด 4 ปุ่ม → เรื่องของคุณ → สัปดาห์นี้
+<!-- หน้าแรกของแอพพนักงาน (แบบ ก ตกลง 2026-12-25): การ์ดลงเวลา → ทางลัด 4 ปุ่ม → สัปดาห์นี้
+     มีไว้ลงเวลา ลา เงิน เท่านั้น ไม่มีรายการให้ตาม (งานที่มอบหมายอยู่ใน ConsERP, ตกลง 2026-12-25)
      แตะลงเวลา = หน้า StaffClock.vue ปฏิทินเต็มเดือนอยู่หน้า StaffCalendar.vue ข้อมูลจาก use_attendance (attendance.js) -->
 <template>
 	<div>
@@ -23,15 +24,6 @@
 				<section class="m-card m-four is-modules">
 					<button v-for="s in SHORTCUTS" :key="s.label" type="button" @click="s.run()"><i><Icon :name="s.icon" :size="22" /></i>{{ s.label }}</button>
 				</section>
-				<section v-if="mine.length">
-					<h2 class="m-home-h">เรื่องของคุณ</h2>
-					<div class="m-rows">
-						<component :is="r.run ? 'button' : 'div'" v-for="r in mine" :key="r.key" :type="r.run ? 'button' : undefined" class="m-row m-todo" @click="r.run?.()">
-							<Icon :name="r.icon" :size="21" /><span><b>{{ r.title }}</b><small>{{ r.note }}</small></span>
-							<em v-if="r.tag" class="m-status" :class="`is-${r.tag.tone}`">{{ r.tag.label }}</em><Icon v-else-if="r.run" name="chevron-right" :size="18" />
-						</component>
-					</div>
-				</section>
 				<section>
 					<h2 class="m-home-h">สัปดาห์นี้</h2>
 					<div class="m-card sf-week">
@@ -51,13 +43,11 @@ import InstallCard from "../../shared/components/InstallCard.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import TopBar from "../../shared/components/TopBar.vue";
 import AttendanceSheets from "../views/AttendanceSheets.vue";
-import { app } from "../../shared/app.js";
-import { go, money, thai_date } from "../../shared/api.js";
-import { pill } from "../../site_app/views/todo/todo.js";
+import { go, thai_date } from "../../shared/api.js";
 import { cell_view, day_dot, DOW, iso_of, long_date, use_attendance } from "../attendance.js";
 
 const a = use_attendance({ light: true });
-const { data, cal, clock, clock_text, today_summary, today_status, load, open_day, open_request, todos, pending } = a;
+const { data, cal, clock, clock_text, today_summary, today_status, load, open_day, open_request } = a;
 load();
 
 const finished = computed(() => data.value.next_log_type === "IN" && !!today_summary.value.last_out);
@@ -68,27 +58,6 @@ const SHORTCUTS = [
 	{ label: "สลิป", icon: "file", run: () => go("pay") },
 	{ label: "จองกะ", icon: "sun", run: () => go("dayoff") },
 ];
-
-// เรื่องของคุณ: สิ่งที่ควรทำ → งานที่ได้รับ → รออนุมัติ
-const open_task = (name) => (app.routes["todo-item"] ? go("todo-item", { name }) : (window.location.href = `/conserp/todo/todo-item/${encodeURIComponent(name)}`));
-const open_tasks = () => (app.routes.todo ? go("todo") : (window.location.href = "/conserp/todo"));
-const mine = computed(() => {
-	const tasks = data.value.tasks || { rows: [], count: 0 };
-	const rows = tasks.rows.map((t) => ({
-		key: t.name,
-		icon: "list-checks",
-		title: t.title,
-		note: `งานที่ได้รับ${t.items_total ? ` · ทำแล้ว ${t.items_done} จาก ${t.items_total}` : ""}`,
-		tag: pill(t, data.value.today),
-		run: () => open_task(t.name),
-	}));
-	if (tasks.count > rows.length) rows.push({ key: "more", icon: "list-checks", title: `งานอื่นอีก ${tasks.count - rows.length} งาน`, note: "ดูงานทั้งหมดของคุณ", run: open_tasks });
-	return [
-		...todos.value.filter((t) => t.run),
-		...rows,
-		...pending.value.map((p) => ({ ...p, key: `${p.kind}:${p.name}`, note: [p.note, p.amount != null && `${money(p.amount)} บาท`].filter(Boolean).join(" · "), tag: { label: "รอ", tone: "amber" } })),
-	];
-});
 
 const week = computed(() => {
 	const today = new Date(`${data.value.today}T00:00`);

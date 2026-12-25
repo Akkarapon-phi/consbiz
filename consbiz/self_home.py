@@ -209,10 +209,8 @@ def suggestions(employee, checkin, calendar):
 
 @frappe.whitelist()
 def get_home(month=None, year=1):
-	"""หน้าแรกของ Self Service: ลงเวลาวันนี้ + ปฏิทินเดือน + สรุปปี + รายการรออนุมัติ + สิ่งที่ควรทำ + งานที่ได้รับ
+	"""หน้าแรกของ Self Service: ลงเวลาวันนี้ + ปฏิทินเดือน + สรุปปี + รายการรออนุมัติ + สิ่งที่ควรทำ
 	year = 0 ไม่คิดสรุปปี (มือถือแบบใหม่ไม่แสดง และคำนวณย้อนทั้งปีช้า)"""
-	from consbiz import project_todo
-
 	employee = self_service.my_employee()
 	month = month_or_now(month)
 	checkin = self_service.get_checkin_data()
@@ -223,7 +221,6 @@ def get_home(month=None, year=1):
 		"calendar": calendar,
 		"year": year_totals(employee) if cint(year) else {},
 		"shift": shift_today(employee),
-		"tasks": project_todo.my_open(),
 		"pending": my_pending(employee),
 		"suggestions": suggestions(employee, checkin, calendar),
 		"request_days": ATTENDANCE_REQUEST_DAYS,

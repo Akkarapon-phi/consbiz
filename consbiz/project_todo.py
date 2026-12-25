@@ -201,22 +201,6 @@ def get_todos(project=None):
 	}
 
 
-def my_open(limit=3):
-	"""งานที่ได้รับและยังไม่ส่งตรวจ ใกล้กำหนดก่อน (หน้าแรกของพนักงาน) คืน {count, rows}"""
-	names = frappe.get_all("Project Todo Assignee", filters={"user": frappe.session.user, "parenttype": DOCTYPE}, pluck="parent")
-	rows = frappe.get_all(
-		DOCTYPE,
-		filters={"name": ("in", names or [""]), "status": ("in", ("Open", "Working"))},
-		fields=["name", "title", "status", "due_date", "rework_count"],
-	)
-	rows.sort(key=lambda r: (r.due_date is None, r.due_date or getdate(nowdate())))
-	count, rows = len(rows), rows[:limit]
-	for row in rows:
-		row.items_total = frappe.db.count("Project Todo Item", {"parent": row.name})
-		row.items_done = frappe.db.count("Project Todo Item", {"parent": row.name, "done": 1})
-	return {"count": count, "rows": rows}
-
-
 @frappe.whitelist()
 def get_todo(name):
 	doc = load(name)

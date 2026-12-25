@@ -9,8 +9,8 @@ APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py
   `shared/staff.js` (`STAFF`, `BASE`, `LOGIN_URL`) tells them apart by URL. `/conserp/self` stays for people who work in ConsERP (links, shortcuts, old notifications).
 - Installing (2026-12-25): `/staff/install` (`www/staff_install.html`, no login, shareable by LINE) installs it as its own app: browsers install the app of the page that is open,
   so ConsERP only links there (avatar menu "ติดตั้งแอพพนักงาน" + `InstallCard` on `/conserp/self`). Both apps share localStorage: keep install keys separate.
-- In `/staff`: phones always use the new look (no switch), no ☰, no link to desk, and it also has the assigned tasks (`todo` section, added by `boot_data(staff=True)`). Everything else is ConsERP and opens there.
-- New phone look (`self_app/mobile/`, agreed "A" 2026-12-25), also in `/conserp/self` when the switch is on: `StaffHome` (check-in card, 4 shortcuts, "เรื่องของคุณ", week dots),
+- In `/staff`: phones always use the new look (no switch), no ☰, no link to desk. It is for check-in, leave and money only: no assigned tasks and no "to do" list on its home (user decision 2026-12-25). Tasks and approvals live in ConsERP.
+- New phone look (`self_app/mobile/`, agreed "A" 2026-12-25), also in `/conserp/self` when the switch is on: `StaffHome` (check-in card, 4 shortcuts, week dots),
   `StaffCalendar`, `StaffRequests`, `StaffMe`, `StaffClock` (live camera in a circle, one button takes the photo and checks in). Bottom bar = home / calendar / requests / me;
   leave and advances sit under requests, pay and shift booking under me (`PARENT_TAB`). `looks.js` switches between old and new per view.
 - Logic lives in `attendance.js` (`use_attendance`), sheets in `views/AttendanceSheets.vue`, shared by the old `Checkin.vue` and the new pages. `light` skips the year totals (slow).
