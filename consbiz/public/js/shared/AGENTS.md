@@ -167,9 +167,9 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Photos open in `components/ImageViewer.vue` (full screen in the app, uses the `.ss-pdf` shell, prev/next, swipe, tap to zoom). Never open photos with `target="_blank"`.
 - Times use `components/TimeInput.vue` (two scrolling columns: hours 0–23 and minutes 0–59, same popover as `DateInput`); never `<input type="time">`. Step forms may show the steps as header tabs on wide screens (`ReportForm.vue`: `ss-wizard--tabs`, tabs through `FormHead` `:tabs`) instead of the left rail.
 
-## New mobile look (trial, 2026-12-22, `shared/mobile/`)
+## New mobile look (default since 2026-12-25, `shared/mobile/`)
 
-- `lab_on` (`mobile/lab.js`) = switch on this device (`consbiz.lab.mobile`) + width <768 + section in `LAB_SECTIONS`. It sets `html[data-lab]`; all CSS is in
+- `lab_on` (`mobile/lab.js`) = on by default, off per device with the switch in appearance settings (`consbiz.lab.mobile` = "0"; keep the old look until it has run in production ~2 weeks) + width <768 + section in `LAB_SECTIONS`. It sets `html[data-lab]`; all CSS is in
   `styles/13-mobile-lab.css` (classes `m-`). Everything else must look unchanged when it is off. Visual rules: DESIGN.md "มือถือแบบใหม่".
 - `TopBar.vue` / `AppShell.vue` / `DocList.vue` / `DocsHome.vue` branch on `lab_on`; list state and filters stay in `DocList.vue`, `DocListMobile.vue` only renders.
 - Server: extra list tabs = `DOCS[kind]["tabs"]`, VAT sums with `get_docs(detail=1)`, dashboard = `site_docs.get_purchase_dashboard`.

@@ -1,4 +1,4 @@
-// หน้าตามือถือแบบใหม่ (ทดลอง, 2026-12-22): เปิดที่ บัญชีของฉัน > การแสดงผล จำในเครื่อง
+// หน้าตามือถือแบบใหม่: ค่าเริ่มต้นของทุกคนตั้งแต่ 2026-12-25 กลับแบบเดิมได้ที่ บัญชีของฉัน > การแสดงผล จำในเครื่อง (แบบเดิมจะลบเมื่อใช้จริงแล้วไม่มีปัญหา)
 // มีผลเฉพาะจอ <768 และหมวดใน LAB_SECTIONS หน้าอื่นใช้แบบเดิมทั้งหมด
 import { computed, ref, watch } from "vue";
 import { state } from "../api.js";
@@ -16,17 +16,17 @@ const PAGE = { light: "#f3f3f7", dark: "#121212" };
 
 function saved() {
 	try {
-		return localStorage.getItem(KEY) === "1";
+		return localStorage.getItem(KEY) !== "0";
 	} catch {
-		return false;
+		return true;
 	}
 }
 export const lab = ref(saved());
 export function set_lab(value) {
 	lab.value = value;
 	try {
-		if (value) localStorage.setItem(KEY, "1");
-		else localStorage.removeItem(KEY);
+		if (value) localStorage.removeItem(KEY);
+		else localStorage.setItem(KEY, "0");
 	} catch {
 		// เก็บไม่ได้ (โหมดส่วนตัว) ใช้เฉพาะหน้านี้
 	}
@@ -38,7 +38,7 @@ mq.addEventListener("change", () => (narrow.value = mq.matches));
 export const lab_on = computed(
 	() => (lab.value || STAFF) && narrow.value && LAB_SECTIONS.includes(state.section) && (state.section !== "desktop" || app.key === "site")
 );
-// มือถือที่เปิดสวิตช์อยู่ ไม่ว่าอยู่หมวดไหน
+// มือถือที่ใช้แบบใหม่ ไม่ว่าอยู่หมวดไหน
 export const lab_phone = () => (lab.value || STAFF) && narrow.value;
 
 // AppShell เรียกครั้งเดียว: html[data-lab] (CSS) + สีแถบสถานะของเครื่องให้ต่อกับหัว
