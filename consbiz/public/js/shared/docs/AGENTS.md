@@ -66,6 +66,10 @@ Purchase (Material Request type Purchase → PO → PI) and sales (Quotation →
 
 Also used by subcontract claims/variations (`office_app/views/subcontract/AGENTS.md`).
 
+Cancel and amend in the app (`consbiz/doc_cancel.py`, MR / PO / PI, 2026-12-25): "ยกเลิก" on an approved document (Cancel right, reason required, refused with the document numbers
+when anything follows, drafts included) → "แก้ไขฉบับใหม่" on the cancelled one = Amended draft (`-1`), approval starts over, one live amendment per document. The user presses it; never automatic.
+A PI made from a subcontract claim: the claim follows to the amended PI.
+
 - MR (buy / employer supplied) = draft → sent for approval → approved. PO / PI = draft → sent for signing → signed. Approve/sign = Submit.
   Sending back needs a reason; the sender can withdraw; users with the right can approve directly from draft (own documents too).
 - Approver/signer roles + "record signing on behalf" role = purchase settings > approval/signing (`settings/ApprovalSettings.vue`,

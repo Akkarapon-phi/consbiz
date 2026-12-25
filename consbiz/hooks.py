@@ -178,6 +178,8 @@ doc_events = {
         # ส่งอนุมัติ/อนุมัติ (consbiz/doc_approval.py): Submit ต้องมี Role ผู้อนุมัติที่ตั้งในแอป
         "before_submit": "consbiz.doc_approval.guard_submit",
         "on_submit": "consbiz.doc_approval.after_submit",
+        # แถวแผนวัสดุปลดเลขใบที่ยกเลิก (consbiz/doc_cancel.py)
+        "on_cancel": "consbiz.doc_cancel.unlink_plan",
         # ใบที่ไม่อนุมัติแล้วเก็บเป็นประวัติ
         "on_trash": "consbiz.doc_approval.guard_trash"
     },

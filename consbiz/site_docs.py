@@ -1060,7 +1060,7 @@ def purchase_view_fields(doc):
 
 @frappe.whitelist()
 def get_doc(kind, name):
-	from consbiz import accounting_app, doc_approval
+	from consbiz import accounting_app, doc_approval, doc_cancel
 
 	config = config_of(kind)
 	doc = frappe.get_doc(config["doctype"], name)
@@ -1145,6 +1145,8 @@ def get_doc(kind, name):
 		"can_pay": kind in ("si", "pi") and accounting_app.can_pay(doc),
 		**print_fields(doc),
 		"revision": revision_of(doc) if kind == "po" else None,
+		# ยกเลิก / ฉบับแก้ไข (consbiz/doc_cancel.py)
+		**doc_cancel.info(doc, kind),
 	}
 
 

@@ -187,13 +187,13 @@
 				</div>
 
 				<!-- ขั้นอนุมัติ/ลงนาม (consbiz/doc_approval.py): รออยู่ / ส่งกลับแก้ไข + เหตุผล / ลงนามแล้ว (บันทึกแทน + ไฟล์ที่เซ็น) -->
-				<div v-if="params.kind !== 'po' && approval_banner" class="ss-notice" :class="`tone-${approval_banner.tone}`">
+				<div v-if="approval_banner && (params.kind !== 'po' || doc.docstatus === 2 || (doc.docstatus === 0 && doc.amended_from))" class="ss-notice" :class="`tone-${approval_banner.tone}`">
 					<Icon :name="approval_banner.icon" :size="22" />
 					<div class="ss-grow">
 						<div class="ss-notice-title">{{ approval_banner.title }}</div>
 						<div class="ss-notice-text">
 							{{ approval_banner.text }}
-							<template v-if="doc.approval.proof">
+							<template v-if="doc.approval?.proof">
 								· <a :href="doc.approval.proof" target="_blank" rel="noopener noreferrer">เอกสารที่ลงนาม</a>
 							</template>
 						</div>
@@ -648,6 +648,15 @@
 			</template>
 		</Sheet>
 
+		<!-- ยกเลิกเอกสารที่อนุมัติ/ลงนามแล้ว (consbiz/doc_cancel.py) -->
+		<Sheet v-if="doc?.can_cancel" :open="cancelling" :title="`ยกเลิก${config.label}`" :subtitle="params.name" form @close="cancelling = false">
+			<label class="ss-field"><span class="ss-field-label">เหตุผล<em>*</em></span><textarea v-model="cancel_reason" class="ss-input" rows="3" placeholder="ผู้ส่งและผู้อนุมัติจะเห็นข้อความนี้"></textarea></label>
+			<p class="ss-note">ยกเลิกแล้วกลับมาใช้ใบเดิมไม่ได้ ถ้าต้องใช้ต่อ กด "แก้ไขฉบับใหม่" แล้วส่งอนุมัติอีกครั้ง</p>
+			<template #footer>
+				<button type="button" class="ss-btn ss-btn--danger ss-btn--block ss-btn--lg" :disabled="busy || !cancel_reason.trim()" @click="cancel_doc">ยืนยันยกเลิก</button>
+			</template>
+		</Sheet>
+
 		<!-- บันทึกการลงนามแทน (เมนู ⋯): ผู้ลงนามเซ็นบนกระดาษแล้ว เจ้าหน้าที่บันทึกให้ + ไฟล์สแกน/รูป (บังคับ) -->
 		<Sheet
 			v-if="doc?.approval?.can_record"
@@ -973,7 +982,10 @@ const actions = computed(() => {
 	const form = (args) => go_doc(params.kind, "form", args);
 	const ap = d.approval;
 	return step_actions({
-		stage: ap?.pending ? "pending" : d.docstatus === 0 ? "draft" : "done",
+		stage: ap?.pending ? "pending" : ["draft", "done", "cancelled"][d.docstatus],
+		// ยกเลิก / ฉบับแก้ไข (consbiz/doc_cancel.py)
+		cancel: d.can_cancel && open_cancel,
+		amend: d.can_amend && amend,
 		submit: d.can_submit && { label: submit_word.value, run: () => (confirm.value = true) },
 		// ขั้นอนุมัติ/ลงนาม (ใบขอซื้อ/สั่งซื้อ/แจ้งหนี้ซื้อ)
 		send: ap?.can_send && { label: ap.words.send, icon: "send", run: start_send },
@@ -1002,6 +1014,7 @@ const actions = computed(() => {
 			},
 		],
 		extra: [
+			d.amended_to && { key: "amended", label: "เปิดฉบับแก้ไข", icon: "copy", run: () => go_doc(params.kind, "doc", { name: d.amended_to }) },
 			// ลงนามแทน (ตกลง 2026-11-19): ผู้ที่ไม่ใช่ผู้ลงนามที่ระบุ ใช้กับเอกสารที่ลงนามบนกระดาษแล้ว
 			ap?.can_record && { key: "record", label: "ลงนามแทน", icon: "pen", run: open_record },
 			d.can_edit && {
@@ -1178,6 +1191,8 @@ const when = (v) => (v ? thai_date(String(v).slice(0, 10), { year: 'full' }) : "
 const approval_banner = computed(() => {
 	const d = doc.value;
 	const ap = d?.approval;
+	if (d?.docstatus === 2)
+		return { tone: "rose", icon: "ban", title: "ยกเลิกแล้ว", text: [d.cancel_reason, d.amended_to && `ใช้ฉบับแก้ไข ${d.amended_to} แทน`].filter(Boolean).join(" · ") };
 	if (!ap) return null;
 	if (ap.pending)
 		return {
@@ -1195,6 +1210,8 @@ const approval_banner = computed(() => {
 		};
 	if (d.docstatus === 0 && ap.status === "Rejected")
 		return { tone: "rose", icon: "alert", title: ap.words.reject, text: ap.review_note || "" };
+	if (d.docstatus === 0 && d.amended_from)
+		return { tone: "blue", icon: "copy", title: "ฉบับแก้ไข", text: `แทน ${d.amended_from} ที่ยกเลิกไป · ต้อง${ap.words.send}ใหม่` };
 	if (d.docstatus === 1 && ap.signed_by_name)
 		return {
 			tone: "green",
@@ -1263,6 +1280,41 @@ async function reject() {
 	if (await approval_step(reject_mode.value, { reason: reject_reason.value })) {
 		rejecting.value = false;
 		reject_reason.value = "";
+	}
+}
+
+const cancelling = ref(false);
+const cancel_reason = ref("");
+function open_cancel() {
+	cancel_reason.value = "";
+	cancelling.value = true;
+}
+async function cancel_doc() {
+	busy.value = true;
+	try {
+		doc.value = await post("consbiz.doc_cancel.cancel", { kind: params.kind, name: params.name, reason: cancel_reason.value });
+		cancelling.value = false;
+		toast("ยกเลิกแล้ว", "success");
+		reload_summary();
+		activity.value?.reload();
+	} catch (error) {
+		show_error(error);
+	} finally {
+		busy.value = false;
+	}
+}
+// ร่างฉบับแก้ไข (Amended) เปิดฟอร์มให้แก้ต่อทันที
+async function amend() {
+	busy.value = true;
+	try {
+		const { name } = await post("consbiz.doc_cancel.amend", { kind: params.kind, name: params.name });
+		toast(`สร้างร่าง ${name} แล้ว`, "success");
+		reload_summary();
+		go_doc(params.kind, "form", { name });
+	} catch (error) {
+		show_error(error);
+	} finally {
+		busy.value = false;
 	}
 }
 

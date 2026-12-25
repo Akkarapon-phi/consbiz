@@ -123,7 +123,7 @@ Read the doc before touching its code. Backend modules listed are in `consbiz/` 
 |---|---|---|
 | Planning: CM, Daily Report/Request, Baseline, VO, EOT, EVM, cost, resource/material plans, BOQ | `consbiz/consbiz/doctype/construction_management/AGENTS.md` | that folder, `boq_app.py`, `project_info.py` |
 | ConsERP framework: AppShell, router, bundles, PWA, permissions, settings, push, lists, layout | `consbiz/public/js/shared/AGENTS.md` | `site_app.py` (boot), `app_settings.py`, `form_actions.py`, `web_push.py` |
-| Purchase/sales documents in ConsERP, approvals/signing | `consbiz/public/js/shared/docs/AGENTS.md` | `site_docs.py`, `doc_approval.py`, `deductions.py`, `request_totals.py` |
+| Purchase/sales documents in ConsERP, approvals/signing | `consbiz/public/js/shared/docs/AGENTS.md` | `site_docs.py`, `doc_approval.py`, `doc_cancel.py`, `deductions.py`, `request_totals.py` |
 | Site app sections: work, pm, resources, finance, project docs, buy | `consbiz/public/js/site_app/AGENTS.md` | `site_app.py`, `project_docs.py`, `project_info.py`, `warehouse_delivery.py` |
 | Plan editor (`plan-edit`), planner print, look-ahead UI | `consbiz/public/js/site_app/views/pm/AGENTS.md` | `construction_management/print_pdf.py`, `structure.py` |
 | Assigned work per project (Todo) | `consbiz/public/js/site_app/views/todo/AGENTS.md` | `project_todo.py` |

@@ -162,6 +162,33 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		site_docs.delete_doc("po", po.name)
 		self.assertFalse(frappe.db.exists("Purchase Order", po.name))
 
+	def test_cancel_and_amend(self):
+		from consbiz import doc_cancel
+		from erpnext.buying.doctype.purchase_order.purchase_order import make_purchase_invoice
+
+		po = make_po(self.project)
+		self.assertTrue(site_docs.get_doc("po", po.name)["can_cancel"])
+		self.assertRaises(frappe.ValidationError, doc_cancel.cancel, "po", po.name, " ")
+		self.assertRaises(frappe.ValidationError, doc_cancel.amend, "po", po.name)
+		# มีเอกสารต่อแล้ว (แม้เป็นร่าง) = ยกเลิกไม่ได้
+		invoice = make_purchase_invoice(po.name)
+		invoice.insert()
+		with self.assertRaisesRegex(frappe.ValidationError, invoice.name):
+			doc_cancel.cancel("po", po.name, "ราคาผิด")
+		invoice.delete()
+
+		view = doc_cancel.cancel("po", po.name, "ราคาผิด")
+		self.assertEqual((view["docstatus"], view["cancel_reason"], view["can_amend"]), (2, "ราคาผิด", True))
+		name = doc_cancel.amend("po", po.name)["name"]
+		self.assertEqual(name, f"{po.name}-1")
+		view = site_docs.get_doc("po", name)
+		self.assertEqual((view["docstatus"], view["amended_from"]), (0, po.name))
+		self.assertFalse(view["approval"]["status"])
+		self.assertEqual(view["totals"]["grand_total"], po.grand_total)
+		self.assertRaises(frappe.ValidationError, doc_cancel.amend, "po", po.name)
+		self.assertEqual(site_docs.get_doc("po", po.name)["amended_to"], name)
+		self.assertRaises(frappe.ValidationError, doc_cancel.cancel, "si", "x", "x")
+
 	def test_plan_request_is_saved_only_by_the_user(self):
 		for name in frappe.get_all("Construction Management", {"project": self.project}, pluck="name"):
 			frappe.db.set_value("Construction Management", name, "project", None)
