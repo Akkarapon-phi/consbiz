@@ -66,6 +66,9 @@ Purchase (Material Request type Purchase → PO → PI) and sales (Quotation →
 
 Also used by subcontract claims/variations (`office_app/views/subcontract/AGENTS.md`).
 
+Who may approve = the roles on the settings page only (2026-12-25): `doc_approval.submit` skips the Submit DocPerm for them; read permission is still required. The permission table decides who can
+see, create, edit and cancel. The settings page lists approvers who cannot really approve (no read right, MR approver without a Signature).
+
 Cancel and amend in the app (`consbiz/doc_cancel.py`, MR / PO / PI, 2026-12-25): "ยกเลิก" on an approved document (Cancel right, reason required, refused with the document numbers
 when anything follows, drafts included) → "แก้ไขฉบับใหม่" on the cancelled one = Amended draft (`-1`), approval starts over, one live amendment per document. The user presses it; never automatic.
 A PI made from a subcontract claim: the claim follows to the amended PI.

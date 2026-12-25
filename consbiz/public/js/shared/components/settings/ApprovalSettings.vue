@@ -8,7 +8,7 @@
 				<h2>การอนุมัติ/ลงนาม</h2>
 				<p>
 					เลือก Role ที่อนุมัติหรือลงนามเอกสารได้ คนอื่นกด "ส่งอนุมัติ/ส่งลงนาม" ให้ผู้มีสิทธิ์
-					(มีผลทั้งแอปและระบบเต็ม ผู้มีสิทธิ์อนุมัติเอกสารของตัวเองได้)
+					(มีผลทั้งแอปและระบบเต็ม ผู้มีสิทธิ์อนุมัติเอกสารของตัวเองได้) ตั้งที่นี่ที่เดียว ไม่ต้องเปิดสิทธิ์ยืนยันในตารางสิทธิ์
 				</p>
 			</header>
 			<Skeleton v-if="!data" :rows="3" />
@@ -32,6 +32,7 @@
 						<div class="aps-label">
 							<span>{{ d.words.who }}</span>
 							<small>{{ people_text(d) }}</small>
+							<small v-if="d.problems.length" class="aps-warn"><Icon name="alert" :size="15" /><span>ยังอนุมัติไม่ได้ {{ d.problems.length }} คน: {{ d.problems.map((p) => `${p.name} (${p.reason})`).join(", ") }}</span></small>
 						</div>
 						<RolePicker
 							:roles="d.roles"
@@ -155,6 +156,8 @@ load();
 .aps-row { display: flex; align-items: flex-start; gap: 14px; padding: 8px 0; }
 .aps-label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .aps-label small { color: var(--ss-muted); font-size: var(--ss-fs-sm); line-height: 1.6; }
+.aps-label .aps-warn { display: flex; gap: 6px; color: var(--ss-warning); }
+.aps-warn svg { flex: none; margin-top: 3px; }
 .aps-roles { flex: none; width: 320px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .aps-roles :deep(.ss-select) { flex: 1 1 100%; }
 .aps-chip {

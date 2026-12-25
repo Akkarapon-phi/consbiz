@@ -531,6 +531,8 @@ def delete_doc(kind, name):
 @frappe.whitelist(methods=["POST"])
 def submit_docs(kind, names):
 	"""ส่งเอกสารร่างหลายใบ (เลือกจากรายการ) ใบที่ไม่ผ่านย้อนกลับเฉพาะใบนั้น (savepoint) คืนผลรายใบ"""
+	from consbiz import doc_approval
+
 	config = config_of(kind)
 	names = frappe.parse_json(names) if isinstance(names, str) else names
 	results = []
@@ -540,7 +542,7 @@ def submit_docs(kind, names):
 			doc = frappe.get_doc(config["doctype"], name)
 			if doc.docstatus != 0:
 				frappe.throw(_("ส่งแล้ว"))
-			doc.submit()
+			doc_approval.submit(doc)
 			results.append({"name": name, "ok": True})
 		except Exception as error:
 			frappe.db.rollback(save_point="site_bulk_submit")

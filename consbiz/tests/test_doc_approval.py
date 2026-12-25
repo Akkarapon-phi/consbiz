@@ -25,6 +25,18 @@ def make_doc(
 
 
 class TestDocApproval(UnitTestCase):
+	def test_submit_trusts_the_settings_page(self):
+		def run(**checks):
+			doc = make_doc("Purchase Order", flags=frappe._dict(), custom_approval_status="Pending")
+			doc.check_permission = lambda ptype: None
+			doc.submit = lambda: None
+			with patch.object(doc_approval, "can_approve", return_value=checks["approver"]):
+				doc_approval.submit(doc)
+			return bool(doc.flags.ignore_permissions)
+
+		self.assertTrue(run(approver=True))
+		self.assertFalse(run(approver=False))
+
 	def test_key_of(self):
 		self.assertEqual(doc_approval.key_of("Purchase Order"), "consbiz_approval::Purchase Order")
 		self.assertEqual(doc_approval.key_of("Material Request"), "consbiz_approval::Material Request")

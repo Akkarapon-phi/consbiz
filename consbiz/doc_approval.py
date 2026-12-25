@@ -13,6 +13,7 @@
 
 Role ที่อนุมัติ/ลงนาม และ Role ที่บันทึกแทนได้ ตั้งในหน้า ตั้งค่าจัดซื้อ > การอนุมัติ/ลงนาม
 (global default `consbiz_approval::<DocType>` = JSON {"roles": [...], "proxy_roles": [...]}) ยังไม่ตั้ง = DEFAULTS
+หน้านี้เป็นตัวตัดสินที่เดียวว่าใครอนุมัติได้: อนุมัติจากแอปไม่ต้องมีสิทธิ์ Submit ในตารางสิทธิ์ (submit) มีแค่ Submit แต่ไม่อยู่ใน Role = อนุมัติไม่ได้
 Submit ทุกทาง (แอป, ระบบเต็ม, ยืนยันหลายใบ) ตรวจ Role ใน before_submit (guard_submit) รออนุมัติ = แก้ไม่ได้ (guard_pending)
 ช่องที่ใช้ (Custom Field บนทั้ง 3 DocType): custom_approval_status ("" / Pending / Approved / Rejected), custom_sent_by,
 custom_sent_on, custom_review_note, custom_signed_by, custom_signed_on, custom_signed_by_proxy, custom_signed_proof
@@ -471,8 +472,38 @@ def approve(kind, name):
 	"""อนุมัติ/ลงนาม = Submit (ตรวจ Role ใน guard_submit) แจ้งผู้ส่ง"""
 	doc = load(kind, name)
 	doc.flags.approval_action = True
-	doc.submit()  # แจ้งผู้ส่งใน after_submit
+	submit(doc)  # แจ้งผู้ส่งใน after_submit
 	return result(kind, name)
+
+
+def submit(doc):
+	"""Submit ของผู้อนุมัติ/ผู้ลงนาม: รายชื่อในหน้าตั้งค่าเป็นตัวตัดสินที่เดียว (ตกลง 2026-12-25)
+	ไม่ต้องมีสิทธิ์ Submit ในตารางสิทธิ์ซ้ำอีก (ยังต้องอ่านเอกสารนั้นได้) เอกสารที่ไม่มีขั้นนี้ = สิทธิ์ปกติ"""
+	if flow_of(doc) and not declined(doc):
+		doc.check_permission("read")
+		if can_approve(doc):
+			doc.flags.ignore_permissions = True
+	doc.submit()
+
+
+def approver_problems(doctype):
+	"""ผู้มี Role อนุมัติที่ใช้งานไม่ได้จริง (หน้าตั้งค่าเตือนก่อนมีใบค้าง): [{name, reason}]"""
+	users = approvers(doctype)
+	signed = (
+		set(frappe.get_all("Signature", filters={"name": ("in", users or [""])}, pluck="name"))
+		if doctype == "Material Request"
+		else set(users)
+	)
+	out = []
+	for user in users:
+		if not frappe.has_permission(doctype, "read", user=user):
+			reason = _("ไม่มีสิทธิ์อ่าน{0}").format(_(FLOWS[doctype]["label"]))
+		elif user not in signed:
+			reason = _("ยังไม่มีลายเซ็นในระบบ")
+		else:
+			continue
+		out.append({"name": frappe.utils.get_fullname(user), "reason": reason})
+	return out
 
 
 def signer_options(doctype):
@@ -605,6 +636,7 @@ def get_settings():
 				"default_roles": DEFAULTS[doctype]["roles"],
 				"default_proxy_roles": DEFAULTS[doctype]["proxy_roles"],
 				"people": [o["label"] for o in signer_options(doctype)],
+				"problems": approver_problems(doctype),
 			}
 		)
 	return {"docs": docs, "roles": role_options(), "can_edit": has_role(EDIT_ROLES)}

@@ -597,7 +597,8 @@ def approval_of(doc):
 
 
 def can_approve(doc, approval):
-	return doc.docstatus == 0 and bool(doc.has_permission("submit")) and (not approval or approval["can_approve"])
+	# มีขั้นส่งอนุมัติ = รายชื่อผู้อนุมัติในหน้าตั้งค่าเป็นตัวตัดสิน (doc_approval.submit)
+	return doc.docstatus == 0 and bool(approval["can_approve"] if approval else doc.has_permission("submit"))
 
 
 def claim_actions(doc):
@@ -704,7 +705,7 @@ def view_of(kind, name):
 
 @frappe.whitelist(methods=["POST"])
 def submit_doc(kind, name):
-	load(kind, name).submit()
+	doc_approval.submit(load(kind, name))
 	return view_of(kind, name)
 
 
