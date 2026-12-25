@@ -7,6 +7,7 @@ import { createApp } from "vue";
 import { configure } from "../shared/app.js";
 import { boot, scope_args } from "../shared/api.js";
 import AppShell from "../shared/AppShell.vue";
+import { hide_splash } from "../shared/splash.js";
 import SystemSettings from "../shared/components/settings/SystemSettings.vue";
 import { APPROVE, APPROVE_ROUTES, APPROVE_VIEWS } from "../shared/approvals/section.js";
 import { SETTINGS } from "../shared/modules.js";
@@ -64,3 +65,4 @@ app.config.errorHandler = (error) => {
 	console.error(error);
 };
 app.mount("#site-app");
+hide_splash();

@@ -4,4 +4,4 @@ export const STAFF = /^\/staff(\/|$)/.test(window.location.pathname);
 export const BASE = STAFF ? "/staff" : "/conserp";
 export const LOGIN_URL = `${BASE}/login`;
 export const APP_NAME = STAFF ? "ConsERP พนักงาน" : "ConsERP";
-export const APP_ICON = `/assets/consbiz/site_app/${STAFF ? "staff" : "conserp"}-round-192.png`;
+export const APP_ICON = `/assets/consbiz/site_app/${STAFF ? "hrms" : "erp"}.svg`;

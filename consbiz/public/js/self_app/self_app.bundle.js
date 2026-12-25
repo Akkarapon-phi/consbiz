@@ -4,6 +4,7 @@
 import { createApp } from "vue";
 import { configure } from "../shared/app.js";
 import AppShell from "../shared/AppShell.vue";
+import { hide_splash } from "../shared/splash.js";
 import { BASE, STAFF } from "../shared/staff.js";
 import { ROUTES as TODO_ROUTES, SECTIONS as TODO_SECTIONS } from "../site_app/sections.js";
 import TODO_VIEWS from "../site_app/views/todo/views.js";
@@ -41,3 +42,4 @@ app.config.errorHandler = (error) => {
 	console.error(error);
 };
 app.mount("#self-app");
+hide_splash();

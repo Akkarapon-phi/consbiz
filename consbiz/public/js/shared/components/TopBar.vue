@@ -15,7 +15,7 @@
 			:aria-label="show_launcher ? 'เปลี่ยนหมวดงาน' : undefined"
 			@click="show_launcher && open_launcher()"
 		>
-			<span class="ss-topbar-module-icon"><img :src="LOGO" alt="" width="28" height="28" /></span>
+			<span class="ss-topbar-module-icon"><img :src="APP_ICON" alt="" width="28" height="28" /></span>
 			<span v-if="show_tabs" class="ss-topbar-module-name">{{ section.label }}</span>
 		</component>
 		<button
@@ -153,7 +153,7 @@ import { app } from "../app.js";
 import { back, boot, initials, project_abbr, state, tone } from "../api.js";
 import { is_company_section, module_list } from "../modules.js";
 import { lab_on } from "../mobile/lab.js";
-import { STAFF } from "../staff.js";
+import { APP_ICON, STAFF } from "../staff.js";
 
 const props = defineProps({
 	title: String,
@@ -176,7 +176,6 @@ const open_global_search = inject("open_global_search", null);
 const search_key = "⌘K";
 const header_user_button = ref(null);
 const section = computed(() => app.sections[state.section]);
-const LOGO = "/assets/consbiz/site_app/logo-96.png";
 const show_header_user = computed(() => !boot.guest && user_menu);
 const user_initials = computed(() => initials(boot.full_name || boot.user || ""));
 const project_name = computed(() => state.project?.project_name || state.project?.name || "");

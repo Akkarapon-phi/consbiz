@@ -11,9 +11,9 @@
 		<meta name="apple-mobile-web-app-title" content="{{ "พนักงาน" if staff else "ConsERP" }}" />
 		<meta name="robots" content="noindex" />
 		<title>เข้าสู่ระบบ · ConsERP</title>
-		<link rel="manifest" href="/assets/consbiz/site_app/{{ "staff.webmanifest?v=1" if staff else "manifest.webmanifest?v=9" }}" />
-		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/{{ "staff" if staff else "conserp" }}-round-192.png" />
-		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/{{ "staff" if staff else "conserp" }}-round-192.png" />
+		<link rel="manifest" href="/assets/consbiz/site_app/{{ "staff.webmanifest?v=2" if staff else "manifest.webmanifest?v=10" }}" />
+		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/{{ "hrms" if staff else "erp" }}-v2-192.png" />
+		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/{{ "hrms" if staff else "erp" }}-v2-apple.png" />
 		<style>
 			@font-face {
 				font-family: "Noto Sans Thai";
@@ -84,7 +84,7 @@
 				animation: rise 0.4s var(--ease) both;
 			}
 			.brand { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 22px; text-align: center; }
-			.brand img { width: 64px; height: 64px; border-radius: 18px; }
+			.brand img { width: 64px; height: 64px; }
 			.brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
 			.brand p { margin: 0; color: var(--muted); font-size: 13px; }
 			form { display: flex; flex-direction: column; gap: 14px; }
@@ -176,7 +176,7 @@
 	<body>
 		<main class="card">
 			<div class="brand">
-				<img src="/assets/consbiz/site_app/{{ "staff" if staff else "conserp" }}-round-192.png" width="64" height="64" alt="" />
+				<img src="/assets/consbiz/site_app/{{ "hrms" if staff else "erp" }}.svg" width="64" height="64" alt="" />
 				<div>
 					<h1>{{ "ConsERP พนักงาน" if staff else "ConsERP" }}</h1>
 					<p>เข้าสู่ระบบเพื่อใช้งาน</p>

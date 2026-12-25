@@ -13,8 +13,8 @@
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<meta name="apple-mobile-web-app-title" content="ผู้รับเหมา" />
 		<title>ConsERP ผู้รับเหมา</title>
-		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/conserp-round-192.png" />
-		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/conserp-round-192.png" />
+		<link rel="icon" type="image/png" href="/assets/consbiz/site_app/erp-v2-192.png" />
+		<link rel="apple-touch-icon" href="/assets/consbiz/site_app/erp-v2-apple.png" />
 		<link rel="preload" as="font" type="font/woff2" crossorigin
 			href="/assets/consbiz/fonts/noto-sans-thai/NotoSansThai-Variable-thai.woff2" />
 		<style>
@@ -54,30 +54,6 @@
 			html[data-theme="dark"] body {
 				background: #121212;
 			}
-			.boot-splash {
-				position: fixed;
-				inset: 0;
-				display: grid;
-				place-items: center;
-				background: #17233f;
-				color: #fff;
-				transition: opacity 0.35s ease;
-			}
-			.boot-splash .logo {
-				width: 76px;
-				height: 76px;
-				border-radius: 22px;
-				animation: boot-pulse 1.2s ease-in-out infinite;
-			}
-			@media (prefers-reduced-motion: reduce) {
-				.boot-splash .logo { animation: none; }
-			}
-			@keyframes boot-pulse {
-				50% {
-					transform: scale(0.92);
-					opacity: 0.7;
-				}
-			}
 		</style>
 		<script>
 			// โหมดมืด/สว่าง: CSS อ่าน html[data-theme] เลือกได้ที่ avatar > บัญชีของฉัน > การแสดงผล (shared/theme.js คีย์เดียวกัน)
@@ -107,11 +83,8 @@
 		</script>
 	</head>
 	<body>
-		<div id="contractor-app">
-			<div class="boot-splash">
-				<img class="logo" width="76" height="76" fetchpriority="high" src="/assets/consbiz/site_app/conserp-round-192.png" alt="ConsERP" />
-			</div>
-		</div>
+		<div id="contractor-app"></div>
+		{% include "consbiz/templates/includes/splash/splash.html" %}
 		<script>
 			window.frappe = window.frappe || {};
 			frappe.dom = frappe.dom || {

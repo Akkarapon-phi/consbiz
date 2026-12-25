@@ -334,9 +334,9 @@ self.addEventListener("push", (event) => {
 			let shown = true;
 			await self.registration.showNotification(data.title || "ConsERP", {
 				body: data.body || "",
-				icon: `/assets/consbiz/site_app/${self.registration.scope.includes("/staff/") ? "staff" : "conserp"}-round-192.png`,
-				// badge = ไอคอนเล็กบนแถบสถานะ Android ใช้แค่รูปร่าง (alpha) จึงต้องเป็นตึกขาวพื้นโปร่งใส ไม่ใช่โลโก้สี่เหลี่ยม
-				badge: "/assets/consbiz/site_app/conserp-badge-96.png",
+				icon: `/assets/consbiz/site_app/${self.registration.scope.includes("/staff/") ? "hrms" : "erp"}-v2-192.png`,
+				// badge = ไอคอนเล็กบนแถบสถานะ Android ใช้แค่รูปร่าง (alpha) จึงต้องเป็นรูปขาวพื้นโปร่งใส ไม่ใช่โลโก้สี่เหลี่ยม
+				badge: `/assets/consbiz/site_app/${self.registration.scope.includes("/staff/") ? "hrms" : "erp"}-v2-badge.png`,
 				tag: data.tag || undefined,
 				renotify: !!data.tag,
 				data: { url: data.url || "/conserp/desktop" },

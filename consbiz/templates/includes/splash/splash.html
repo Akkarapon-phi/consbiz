@@ -1,0 +1,49 @@
+{# หน้าโหลดของทุกแอพ (site / self / contractor.html): ภาพไอคอนขยับขึ้นครั้งเดียว แล้วแสงด้านหลังหายใจเบาๆ ระหว่างรอ
+   อยู่นอก #*-app เพื่อให้แอพขึ้นข้างใต้แล้วค่อยจางออก (public/js/shared/splash.js เป็นตัวเอาออก)
+   เล่นครั้งเดียวต่อการเปิดแอพ: โหลดหน้าใหม่ในแอพเดิมเห็นภาพนิ่ง และเครื่องที่ตั้งลดการเคลื่อนไหวเห็นภาพนิ่งเสมอ #}
+<style>
+	.boot-splash {
+		position: fixed;
+		inset: 0;
+		z-index: 9999;
+		display: grid;
+		place-items: center;
+		background: linear-gradient(160deg, #0c2544, #081e38 50%, #051831);
+		transition: opacity 0.3s ease;
+	}
+	.boot-splash.is-done { opacity: 0; pointer-events: none; }
+	.boot-splash > * { grid-area: 1 / 1; }
+	/* แต่ละชิ้นเป็นคนละ div: การ์ดจอเล่นเองได้แม้ตัวประมวลผลหลักค้างตอน bundle เริ่ม (animation ใน svg ก้อนเดียวจะหยุดแล้วกระโดด)
+	   ขนาดคงที่ 148px เพราะ clip-path ของแต่ละภาพเป็น px */
+	.boot-art { position: relative; width: 148px; height: 148px; }
+	.boot-layer { position: absolute; inset: 0; }
+	.boot-layer > svg { display: block; width: 100%; height: 100%; }
+	.is-still .boot-layer { animation: none !important; }
+	.boot-glow {
+		width: 340px;
+		height: 340px;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, #7fa9de4d, #7fa9de00);
+		opacity: 0;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.boot-glow { animation: boot-glow 3.6s ease-in-out 1.4s infinite backwards; }
+		.is-still .boot-glow { animation-delay: 0.3s; }
+	}
+	@keyframes boot-glow {
+		0%, 100% { opacity: 0; transform: scale(0.92); }
+		50% { opacity: 1; transform: scale(1.04); }
+	}
+</style>
+<div class="boot-splash" id="boot-splash" role="status" aria-label="กำลังโหลด">
+	<div class="boot-glow"></div>
+	<div class="boot-art">
+		{% if staff %}{% include "consbiz/templates/includes/splash/hrms.html" %}{% else %}{% include "consbiz/templates/includes/splash/erp.html" %}{% endif %}
+	</div>
+</div>
+<script>
+	try {
+		if (sessionStorage.getItem("consbiz.splash")) document.getElementById("boot-splash").classList.add("is-still");
+		sessionStorage.setItem("consbiz.splash", "1");
+	} catch (e) {}
+</script>

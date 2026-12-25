@@ -4,6 +4,7 @@ import { createApp } from "vue";
 import { boot } from "../shared/api.js";
 import { configure } from "../shared/app.js";
 import AppShell from "../shared/AppShell.vue";
+import { hide_splash } from "../shared/splash.js";
 import { PARENT_TAB, ROUTES, SECTIONS } from "./sections.js";
 import VIEWS from "./views.js";
 
@@ -30,3 +31,4 @@ app.config.errorHandler = (error) => {
 	console.error(error);
 };
 app.mount("#contractor-app");
+hide_splash();
