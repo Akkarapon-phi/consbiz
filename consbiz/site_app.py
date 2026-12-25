@@ -487,6 +487,8 @@ def get_work_summary(project):
 		"categories": [],
 		"reports_today": 0,
 		"report_drafts": 0,
+		"reports_sent_today": 0,
+		"last_draft": None,
 		"requests_pending": 0,
 		"requests_ready": [],
 		"inspections_pending": 0,
@@ -500,22 +502,23 @@ def get_work_summary(project):
 		result.update(plan_status(cm, day))
 
 	if readable("Daily Report"):
-		result["reports_today"] = len(
-			frappe.get_list(
-				"Daily Report",
-				filters={"construction_management": cm, "date": day, "docstatus": ("<", 2)},
-				pluck="name",
-				limit_page_length=0,
-			)
+		todays = frappe.get_list(
+			"Daily Report",
+			filters={"construction_management": cm, "date": day, "docstatus": ("<", 2)},
+			pluck="docstatus",
+			limit_page_length=0,
 		)
-		result["report_drafts"] = len(
-			frappe.get_list(
-				"Daily Report",
-				filters={"construction_management": cm, "docstatus": 0},
-				pluck="name",
-				limit_page_length=0,
-			)
+		result["reports_today"] = len(todays)
+		result["reports_sent_today"] = sum(1 for docstatus in todays if docstatus == 1)
+		drafts = frappe.get_list(
+			"Daily Report",
+			filters={"construction_management": cm, "docstatus": 0},
+			fields=["name", "date"],
+			order_by="date desc, creation desc",
+			limit_page_length=0,
 		)
+		result["report_drafts"] = len(drafts)
+		result["last_draft"] = drafts[0] if drafts else None
 	if readable("Daily Request"):
 		# Daily Request: docstatus 0 = ร่าง (Draft) / รออนุมัติ (Pending) / ไม่อนุมัติ (Rejected), Submit = อนุมัติ
 		result["requests_pending"] = len(
@@ -530,7 +533,7 @@ def get_work_summary(project):
 		result["requests_ready"] = row_social.get_list(
 			"Daily Request",
 			filters={"construction_management": cm, "docstatus": 1, "status": "Approved"},
-			fields=["name", "date", "requested_by", "expected_progress", "modified"],
+			fields=["name", "date", "requested_by", "planned_progress", "expected_progress", "modified"],
 			order_by="date asc",
 			limit_page_length=5,
 		)
@@ -1090,6 +1093,32 @@ def get_report_form(project, doctype, name=None, date=None, from_request=None, v
 	if doctype == "Daily Request":
 		result["approvers"] = get_approvers()
 	return result
+
+
+@frappe.whitelist()
+def last_crew(project, date):
+	"""คนและเครื่องจักรจาก Daily Report ล่าสุดก่อนวันที่ระบุ (ปุ่ม "ใช้จำนวนของวันก่อน" ผู้ใช้กดเองเท่านั้น)"""
+	_info, cm = check_project(project)
+	if not cm or not readable("Daily Report"):
+		return None
+	last = frappe.get_list(
+		"Daily Report",
+		filters={"construction_management": cm, "date": ("<", getdate(date)), "docstatus": ("<", 2)},
+		order_by="date desc, docstatus desc, creation desc",
+		pluck="name",
+		limit_page_length=1,
+	)
+	if not last:
+		return None
+	doc = frappe.get_doc("Daily Report", last[0])
+	return {
+		"name": doc.name,
+		"date": doc.date,
+		"labour": [{"role": r.role, "qty": cint(r.qty)} for r in doc.labour if cint(r.qty)],
+		"equipment": [
+			{"equipment": r.equipment, "qty": cint(r.qty), "hours": flt(r.hours)} for r in doc.equipment if cint(r.qty)
+		],
+	}
 
 
 @frappe.whitelist(methods=["POST"])

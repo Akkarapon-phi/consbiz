@@ -30,6 +30,12 @@ import Concrete from "./views/work/Concrete.vue";
 import ConcreteForm from "./views/work/ConcreteForm.vue";
 import Rebar from "./views/work/Rebar.vue";
 import RebarPlan from "./views/work/RebarPlan.vue";
+// ควบคุมงาน มือถือแบบใหม่ (ฟอร์มรายงาน หน้าดูรายงาน และใบเทคอนกรีต สลับหน้าตาในไฟล์ของตัวเอง)
+import MobileWorkHome from "./mobile/WorkHome.vue";
+import WorkReports from "./mobile/WorkReports.vue";
+import WorkConcrete from "./mobile/WorkConcrete.vue";
+import WorkInspections from "./mobile/WorkInspections.vue";
+import WorkRebar from "./mobile/WorkRebar.vue";
 // แผนงาน
 import PmHome from "./views/pm/PmHome.vue";
 import PmInfo from "./views/pm/PmInfo.vue";
@@ -61,19 +67,19 @@ export default {
 	"receive-form": looks(ReceiveForm, StoreReceiveForm),
 	receipt: looks(ReceiptView, StoreReceipt),
 	issue: looks(Issue, StoreIssue),
-	concrete: Concrete,
+	concrete: looks(Concrete, WorkConcrete),
 	"concrete-form": ConcreteForm,
-	rebar: Rebar,
+	rebar: looks(Rebar, WorkRebar),
 	"rebar-plan": RebarPlan,
 	borrow: looks(Borrow, StoreBorrow),
 	"borrow-detail": looks(BorrowDetail, StoreReturn),
 	"borrow-new": looks(BorrowNew, StoreLoan),
 	stock: looks(Stock, StoreStock),
-	work: WorkHome,
-	reports: Reports,
+	work: looks(WorkHome, MobileWorkHome),
+	reports: looks(Reports, WorkReports),
 	"report-form": ReportForm,
 	"report-view": ReportView,
-	inspections: Inspections,
+	inspections: looks(Inspections, WorkInspections),
 	pm: PmHome,
 	"pm-info": PmInfo,
 	plan: Plan,

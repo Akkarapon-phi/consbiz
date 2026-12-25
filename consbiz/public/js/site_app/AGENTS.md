@@ -25,6 +25,11 @@ Plan editor: `views/pm/AGENTS.md`. Store/stock: `views/store/AGENTS.md`. Purchas
 - Inspection Request / Punch List are created in `views/project_docs/` (shared with the plan section, same data).
 - Daily Report button "ดึงจำนวนจากลงเวลาคนงาน" (`labour_on`) pulls counts from labour timesheets.
 
+- New phone look (`site_app/mobile/Work*.vue`, 2026-12-25): lists and home are separate files (`looks()` in `views.js`); `ReportForm.vue`, `ReportView.vue`, `ConcreteForm.vue` keep data, saving
+  and sheets and render `WorkReportForm` / `WorkReportView` / `WorkPour` with one `m` object on `lab_on`. The report is one page; "ส่งรายงาน" / "ส่งขออนุมัติ" send straight from the form
+  after a check sheet (`save_report` submit=1), unlike the other looks. Crew numbers of the previous report come only from the button (`site_app.last_crew`), never automatically.
+  Inspection, punch list and bar cut plan pages reuse the old files with CSS only. Bar cutting stays its own section, reached from the shortcut on the home page.
+
 ## Plan section (`pm`, needs read on CM)
 
 - Overview (`dashboard.get_dashboard`), plan (`Plan.vue` = `PlanEdit.vue` in `readonly`, same Gantt table as the editor),

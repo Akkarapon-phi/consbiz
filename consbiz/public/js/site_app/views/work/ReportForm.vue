@@ -1,12 +1,14 @@
 <template>
-	<div>
-		<TopBar :title="title" :subtitle="subtitle" back_to="reports" :back_params="back_params">
+	<div :class="{ 'ss-has-bar st-tallbar': lab_on }">
+		<TopBar :title="title" :subtitle="lab_on && is_new ? 'เก็บร่างในเครื่องให้ระหว่างกรอก' : subtitle" back_to="reports" :back_params="back_params">
 			<template #status>
 				<span v-if="doc?.name" class="ss-tag tone-gray">ร่าง</span>
 			</template>
 		</TopBar>
 
-		<div class="ss-content">
+		<!-- มือถือแบบใหม่: หน้าเดียวจบ (mobile/WorkReportForm.vue) ข้อมูลและการบันทึกเป็นของไฟล์นี้ -->
+		<WorkReportForm v-if="lab_on" :m="mobile" />
+		<div v-else class="ss-content">
 			<!-- หัวฟอร์ม: หัวข้อของฟอร์มทีละขั้นอยู่ที่แถบขั้นตอน (.ss-steps) หัวนี้มีแค่ปุ่ม (มือถือ = แถบล่าง) -->
 			<div v-if="setup" :class="{ 'ss-rv-stick': wide }">
 			<FormHead
@@ -541,7 +543,7 @@
 <script setup>
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, step_actions } from "../../../shared/form_actions.js";
-import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import DateInput from "../../../shared/components/DateInput.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
@@ -550,12 +552,15 @@ import Empty from "../../../shared/components/Empty.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import Sheet from "../../../shared/components/Sheet.vue";
 import { use_wide } from "../../../shared/table.js";
+import { lab_on } from "../../../shared/mobile/lab.js";
+import WorkReportForm from "../../mobile/WorkReportForm.vue";
 import TimeInput from "../../../shared/components/TimeInput.vue";
 import ComboBox from "../../../shared/components/ComboBox.vue";
 import SubWorks from "../../../shared/components/SubWorks.vue";
 import Stepper from "../../../shared/components/Stepper.vue";
 import { REPORT_KINDS } from "../../sections.js";
 import {
+	ask,
 	boot,
 	call,
 	celebrate,
@@ -896,6 +901,28 @@ watch(task_sheet, (open) => {
 // ---------------------------------------------------------------- คน / เครื่องจักร
 
 const labour_total = computed(() => (doc.value?.labour || []).reduce((s, r) => s + (Number(r.qty) || 0), 0));
+// ใช้จำนวนของวันก่อน: กดเองเท่านั้น ไม่เติมให้อัตโนมัติ (ตกลง 2026-12-25) กรอกไว้แล้ว = ถามก่อนทับ
+async function copy_crew() {
+	pulling.value = true;
+	try {
+		const last = await call("consbiz.site_app.last_crew", { project: state.project.name, date: doc.value.date });
+		if (!last || !(last.labour.length + last.equipment.length)) return toast("ยังไม่มีรายงานวันก่อนที่ลงจำนวนคน", "info");
+		if (labour_total.value + equipment_total.value > 0 && !(await ask(`แทนจำนวนที่กรอกไว้ด้วยของวันที่ ${thai_date(last.date)}`, { title: "ใช้จำนวนของวันก่อน?", ok: "ใช้ของวันก่อน" }))) return;
+		for (const [rows, key, from] of [[doc.value.labour, "role", last.labour], [doc.value.equipment, "equipment", last.equipment]]) {
+			rows.forEach((r) => (r.qty = 0));
+			for (const r of from) {
+				const row = rows.find((x) => x[key] === r[key]);
+				if (row) Object.assign(row, r);
+				else rows.push({ ...r });
+			}
+		}
+		toast(`ใช้จำนวนของ ${thai_date(last.date)} แล้ว แก้ให้ตรงกับวันนี้ได้`, "success");
+	} catch (error) {
+		show_error(error);
+	} finally {
+		pulling.value = false;
+	}
+}
 const equipment_total = computed(() =>
 	(doc.value?.equipment || []).reduce((s, r) => s + (Number(r.qty) || 0), 0)
 );
@@ -996,7 +1023,8 @@ function weather_icon(text) {
 	return "sun";
 }
 
-async function save(submit) {
+// ตรวจทุกส่วน มีปัญหา = บอกแล้วพาไปที่ส่วนนั้น (มือถือแบบใหม่เลื่อนไปที่หัวข้อ) คืน true = ผ่าน
+function check(submit) {
 	for (let i = 0; i < steps.length; i++) {
 		const error = step_error(i, is_report || !!submit);
 		if (error) {
@@ -1005,9 +1033,15 @@ async function save(submit) {
 			vibrate([30, 40, 30]);
 			direction.value = i < step.value ? "prev" : "next";
 			step.value = i;
-			return;
+			if (lab_on.value) nextTick(() => document.getElementById(`wr-${steps[i].key}`)?.scrollIntoView({ behavior: "smooth" }));
+			return false;
 		}
 	}
+	return true;
+}
+
+async function save(submit) {
+	if (!check(submit)) return;
 	saving.value = true;
 	try {
 		const d = doc.value;
@@ -1045,6 +1079,16 @@ async function save(submit) {
 		saving.value = false;
 	}
 }
+
+// ทุกอย่างที่หน้ามือถือแบบใหม่ใช้ (ref ถูกแกะค่าให้เองใน reactive)
+const mobile = reactive({
+	is_report, is_new, kind, setup, doc, saving, same_day, show_errors, project_percent, planned_to_add,
+	approver_options, labour_total, equipment_total, labour_options, equipment_options, pulling, is_rainy, detail_names,
+	date_changed, pick_weather, weather_icon, add_weather_period, task_of, is_qty, prev_pct, boq_qty, row_percent, remaining,
+	qty_step, row_error, fill_rest, remove_row, add_planned, add_role, add_equipment, pull_labour, copy_crew, check, save, pct, pct3,
+	step: params.step,
+	pick_tasks: () => (task_sheet.value = true),
+});
 
 load();
 </script>

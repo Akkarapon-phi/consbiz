@@ -4,14 +4,14 @@
 		<SiteTop title="คลัง"><button type="button" class="ss-icon-btn" :class="{ 'is-spinning': loading }" aria-label="โหลดใหม่" @click="load"><Icon name="refresh" :size="20" /></button></SiteTop>
 		<div class="m-page">
 			<div class="m-body st-tight"><FindBox v-model="txt" label="หาของในคลัง" /></div>
-			<div class="m-tabrow"><div class="m-tabs" role="tablist" aria-label="กรองของ">
+			<div class="m-tabrow"><div ref="strip" class="m-tabs" role="tablist" aria-label="กรองของ">
 				<button v-for="f in FILTERS" :key="f.value" type="button" role="tab" :aria-selected="filter === f.value" :class="{ 'is-active': filter === f.value }" @click="filter = f.value">{{ f.label }}<span v-if="items">{{ count(f) }}</span></button>
 			</div></div>
 			<div class="m-list">
 				<ListState :loading="loading" :ready="!!items" :failed="failed" :empty="!rows.length" icon="warehouse" :title="txt ? 'ไม่พบของ' : 'ไม่มีของในตัวกรองนี้'" :note="txt ? 'ลองคำอื่น หรือเปลี่ยนตัวกรอง' : ''" @retry="load">
 					<div class="m-rows">
 						<button v-for="i in rows.slice(0, limit)" :key="i.item_code" type="button" class="m-row m-todo" @click="detail = i">
-							<span><b>{{ i.item_name }}</b><span class="m-bar" :class="is_low(i) ? 'is-low' : 'is-full'"><u :style="{ width: `${bar(i)}%` }"></u></span><small>{{ [i.employer > 0 && `ผู้ว่าจ้าง ${num(i.employer)}`, i.pending > 0 ? `ค้างส่ง ${num(i.pending)}` : `รับ ${num(i.received)} · ใช้ ${num(i.used)}`].filter(Boolean).join(" · ") }}</small></span>
+							<span><b>{{ i.item_name }}</b><span class="m-bar" :class="is_low(i) ? 'is-low' : 'is-full'"><BarFill :value="bar(i)" /></span><small>{{ [i.employer > 0 && `ผู้ว่าจ้าง ${num(i.employer)}`, i.pending > 0 ? `ค้างส่ง ${num(i.pending)}` : `รับ ${num(i.received)} · ใช้ ${num(i.used)}`].filter(Boolean).join(" · ") }}</small></span>
 							<span class="st-end st-big" :class="{ 'is-late': i.balance <= 0 }"><b>{{ num(i.balance) }}</b><small>{{ i.uom }}</small></span>
 						</button>
 					</div>
@@ -30,7 +30,8 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import BarFill from "../../shared/components/BarFill.vue";
 import Icon from "../../shared/components/Icon.vue";
 import Sheet from "../../shared/components/Sheet.vue";
 import FindBox from "./FindBox.vue";
@@ -64,6 +65,9 @@ const facts = computed(() => {
 	return [["รับเข้า", i.received], ["ใช้ไป", i.used], ["ของบริษัท", i.company], ["ผู้ว่าจ้างจัดหา", i.employer], ["สั่งแล้วค้างส่ง", i.pending], ["ต้องใช้ตามแผน", i.need]];
 });
 watch([txt, filter], () => (limit.value = 80));
+// แท็บที่เลือกต้องเห็นเสมอ (เปิดที่ "ทั้งหมด" เองเมื่อคลังว่าง)
+const strip = ref(null);
+watch(filter, () => nextTick(() => strip.value?.scrollTo({ left: strip.value.querySelector(".is-active").offsetLeft - 72, behavior: "smooth" })));
 
 function take() {
 	take_item.value = detail.value.item_code;

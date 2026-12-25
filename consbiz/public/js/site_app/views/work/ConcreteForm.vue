@@ -23,6 +23,8 @@
 				<template #summary><b>{{ num(total) }}</b> คิว</template>
 			</FormHead>
 			<Skeleton v-if="!setup" :rows="3" />
+			<!-- มือถือแบบใหม่ (แผ่นตั๋ว ผู้ขายใหม่ และยืนยัน ใช้ร่วมกัน) -->
+			<WorkPour v-else-if="lab_on" :m="mobile" />
 			<template v-else>
 				<div class="ss-split">
 					<div class="ss-split-main">
@@ -447,6 +449,8 @@ import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import Stepper from "../../../shared/components/Stepper.vue";
 import Picker from "../../../shared/components/Picker.vue";
 import { use_wide } from "../../../shared/table.js";
+import { lab_on } from "../../../shared/mobile/lab.js";
+import WorkPour from "../../mobile/WorkPour.vue";
 import TimeInput from "../../../shared/components/TimeInput.vue";
 import Segmented from "../../../shared/components/Segmented.vue";
 import {
@@ -702,5 +706,6 @@ async function load() {
 		back("concrete");
 	}
 }
+const mobile = reactive({ doc, setup, readonly, head_open, total, employer_total, plan_pct, search_concrete, open_new_supplier, new_ticket, edit_ticket });
 load();
 </script>

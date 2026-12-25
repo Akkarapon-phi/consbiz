@@ -19,6 +19,8 @@
 			/>
 			</div>
 			<Skeleton v-if="!setup" :rows="3" />
+			<!-- มือถือแบบใหม่ -->
+			<WorkReportView v-else-if="lab_on" :m="mobile" />
 			<div v-else class="ss-split ss-split--stack">
 				<div class="ss-split-main">
 					<div class="ss-doc-head ss-rv-strip">
@@ -274,7 +276,7 @@
 <script setup>
 import FormHead from "../../../shared/components/FormHead.vue";
 import { LABELS, doc_menu, step_actions } from "../../../shared/form_actions.js";
-import { computed, inject, ref } from "vue";
+import { computed, inject, reactive, ref } from "vue";
 import KpiCard from "../../../shared/components/KpiCard.vue";
 import Icon from "../../../shared/components/Icon.vue";
 import TopBar from "../../../shared/components/TopBar.vue";
@@ -285,6 +287,8 @@ import ImageViewer from "../../../shared/components/ImageViewer.vue";
 import DocPrint from "../../../shared/docs/DocPrint.vue";
 import DeleteSheet from "../../../shared/components/DeleteSheet.vue";
 import { REPORT_KINDS } from "../../sections.js";
+import { lab_on } from "../../../shared/mobile/lab.js";
+import WorkReportView from "../../mobile/WorkReportView.vue";
 import { call, celebrate, desk_url, go, num, post, show_error, state } from "../../../shared/api.js";
 
 const reload_summary = inject("reload_summary");
@@ -399,6 +403,9 @@ const actions = computed(() => {
 		send: s.can_send && { label: "ส่งขออนุมัติ", icon: "send", run: send },
 		reject: s.can_approve && (() => (rejecting.value = true)),
 		next: [
+			// มือถือแบบใหม่: ส่งรายงานแล้ว งานถัดไปคือส่งต่อในไลน์
+			lab_on.value && is_report && d.docstatus === 1 && { label: "ส่งเข้าไลน์", icon: "share", run: () => share_text(line_text()) },
+			lab_on.value && is_report && d.docstatus === 1 && line_photos().length && { label: "ส่งรูป", icon: "camera", run: () => share_photos(line_photos(), line_text()) },
 			!s.report &&
 				s.can_make_report && {
 					label: "ทำรายงานจากคำขอนี้",
@@ -482,6 +489,8 @@ async function reject() {
 	);
 	reason.value = "";
 }
+
+const mobile = reactive({ is_report, setup, doc, status, variance, labour_total, equipment_total, text_blocks, pct, clamp, long_date, weather_line, sub_works, open_photo, edit_step });
 
 load();
 </script>

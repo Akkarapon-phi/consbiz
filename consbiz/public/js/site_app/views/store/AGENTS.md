@@ -33,6 +33,11 @@ Backend: `consbiz/store_app.py` (store section API), `consbiz/site_stock.py`, `c
 - Reject at site = not received. Outstanding stays on the PO/MR in row fields `custom_site_rejected_qty` / `custom_site_reject_reason`.
 - Reject everything = no receipt; a Comment is written on the PO/MR. Photos upload first, then the server attaches them to the document (`attach_files`).
 
+- New phone look (`site_app/mobile/Store*.vue`, 2026-12-25, switched by `looks()` in `views.js`): counting happens in the row (`QtyBox` lets the user type over the limit and says so;
+  buttons stop at the limit). Receive and issue open a check sheet before saving; no delivery-note photo = a warning there, never a stop. Low stock = 20% or less of everything received (`LOW` in `mobile/store.js`).
+- Borrow form lists tools only (`warehouse_items` → `is_tool`: item group whose name contains "เครื่องมือ" incl. sub-groups, or borrowed before) with a link to see the whole warehouse.
+  "คืนครบ ปกติ" on the list returns everything as Good after a confirm sheet; damaged/lost/signature go through the borrowing page.
+
 ## Concrete
 
 - `Concrete Usage`: one per pour location (WBS + position); one ticket row per truck; does not go through stock.

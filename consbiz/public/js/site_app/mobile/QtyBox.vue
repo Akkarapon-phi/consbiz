@@ -1,9 +1,9 @@
 <!-- ช่องจำนวน: − พิมพ์เลข + ค่าเปลี่ยนทันทีที่พิมพ์ พิมพ์เกิน max ได้ (หน้าที่ใช้เป็นคนบอกว่าเกิน) ปุ่ม + ไม่ให้เกิน v-model = ตัวเลข -->
 <template>
 	<div class="st-qty">
-		<button type="button" :aria-label="`ลด${label}`" :disabled="!(modelValue > 0)" @click="set(modelValue - 1)"><Icon name="minus" :size="20" /></button>
+		<button type="button" :aria-label="`ลด${label}`" :disabled="!(modelValue > 0)" @click="set((Number(modelValue) || 0) - step)"><Icon name="minus" :size="20" /></button>
 		<input ref="box" :value="text" inputmode="decimal" autocomplete="off" placeholder="0" :aria-label="label" :aria-invalid="(max !== null && modelValue > max) || undefined" @focus="$event.target.select()" @input="type" @blur="text = show(modelValue)" />
-		<button type="button" :aria-label="`เพิ่ม${label}`" :disabled="max !== null && modelValue >= max" @click="set((Number(modelValue) || 0) + 1)"><Icon name="plus" :size="20" /></button>
+		<button type="button" :aria-label="`เพิ่ม${label}`" :disabled="max !== null && modelValue >= max" @click="set((Number(modelValue) || 0) + step)"><Icon name="plus" :size="20" /></button>
 	</div>
 </template>
 
@@ -12,12 +12,12 @@ import { onMounted, ref, watch } from "vue";
 import Icon from "../../shared/components/Icon.vue";
 import { vibrate } from "../../shared/api.js";
 
-const props = defineProps({ modelValue: { type: Number, default: 0 }, max: { type: Number, default: null }, label: { type: String, default: "จำนวน" }, autofocus: Boolean });
+const props = defineProps({ modelValue: { type: [Number, String], default: 0 }, max: { type: Number, default: null }, step: { type: Number, default: 1 }, label: { type: String, default: "จำนวน" }, autofocus: Boolean });
 const emit = defineEmits(["update:modelValue"]);
 const box = ref(null);
 const show = (v) => (v > 0 ? String(v) : "");
 const text = ref(show(props.modelValue));
-watch(() => props.modelValue, (v) => Number(text.value || 0) !== v && (text.value = show(v)));
+watch(() => props.modelValue, (v) => Number(text.value || 0) !== Number(v || 0) && (text.value = show(v)));
 
 function set(value) {
 	vibrate(8);

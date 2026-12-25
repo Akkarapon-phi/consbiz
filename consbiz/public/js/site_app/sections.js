@@ -46,6 +46,7 @@ export const SECTIONS = {
 		key: "work",
 		...MODULE_META.site.work,
 		home: "work",
+		phone_home: { label: "หน้าแรก", icon: "home" },
 		settings: "work-print",
 		tabs: [
 			{ view: "work", label: "ภาพรวม", icon: "home" },

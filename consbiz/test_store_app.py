@@ -166,6 +166,28 @@ class IntegrationTestStoreApp(IntegrationTestCase):
 	def test_issue_needs_items(self):
 		self.assertRaises(frappe.ValidationError, store_app.submit_issue, self.project, json.dumps([]))
 
+	def test_summary_counts_today_and_late(self):
+		before = store_app.get_summary(self.project)
+		po = make_po(self.project)
+		today = store_app.get_summary(self.project)
+		self.assertEqual(today["pending_count"], before["pending_count"] + 1)
+		# กำหนดส่งอีก 3 วัน = ยังไม่นับว่าวันนี้หรือเลยกำหนด
+		self.assertEqual((today["due_today"], today["late_count"]), (before["due_today"], before["late_count"]))
+		for days, field in ((0, "due_today"), (-2, "late_count")):
+			date = add_days(nowdate(), days)
+			frappe.db.set_value("Purchase Order", po.name, "schedule_date", date)
+			frappe.db.set_value("Purchase Order Item", {"parent": po.name}, "schedule_date", date)
+			self.assertEqual(store_app.get_summary(self.project)[field], before[field] + 1)
+
+	def test_tool_items(self):
+		# กลุ่มที่ชื่อมีคำว่าเครื่องมือ = เครื่องมือ (วัสดุทั่วไปไม่นับ)
+		group = "_Test เครื่องมือช่าง"
+		ensure_master("Item Group", group, item_group_name=group, parent_item_group="All Item Groups")
+		tool = "_Test Store Drill"
+		ensure_master("Item", tool, item_code=tool, item_name=tool, item_group=group, stock_uom="Nos", is_stock_item=1)
+		self.assertEqual(store_app.tool_items([ITEM, tool]), {tool})
+		self.assertEqual(store_app.tool_items([]), set())
+
 	def test_quick_create_supplier(self):
 		name = f"_Test แพลนท์ {frappe.generate_hash(length=6)}"
 		created = store_app.quick_create_supplier(self.project, f"  {name} ", tax_id="0105555000001")

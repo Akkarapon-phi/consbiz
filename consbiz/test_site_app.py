@@ -259,6 +259,24 @@ class IntegrationTestSiteApp(IntegrationTestCase):
 	def save(self, doctype, data, submit=0):
 		return site_app.save_report(self.project, doctype, json.dumps(data, default=str), submit=submit)
 
+	def test_last_crew_and_today_summary(self):
+		make_plan(self.project)
+		self.assertIsNone(site_app.last_crew(self.project, "2026-11-03"))
+		doc = site_app.get_report_form(self.project, "Daily Report", date="2026-11-02")["doc"]
+		doc["items"] = [{"wbs": "1.1", "qty": 1}]
+		doc["labour"][0]["qty"] = 4
+		doc["equipment"][0].update({"qty": 1, "hours": 6})
+		saved = self.save("Daily Report", doc)
+		crew = site_app.last_crew(self.project, "2026-11-03")
+		self.assertEqual(crew["name"], saved["name"])
+		# เฉพาะแถวที่ลงจำนวน และเฉพาะวันก่อนหน้า (ไม่ใช่วันเดียวกัน)
+		self.assertEqual([r["qty"] for r in crew["labour"]], [4])
+		self.assertEqual([(r["qty"], r["hours"]) for r in crew["equipment"]], [(1, 6)])
+		self.assertIsNone(site_app.last_crew(self.project, "2026-11-02"))
+		summary = site_app.get_work_summary(self.project)
+		self.assertEqual(summary["last_draft"]["name"], saved["name"])
+		self.assertEqual(summary["reports_sent_today"], 0)
+
 	def test_request_flow(self):
 		plan = make_plan(self.project)
 		form = site_app.get_report_form(self.project, "Daily Request", date="2026-11-02")
