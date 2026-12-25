@@ -18,7 +18,6 @@ configure({
 	fallback: "self",
 	summary_api: {
 		self: () => ["consbiz.self_service.get_summary", {}],
-		approve: () => ["consbiz.approvals.get_summary", {}],
 	},
 	// ไม่ใช้โครงการ และไม่มีตัวเลือกบริษัท (boot ไม่ส่ง companies)
 	no_project: true,

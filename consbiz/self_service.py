@@ -161,10 +161,11 @@ def boot_data():
 		"user": user.name,
 		"full_name": user.full_name or user.name,
 		"user_image": user.user_image,
-		"can": approve_rights(),
+		"can": {},
 		"today": nowdate(),
 		"desk": user.user_type == "System User",
-		"sections": sections,
+		# หมวดอนุมัติอยู่ bundle หลัก (www/site.html): ที่นี่เป็นลิงก์จาก boot.modules
+		"sections": [s for s in sections if s != "approve"],
 		"employee": employee,
 	}
 	add_apps(boot, ("self", sections))

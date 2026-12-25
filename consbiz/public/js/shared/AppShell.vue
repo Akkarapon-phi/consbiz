@@ -512,7 +512,7 @@ const MORE = "__more";
 const more_open = ref(false);
 const more_tabs = computed(() => (mobile_tabs.value.length > NAV_MAX ? mobile_tabs.value.slice(NAV_MAX - 1) : []));
 const more_active = computed(() => more_tabs.value.some((t) => t.view === active_view.value));
-// Home แบบใหม่มีเมนูล่างของตัวเอง (อนุมัติ = เฉพาะผู้มีสิทธิ์ ตัวเลขโหลดใน HomeMobile.vue)
+// Home แบบใหม่มีเมนูล่างของตัวเอง (อนุมัติ = เฉพาะผู้มีสิทธิ์ ตัวเลข = summary ของหมวด approve)
 const me_open = ref(false);
 const home_nav = computed(() => lab_on.value && (desktop.value || active_view.value === "todo"));
 // หน้าที่มีเมนูล่างของตัวเอง (แอปงาน: มุมมอง) ใส่ [{ view, label, icon, badge?, badge_tone?, active, run }] เอง และล้างตอนออกจากหน้า
@@ -528,7 +528,7 @@ const home_tabs = computed(() =>
 			icon: "clipboard-check",
 			badge: state.summaries.approve?.total || 0,
 			badge_tone: "is-danger",
-			run: () => (window.location.href = "/conserp/approve"),
+			run: () => go("approve"),
 		},
 		has_module("todo") && {
 			view: "todo",

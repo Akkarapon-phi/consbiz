@@ -8,6 +8,7 @@ import { configure } from "../shared/app.js";
 import { boot, scope_args } from "../shared/api.js";
 import AppShell from "../shared/AppShell.vue";
 import SystemSettings from "../shared/components/settings/SystemSettings.vue";
+import { APPROVE, APPROVE_ROUTES, APPROVE_VIEWS } from "../shared/approvals/section.js";
 import { SETTINGS } from "../shared/modules.js";
 import { PARENT_TAB, ROUTES, SECTIONS } from "./sections.js";
 import VIEWS from "./views.js";
@@ -34,14 +35,16 @@ configure({
 	// ค่าที่ผู้ใช้จำไว้ในเครื่อง (หมวดล่าสุด, sidebar) ใช้ชื่อเดิม ห้ามเปลี่ยน
 	storage: "consbiz.site",
 	title: "ConsERP",
-	sections: { ...SECTIONS, ...OFFICE_SECTIONS, [SETTINGS.key]: SETTINGS },
-	routes: { ...routes, settings: { section: SETTINGS.key, params: ["module", "topic"] } },
-	views: { ...VIEWS, ...OFFICE_VIEWS, settings: SystemSettings },
+	sections: { ...SECTIONS, ...OFFICE_SECTIONS, approve: APPROVE, [SETTINGS.key]: SETTINGS },
+	routes: { ...routes, ...APPROVE_ROUTES, settings: { section: SETTINGS.key, params: ["module", "topic"] } },
+	views: { ...VIEWS, ...OFFICE_VIEWS, ...APPROVE_VIEWS, settings: SystemSettings },
 	parent_tab: { ...PARENT_TAB, ...OFFICE_PARENT_TAB },
 	kind_pages: OFFICE_KIND_PAGES,
-	section_apps: Object.fromEntries([...Object.keys(OFFICE_SECTIONS), SETTINGS.key].map((key) => [key, "office"])),
-	filter_sections: [...Object.keys(OFFICE_SECTIONS), SETTINGS.key, "todo"],
+	// อนุมัติ: กลุ่ม "พนักงาน" (MODULE_META.self) แต่หน้าอยู่ใน bundle นี้
+	section_apps: { ...Object.fromEntries([...Object.keys(OFFICE_SECTIONS), SETTINGS.key].map((key) => [key, "office"])), approve: "self" },
+	filter_sections: [...Object.keys(OFFICE_SECTIONS), SETTINGS.key, "todo", "approve"],
 	summary_api: {
+		approve: () => ["consbiz.approvals.get_summary", {}],
 		todo: () => ["consbiz.project_todo.get_summary", {}],
 		store: () => ["get_summary", {}],
 		work: () => ["consbiz.site_app.get_work_summary", {}],

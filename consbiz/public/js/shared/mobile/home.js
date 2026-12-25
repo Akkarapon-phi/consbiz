@@ -1,5 +1,5 @@
 // ข้อมูลของ Home มือถือแบบใหม่ (HomeMobile.vue): งานที่รอผู้ใช้ + ทางลัดที่เลือกเองได้
-// งานรอทำ อ่านจาก state.summaries ชุดเดียวกับตัวเลขบนเมนู (AppShell โหลดให้ทุกหมวด) + approve / self ที่ HomeMobile โหลดเอง
+// งานรอทำ อ่านจาก state.summaries ชุดเดียวกับตัวเลขบนเมนู (AppShell โหลดให้ทุกหมวด) + self ที่ HomeMobile โหลดเอง
 import { app } from "../app.js";
 import { boot, go, post, state, switch_section } from "../api.js";
 import { can_doc, go_doc } from "../docs/kinds.js";
@@ -66,7 +66,7 @@ const APPROVE = Object.entries(KINDS).map(([kind, k]) => ({
 	tone: "amber",
 	first: true,
 	count: (s) => s[kind],
-	open: open_url(`/conserp/approve/approve-${k.module}`),
+	open: () => go(`approve-${k.module}`),
 }));
 // ลำดับ: รออนุมัติ > เลยกำหนด > รอทำ > ร่าง
 const RANK = { rose: 1, amber: 2, blue: 3, gray: 4 };
@@ -88,6 +88,7 @@ export const MAX_SHORTCUTS = 4;
 // ชื่อเต็มบนการ์ด: ชื่อเมนูในหมวดสั้นเกินไปเมื่ออยู่นอกหมวด
 const LABELS = {
 	mr: "ใบขอซื้อ", po: "ใบสั่งซื้อ", pi: "ใบแจ้งหนี้ซื้อ", "buy-retention": "เงินประกันจ่าย",
+	approve: "อนุมัติ", "approve-hr": "อนุมัติงานบุคคล", "approve-labour": "อนุมัติเบิกคนงาน", "approve-purchase": "อนุมัติจัดซื้อ",
 	qtn: "ใบเสนอราคา", so: "ใบสั่งขาย", si: "ใบแจ้งหนี้ขาย", "sell-retention": "เงินประกันรับ",
 	todo: "งานวันนี้", reports: "รายงานประจำ\u2060วัน", issue: "เบิกของ", pm: "ภาพรวมโครงการ", "pm-docs": "เอกสารโครงการ",
 };

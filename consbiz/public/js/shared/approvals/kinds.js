@@ -18,8 +18,6 @@ export const KINDS = {
 	po: { label: "ใบสั่งซื้อ", tone: "blue", module: "purchase", page: "po" },
 	pi: { label: "ใบแจ้งหนี้ซื้อ", tone: "violet", module: "purchase", page: "pi" },
 };
-// หน้าเอกสารจัดซื้อ (bundle ออฟฟิศ) ของรายการในโมดูลอนุมัติ
-export const doc_page_url = (item) => `/conserp/purchase/buy-doc/${item.kind}/${encodeURIComponent(item.row.name)}`;
 // โมดูลเจ้าของเอกสาร = เมนูย่อยของโมดูลอนุมัติ (view = approve-<key>)
 export const MODULES = {
 	hr: { label: "บุคคล", icon: "users" },

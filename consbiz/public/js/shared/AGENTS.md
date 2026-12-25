@@ -29,7 +29,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Entry from desk: Desktop Icon "ConsERP" (`consbiz/desktop_icon/conserp.json`, External → /conserp/desktop) and "ConsOffice" (`consoffice.json` → /conserp/purchase,
   patch `add_consoffice_to_desktop_layouts`). Users with their own Desktop Layout only see new icons that are in their layout (patch `add_conserp_to_desktop_layouts`).
 - Frappe build has no code splitting. Bundles were split per app group (2026-11-08), then site + office merged into one (2026-11-17:
-  switching groups used to reload the page; production gzip 430 KB from 311 KB). Self Service and contractor stay separate bundles.
+  switching groups used to reload the page; production gzip 430 KB from 311 KB). Self Service and contractor stay separate bundles; the approval inbox joined the main bundle on 2026-12-25.
 
 ## Code layout
 
@@ -176,7 +176,7 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
 - Generic lists: `KindList.vue` renders `mobile/KindListMobile.vue` on `lab_on`; optional per kind: `summary(rows)` (top card), `alert_tab`, `fab_label`.
 - Home (section `desktop`): `Desktop.vue` renders `mobile/HomeMobile.vue` on `lab_on`. Only the main bundle has the data, so Home opened from the Self Service
   bundle reloads `/conserp/desktop`. "รอคุณทำ" rows are the `TODO` table in `mobile/home.js`: counts come from `state.summaries` (already loaded for menu badges),
-  `approve` / `self` are fetched by `HomeMobile.vue`. New kind of waiting work = one row there. Failed summaries show a retry strip, never "ไม่มีงานค้าง".
+  `self` is fetched by `HomeMobile.vue` (other bundle). New kind of waiting work = one row there. Failed summaries show a retry strip, never "ไม่มีงานค้าง".
 - Shortcuts: every menu the user can open (`tab.when`) + create actions, keys `page/<view>`, `new/<kind>`, `self/<page>`, `module/<section>`. Saved per user as the default
   `consbiz_home_shortcuts` (`site_app.save_home_shortcuts`, max 4; null = role default). Never rename keys; keys the user can no longer open are skipped.
 - Document view: `DocView.vue` keeps data, saving, sheets and actions; `mobile/DocViewMobile.vue` only renders (one `m` object). The bar is cut to 1 soft + 1 main

@@ -262,9 +262,12 @@ def add_office_boot(boot, sections):
 	boot.update(
 		{
 			# ตัวเลือกบริษัท (กรองรายการ/ตัวเลข + บริษัทของเอกสารใหม่) เฉพาะบริษัทที่ผู้ใช้มีสิทธิ์
+			# (พนักงานที่อ่าน Company ไม่ได้ยังเปิด Home / อนุมัติได้)
 			"companies": frappe.get_list(
 				"Company", fields=["name", "abbr", "company_logo"], order_by="name asc", limit_page_length=0
-			),
+			)
+			if readable("Company")
+			else [],
 			"default_company": frappe.defaults.get_user_default("Company"),
 		}
 	)
@@ -297,6 +300,8 @@ def add_office_boot(boot, sections):
 
 
 def boot_data():
+	from consbiz.self_service import approve_rights
+
 	boot = store_app.boot_data()
 	can_work = {doctype: bool(frappe.has_permission(doctype, "read")) for doctype in WORK_DOCTYPES}
 	boot["can"].update(
@@ -322,8 +327,11 @@ def boot_data():
 	sections = site_sections(boot["can"])
 	office = office_sections()
 	add_office_boot(boot, office)
-	boot["sections"] = sections + office
-	add_apps(boot, {"site": sections, "office": office})
+	# อนุมัติ: หมวดของกลุ่มพนักงานที่อยู่ใน bundle นี้ (shared/approvals/section.js)
+	staff = self_sections()
+	boot["can"].update(approve_rights())
+	boot["sections"] = sections + office + [s for s in staff if s == "approve"]
+	add_apps(boot, {"site": sections, "office": office, "self": staff})
 	boot["desk"] = boot["desk"] or any(can_work.values()) or bool(office)
 	# เมนู ⋯ > ทำซ้ำ ของหัวฟอร์ม (consbiz/form_actions.py)
 	from consbiz import form_actions

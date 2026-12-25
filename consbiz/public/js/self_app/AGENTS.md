@@ -1,6 +1,6 @@
 # Self Service (`/conserp/self`) and approval inbox (`/conserp/approve`)
 
-Bundle `public/js/self_app/`, www `self.html`, sections `self` and `approve` in `_SELF_SECTIONS` of hooks.py.
+Bundle `public/js/self_app/`, www `self.html`, section `self` in `_SELF_SECTIONS` of hooks.py. The approval inbox moved to the main bundle on 2026-12-25 (below).
 APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py`. HR-side pages: `office_app/views/hr/AGENTS.md`.
 
 ## Security model
@@ -80,12 +80,15 @@ APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py
   (`Expense Claim Detail.custom_receipt`, viewed via `self_advance.receipt`). The company needs a Default Expense Claim Payable Account.
 - The employee advance account must be Receivable (HRMS finds paid amounts from Advance Payment Ledger Entry by account type).
 
-## Approval inbox (`/conserp/approve`, `approvals.py`, `views/ApproveInbox.vue`, 2026-11-11)
+## Approval inbox (`/conserp/approve`, `approvals.py`, `shared/approvals/ApproveInbox.vue`, 2026-11-11)
 
+- Lives in the main bundle (`site_app.bundle.js`, section/routes in `shared/approvals/section.js`, 2026-12-25) so Home ↔ inbox ↔ purchase document never reloads the page.
+  It still belongs to the "พนักงาน" group (`MODULE_META.self`, `section_apps.approve = "self"`). `self_service.boot_data` leaves it out of `sections`: Self Service only links to it.
+  The last list per menu is kept in memory (shown at once on return, then refreshed).
 - Only a collection point: each module can approve on its own pages with permission, using `shared/approvals/ApprovalSheet.vue` + `kinds.js` (KINDS/MODULES/`find_pending`).
 - Sub-menus = modules: `approve` = all, `approve-<module>` (e.g. `approve-hr`, `approve-purchase`); tabs = document kinds.
   Toggle pending / reviewed (31 days) at the right of the tab bar (mobile: above tabs).
-- `approvals.MODULES` must match `MODULES` in kinds.js. `get_inbox(module, quiet)` / `get_summary` return counts per module. New module: add MODULES + menu in `self_app/sections.js`.
+- `approvals.MODULES` must match `MODULES` in kinds.js. `get_inbox(module, quiet)` / `get_summary` return counts per module. New module: add MODULES + menu in `shared/approvals/section.js`.
 - Kinds = `KINDS` in approvals.py and ApproveInbox.vue: leave (`review_leave`, Leave Approver in project scope or HR) / check-in (`self_service.review_checkin`) /
   attendance request (`self_home.review_attendance_request`) / advances + clearances (`self_advance.review_*`).
 - Approvers are defined by Role only (leave/check-in = Leave Approver; advances/clearances = Expense Approver + Executive Approver).

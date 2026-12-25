@@ -45,8 +45,9 @@ app_include_js = [
 
 # แอป ConsERP: ทุกหมวดอยู่ระดับเดียวกันใต้ /conserp/<หมวด> (PWA ตัวเดียว scope /conserp)
 # หน้างาน + ออฟฟิศ = bundle เดียว (www/site.html, รวม 2026-11-17) Self Service แยก bundle (www/self.html)
-# bundle self_app (www/self.html): Self Service ของพนักงานทุกคน (consbiz/self_service.py) + โมดูลอนุมัติ (consbiz/approvals.py)
-_SELF_SECTIONS = ("self", "approve")
+# bundle self_app (www/self.html): Self Service ของพนักงานทุกคน (consbiz/self_service.py)
+# อนุมัติ (/conserp/approve) อยู่ bundle หลัก (2026-12-25) เปิดจาก Home ไม่ต้องโหลดหน้าใหม่
+_SELF_SECTIONS = ("self",)
 website_route_rules = [
 	# หน้าเข้าสู่ระบบในแอป (ต้องอยู่ก่อน /conserp/<path:app_path>)
 	{"from_route": "/conserp/login", "to_route": "conserp_login"},

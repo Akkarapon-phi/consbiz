@@ -64,6 +64,18 @@ class IntegrationTestApprovals(IntegrationTestCase):
 		self.assertEqual(self.as_user(EMPLOYEE, self_service.self_sections), ["self"])
 		self.assertRaises(frappe.PermissionError, self.as_user, OUTSIDER, approvals.get_inbox)
 
+	def test_inbox_is_in_main_app(self):
+		from consbiz import site_app
+
+		boot = self.as_user(APPROVER, site_app.boot_data)
+		self.assertIn("approve", boot["sections"])
+		self.assertTrue(boot["can"]["approve_leave"])
+		self.assertNotIn("approve", self.as_user(OUTSIDER, site_app.boot_data)["sections"])
+		# Self Service เห็นเป็นลิงก์ ไม่ใช่หมวดของตัวเอง
+		boot = self.as_user(APPROVER, self_service.boot_data)
+		self.assertNotIn("approve", boot["sections"])
+		self.assertIn("approve", [m["section"] for m in boot["modules"]])
+
 	def test_inbox_collects_leave_and_checkin(self):
 		name = self.apply()
 		# แจ้งลืมลงเวลาออกของเมื่อวาน (ไม่ต้องใช้ GPS)

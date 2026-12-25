@@ -82,18 +82,24 @@
 	</div>
 </template>
 
+<script>
+// รายการล่าสุดของแต่ละเมนู: กลับเข้ามาเห็นทันที แล้วโหลดของใหม่ทับ
+const cache = {};
+</script>
+
 <script setup>
 import { computed, inject, ref, watch } from "vue";
-import Icon from "../../shared/components/Icon.vue";
-import TopBar from "../../shared/components/TopBar.vue";
-import Skeleton from "../../shared/components/Skeleton.vue";
-import Empty from "../../shared/components/Empty.vue";
-import Segmented from "../../shared/components/Segmented.vue";
-import ApprovalSheet from "../../shared/approvals/ApprovalSheet.vue";
-import ListHead from "../../shared/components/ListHead.vue";
-import { doc_page_url, inbox_items, KINDS, kinds_of, MODULES } from "../../shared/approvals/kinds.js";
-import { use_wide } from "../../shared/table.js";
-import { boot, call, initials, money, show_error, state, tone } from "../../shared/api.js";
+import Icon from "../components/Icon.vue";
+import TopBar from "../components/TopBar.vue";
+import Skeleton from "../components/Skeleton.vue";
+import Empty from "../components/Empty.vue";
+import Segmented from "../components/Segmented.vue";
+import ApprovalSheet from "./ApprovalSheet.vue";
+import ListHead from "../components/ListHead.vue";
+import { inbox_items, KINDS, kinds_of, MODULES } from "./kinds.js";
+import { open_doc } from "../docs/kinds.js";
+import { use_wide } from "../table.js";
+import { boot, call, initials, money, replace_params, show_error, state, tone } from "../api.js";
 
 const reload_summary = inject("reload_summary");
 const params = state.route.params;
@@ -107,7 +113,7 @@ const history = computed(() => mode.value === "done");
 const module = state.route.view.startsWith("approve-") ? state.route.view.slice(8) : null;
 const page_title = module ? `อนุมัติ: ${MODULES[module]?.label || module}` : "อนุมัติทั้งหมด";
 
-const data = ref(null);
+const data = ref(cache[module || "all"] || null);
 const loading = ref(false);
 const wide = use_wide();
 const tab = ref("all");
@@ -122,31 +128,43 @@ const tabs = computed(() => [
 ]);
 const shown = computed(() => items.value.filter((i) => tab.value === "all" || i.kind === tab.value));
 
+let linked = false; // เปิดใบจากการแจ้งเตือนแล้ว
 async function load() {
 	loading.value = true;
+	const asked = mode.value;
 	try {
-		data.value = await call(history.value ? "consbiz.approvals.get_history" : "consbiz.approvals.get_inbox", { module });
-		if (params.name && !viewing.value) {
+		const result = await call(history.value ? "consbiz.approvals.get_history" : "consbiz.approvals.get_inbox", { module });
+		if (asked === "pending") cache[module || "all"] = result;
+		// สลับ รออนุมัติ/พิจารณาแล้ว ระหว่างโหลด: ทิ้งผลของโหมดเดิม
+		if (asked !== mode.value) return;
+		data.value = result;
+		if (params.name && !linked) {
+			linked = true;
 			const item = items.value.find((i) => i.row.name === params.name);
+			// กลับเข้าเมนูนี้อีกครั้งไม่ต้องเปิดใบเดิมซ้ำ
+			replace_params(state.route.view, {});
 			if (item) open(item);
 		}
 	} catch (error) {
+		if (asked !== mode.value) return;
 		show_error(error);
 		data.value ??= {};
 	} finally {
-		loading.value = false;
+		if (asked === mode.value) loading.value = false;
 	}
 }
 load();
+// กลับมาจากหน้าเอกสารที่เพิ่งอนุมัติ: ตัวเลขบนเมนูต้องตรงกับรายการ
+if (state.summaries.approve) reload_summary?.("approve");
 watch(mode, () => {
-	data.value = null;
+	data.value = (!history.value && cache[module || "all"]) || null;
 	tab.value = "all";
 	load();
 });
 
-// เอกสารจัดซื้อ: เปิดหน้าเอกสาร (อีก bundle) ชนิดอื่น: แผงรายละเอียด + อนุมัติในหน้านี้
+// เอกสารจัดซื้อ: เปิดหน้าเอกสารในหมวดของมัน ชนิดอื่น: แผงรายละเอียด + อนุมัติในหน้านี้
 const open = (item) => {
-	if (KINDS[item.kind].page) window.location.href = doc_page_url(item);
+	if (KINDS[item.kind].page) open_doc(item.kind, item.row.name);
 	else viewing.value = item;
 };
 

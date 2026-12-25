@@ -76,7 +76,7 @@ import { default_shortcuts, has_module, open_module, shortcut_groups, TODO_SECTI
 
 const SHOWN = 5;
 // งานจากแอปพนักงาน (คนละ bundle) AppShell ไม่ได้โหลดให้
-const REMOTE = { approve: "consbiz.approvals.get_summary", self: "consbiz.self_service.get_summary" };
+const REMOTE = { self: "consbiz.self_service.get_summary" };
 
 const open_company = inject("open_company_picker", null);
 const open_picker = inject("open_project_picker");
@@ -104,7 +104,7 @@ const loading = computed(() => sources.value.some((key) => !state.summaries[key]
 function badge(m) {
 	if (m.local) return module_badge(m, state);
 	const s = state.summaries[m.section];
-	return m.section === "approve" ? s?.total || 0 : (s?.missing_out || 0) + (s?.overdue_clearing || 0);
+	return (s?.missing_out || 0) + (s?.overdue_clearing || 0);
 }
 
 async function load_remote(key) {
