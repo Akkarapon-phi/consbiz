@@ -7,7 +7,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, getdate, nowdate
 
-from consbiz import approvals, hr_attendance, self_home
+from consbiz import approvals, hr_attendance, self_home, self_service
 from consbiz.tests.test_self_service import COMPANY, make_employee, set_roles
 
 EMPLOYEE = "home-emp@example.com"
