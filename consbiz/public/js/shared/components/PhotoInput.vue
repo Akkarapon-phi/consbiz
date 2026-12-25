@@ -10,7 +10,7 @@
 			</div>
 		</TransitionGroup>
 		<label v-if="modelValue.length < max" class="ss-photo-add">
-			<input type="file" accept="image/*" capture="environment" :multiple="max > 1" @change="add" />
+			<input type="file" accept="image/*" :capture="gallery ? undefined : 'environment'" :multiple="max > 1" @change="add" />
 			<Icon name="camera" :size="24" />
 			<span>{{ label }}</span>
 		</label>
@@ -26,6 +26,8 @@ const props = defineProps({
 	modelValue: { type: Array, default: () => [] },
 	max: { type: Number, default: 4 },
 	label: { type: String, default: "ถ่ายรูป" },
+	// true = ให้เลือกรูปที่มีอยู่แล้วได้ด้วย (ไม่บังคับเปิดกล้อง)
+	gallery: Boolean,
 });
 const emit = defineEmits(["update:modelValue"]);
 

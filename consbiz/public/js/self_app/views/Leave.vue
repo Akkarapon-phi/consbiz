@@ -3,7 +3,7 @@
      ใบที่ยังไม่พิจารณาถอนได้ (ลบ) จำนวนวันคำนวณที่ server (หักวันหยุดตามประเภทการลา) -->
 <template>
 	<div>
-		<TopBar title="ลา" no_project :back_to="lab_on ? 'self-requests' : undefined">
+		<TopBar title="ลา" no_project>
 			<template #actions>
 				<button
 					v-if="!wide"
@@ -203,7 +203,6 @@
 import { computed, reactive, ref, watch } from "vue";
 import Icon from "../../shared/components/Icon.vue";
 import KpiCard from "../../shared/components/KpiCard.vue";
-import { lab_on } from "../../shared/mobile/lab.js";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";
@@ -271,12 +270,13 @@ async function load() {
 		loading.value = false;
 	}
 }
-// ทางลัดจากหน้าแรก: /leave/new = เปิดฟอร์มขอลาทันที
+// /leave/new = เปิดฟอร์มขอลาทันที  /leave/<เลขที่> = เปิดใบนั้น (จากการแจ้งเตือน)
 const start_action = state.route.params.action;
 load().then(() => {
-	if (start_action !== "new") return;
+	if (!start_action) return;
 	replace_params("leave", {});
-	open_form();
+	if (start_action === "new") open_form();
+	else viewing.value = data.value.applications.find((r) => r.name === start_action) || null;
 });
 
 // ---------------------------------------------------------------- ฟอร์มขอลา

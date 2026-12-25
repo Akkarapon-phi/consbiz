@@ -3,7 +3,7 @@
      ผู้อนุมัติ = Role Expense Approver (โมดูลอนุมัติ หน้า approve) จ่ายเงิน/รับเงินคืน ฝ่ายบัญชีทำในระบบเต็ม -->
 <template>
 	<div>
-		<TopBar title="เบิกเงิน" no_project :back_to="lab_on ? 'self-requests' : undefined">
+		<TopBar title="เบิกเงิน" no_project>
 			<template #actions>
 				<button
 					v-if="!wide"
@@ -233,7 +233,6 @@ import { computed, inject, ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
 import ImageViewer from "../../shared/components/ImageViewer.vue";
 import KpiCard from "../../shared/components/KpiCard.vue";
-import { lab_on } from "../../shared/mobile/lab.js";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";
@@ -280,12 +279,17 @@ async function load() {
 		loading.value = false;
 	}
 }
-// ทางลัดจากหน้าแรก: /advances/<Salary Advance|Expense Advance|reimburse> = เปิดฟอร์มขอเบิกชนิดนั้นทันที
-const start_action = state.route.params.action;
+// /advances/<Salary Advance|Expense Advance|reimburse> = เปิดฟอร์มขอเบิกชนิดนั้นทันที
+// /advances/<advance|claim|clear>/<เลขที่> = เปิดใบเบิก / ใบเคลียร์ / ฟอร์มเคลียร์ของใบนั้น (จากการแจ้งเตือน)
+const { action: start_action, name: start_name } = state.route.params;
 load().then(() => {
 	if (!start_action) return;
 	replace_params("advances", {});
-	open_request(start_action);
+	const advance = data.value.advances.find((r) => r.name === start_name);
+	if (start_action === "claim") open_claim(data.value.claims.find((r) => r.name === start_name) || { name: start_name });
+	else if (start_action === "clear") advance?.can_clear && open_clear(advance);
+	else if (start_action === "advance") viewing.value = advance || null;
+	else open_request(start_action);
 });
 
 // ---------------------------------------------------------------- ขอเบิก / เคลียร์ (shared/components/AdvanceForms.vue)

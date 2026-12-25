@@ -97,7 +97,7 @@ const APP_PAGES = {
 	],
 	"Leave Application": [
 		{ section: "approve", view: "approve", args: {} },
-		{ section: "self", view: "leave", args: {}, no_name: true },
+		{ section: "self", view: "leave", args: {}, name_as: "action" },
 	],
 	// แจ้งมาทำงาน (self_home): เจ้าของเปิดภาพรวม (ปฏิทิน)
 	"Attendance Request": [
@@ -106,11 +106,11 @@ const APP_PAGES = {
 	],
 	"Employee Advance": [
 		{ section: "approve", view: "approve", args: {} },
-		{ section: "self", view: "advances", args: {}, no_name: true },
+		{ section: "self", view: "advances", args: { action: "advance" } },
 	],
 	"Expense Claim": [
 		{ section: "approve", view: "approve", args: {} },
-		{ section: "self", view: "advances", args: {}, no_name: true },
+		{ section: "self", view: "advances", args: { action: "claim" } },
 	],
 };
 
@@ -139,7 +139,7 @@ export async function open_document(doctype, name) {
 			return;
 		}
 	}
-	const args = page.no_name ? { ...page.args } : { ...page.args, name };
+	const args = page.no_name ? { ...page.args } : { ...page.args, [page.name_as || "name"]: name };
 	if (app.routes[page.view] && (!project || state.project?.name === project)) {
 		go(page.view, args);
 		return;

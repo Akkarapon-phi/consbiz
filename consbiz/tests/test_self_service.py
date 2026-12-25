@@ -441,6 +441,25 @@ class IntegrationTestSelfService(IntegrationTestCase):
 		self_service.delete_leave(doc.name)
 		self.assertFalse(frappe.db.exists("Leave Application", doc.name))
 
+	def test_leave_preview_matches_what_can_be_sent(self):
+		"""จำนวนวันและวันลาที่เหลือก่อนส่ง: ไม่พอ = enough เป็น False (ตรงกับที่ HRMS ไม่ให้ส่ง)"""
+		self.allocate()
+		day = add_days(nowdate(), 30)
+		frappe.set_user(self.user)
+		data = {"leave_type": "_Test Leave Type", "from_date": day, "to_date": day}
+		one = self_service.leave_preview(data)
+		self.assertEqual(one["days"], self_service.leave_days(data))
+		self.assertTrue(one["enough"])
+		self.assertGreater(one["balance"], 0)
+		long = {**data, "to_date": add_days(day, int(one["usable"]) + 60)}
+		self.assertFalse(self_service.leave_preview(long)["enough"])
+		self.assertRaises(frappe.ValidationError, self_service.apply_leave, long)
+
+	def test_leave_preview_without_allocation(self):
+		frappe.set_user(self.user)
+		out = self_service.leave_preview({"leave_type": "_Test Leave Type", "from_date": nowdate(), "to_date": nowdate()})
+		self.assertEqual((out["usable"], out["enough"]), (0, False))
+
 	def test_leave_type_without_allocation_is_rejected(self):
 		frappe.set_user(self.user)
 		self.assertRaises(

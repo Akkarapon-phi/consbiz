@@ -13,6 +13,12 @@ APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py
 - New phone look (`self_app/mobile/`, agreed "A" 2026-12-25), also in `/conserp/self` when the switch is on: `StaffHome` (check-in card, 4 shortcuts, week dots),
   `StaffCalendar`, `StaffRequests`, `StaffMe`, `StaffClock` (live camera in a circle, one button takes the photo and checks in). Bottom bar = home / calendar / requests / me;
   leave and advances sit under requests, pay and shift booking under me (`PARENT_TAB`). `looks.js` switches between old and new per view.
+- Leave / money / pay / shift pages (one-page forms, agreed "A" 2026-12-25): `leave` = form, `leave/<name>` = `StaffDoc`; `advances` = `StaffMoney`, `advances/<type>` = `StaffAdvance`,
+  `advances/reimburse` and `advances/clear/<name>` = `StaffBills` (photo first, then type + amount), `advances/advance|claim/<name>` = `StaffDoc`. `by_params` (`looks.js`) picks the page; the old views accept the same URLs.
+  Past documents are listed only in `StaffRequests`; shared data in `mobile/store.js`. Pay and shift logic: `pay.js`, `dayoff.js` (used by both looks).
+- Days and balance before sending come from `self_service.leave_preview` (balance for the chosen dates, same rule as HRMS `validate_balance_leaves`), never from today's balance.
+- `tab.menu_only` = `when` only hides the menu item; the page still opens by URL. Without it, `parse_path` sends direct links (notifications, reload) to the home page. While hidden it counts as a sub page (`is_tab`): no bottom menu, so forms only have their send bar.
+- Frappe's esbuild has no `defineModel`: use props + emits.
 - Logic lives in `attendance.js` (`use_attendance`), sheets in `views/AttendanceSheets.vue`, shared by the old `Checkin.vue` and the new pages. `light` skips the year totals (slow).
 - Pay amounts are hidden until the user taps the eye (new look, when never chosen before).
 - Push: each app registers its own service worker scope; `web_push.app_for` picks one app per notification (own HR documents → staff app, the rest → ConsERP; no device there = the other one).

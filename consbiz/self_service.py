@@ -744,6 +744,32 @@ def leave_days(data):
 	)
 
 
+@frappe.whitelist()
+def leave_preview(data):
+	"""ก่อนส่งใบลา: {days, balance, usable, enough} วันลาที่เหลือคิดตามวันที่ที่ขอ (ปีหน้าใช้วันลาของปีหน้า) กติกาเดียวกับ validate_balance_leaves ของ HRMS
+	balance = วันลาที่เหลือ (None = ลาไม่รับค่าจ้าง) usable = ที่ใช้ได้จริงช่วงนั้น (ไม่เกินวันที่เหลือก่อนวันลาหมดอายุ)"""
+	from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
+
+	employee = my_employee()
+	values = clean_leave(data)
+	days = flt(leave_days(data))
+	if frappe.db.get_value("Leave Type", values.leave_type, "is_lwp"):
+		return {"days": days, "balance": None, "usable": None, "enough": True}
+	left = get_leave_balance_on(
+		employee.name,
+		values.leave_type,
+		values.from_date,
+		values.to_date,
+		consider_all_leaves_in_the_allocation_period=True,
+		for_consumption=True,
+	)
+	usable = flt(left.get("leave_balance_for_consumption"))
+	enough = usable > 0 and usable >= days
+	if not enough:
+		enough = bool(frappe.db.get_value("Leave Type", values.leave_type, "allow_negative"))
+	return {"days": days, "balance": flt(left.get("leave_balance")), "usable": usable, "enough": enough}
+
+
 @frappe.whitelist(methods=["POST"])
 def apply_leave(data, files=None):
 	"""ส่งใบลา (Leave Application สถานะ Open) อนุมัติได้ทุกคนที่มี Role APPROVER_ROLE ในขอบเขต (approvers_of)

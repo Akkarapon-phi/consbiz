@@ -3,7 +3,7 @@
      ปุ่มตา = ซ่อนตัวเลข (จำในเครื่อง) API consbiz.self_home.get_pay / self_service.get_slip -->
 <template>
 	<div>
-		<TopBar title="เงินเดือน" no_project :back_to="lab_on ? 'self-me' : undefined">
+		<TopBar title="เงินเดือน" no_project>
 			<template #actions>
 				<button type="button" class="ss-icon-btn" :aria-label="hidden ? 'แสดงตัวเลข' : 'ซ่อนตัวเลข'" @click="toggle_hidden">
 					<Icon :name="hidden ? 'eye' : 'ban'" :size="20" />
@@ -101,142 +101,19 @@
 			</template>
 		</div>
 
-		<Sheet :open="!!slip" :title="slip ? period(slip) : ''" :subtitle="slip?.name" @close="slip = null">
-			<Skeleton v-if="slip && !slip.earnings" :rows="2" />
-			<template v-else-if="slip">
-				<h2 class="ss-section-title">รายรับ</h2>
-				<div class="ss-facts">
-					<div v-for="r in slip.earnings" :key="r.component" class="ss-fact">
-						<span>{{ r.component }}</span><b>{{ money(r.amount) }}</b>
-					</div>
-					<div class="ss-fact"><span>รวมรายรับ</span><b>{{ money(slip.gross_pay) }}</b></div>
-				</div>
-				<template v-if="slip.deductions.length">
-					<h2 class="ss-section-title">รายการหัก</h2>
-					<div class="ss-facts">
-						<div v-for="r in slip.deductions" :key="r.component" class="ss-fact">
-							<span>{{ r.component }}</span><b>{{ money(r.amount) }}</b>
-						</div>
-						<div class="ss-fact"><span>รวมรายการหัก</span><b>{{ money(slip.total_deduction) }}</b></div>
-					</div>
-				</template>
-				<div class="ss-facts">
-					<div class="ss-fact">
-						<span>รับสุทธิ</span><b class="ss-slip-net">{{ money(slip.rounded_total || slip.net_pay) }} บาท</b>
-					</div>
-					<div class="ss-fact">
-						<span>วันทำงาน</span><b>{{ num(slip.payment_days) }} / {{ num(slip.total_working_days) }} วัน</b>
-					</div>
-				</div>
-			</template>
-			<template v-if="slip?.html_url || slip?.pdf_url" #footer>
-				<button type="button" class="ss-btn ss-btn--primary ss-btn--block ss-btn--lg" @click="printer?.print()">
-					<Icon name="printer" :size="18" />
-					<span>พิมพ์สลิป</span>
-				</button>
-			</template>
-		</Sheet>
-
-		<DocPrint
-			v-if="slip?.html_url || slip?.pdf_url"
-			ref="printer"
-			doctype="Salary Slip"
-			:name="slip.name"
-			title="สลิปเงินเดือน"
-			:html_url="slip.html_url"
-			:pdf_url="slip.pdf_url"
-		/>
+		<SlipSheet :slip="slip" :period="period" @close="slip = null" />
 	</div>
 </template>
 
 <script setup>
-import { ref } from "vue";
 import Icon from "../../shared/components/Icon.vue";
 import KpiCard from "../../shared/components/KpiCard.vue";
-import { lab_on } from "../../shared/mobile/lab.js";
 import TopBar from "../../shared/components/TopBar.vue";
 import Skeleton from "../../shared/components/Skeleton.vue";
 import Empty from "../../shared/components/Empty.vue";
-import Sheet from "../../shared/components/Sheet.vue";
-import DocPrint from "../../shared/docs/DocPrint.vue";
-import { call, money, num, show_error, thai_date } from "../../shared/api.js";
+import SlipSheet from "./SlipSheet.vue";
+import { money, thai_date } from "../../shared/api.js";
+import { use_pay } from "../pay.js";
 
-const API = "consbiz.self_service.";
-const MONTHS = [
-	"มกราคม",
-	"กุมภาพันธ์",
-	"มีนาคม",
-	"เมษายน",
-	"พฤษภาคม",
-	"มิถุนายน",
-	"กรกฎาคม",
-	"สิงหาคม",
-	"กันยายน",
-	"ตุลาคม",
-	"พฤศจิกายน",
-	"ธันวาคม",
-];
-
-const data = ref(null);
-const HIDE_KEY = "consbiz.self.pay.hidden";
-const hidden = ref(read_hidden());
-
-function read_hidden() {
-	try {
-		// มือถือแบบใหม่ / แอพพนักงาน: ยังไม่เคยเลือก = ซ่อนไว้ก่อน
-		const saved = localStorage.getItem(HIDE_KEY);
-		return saved ? saved === "1" : lab_on.value;
-	} catch {
-		return false;
-	}
-}
-function toggle_hidden() {
-	hidden.value = !hidden.value;
-	try {
-		localStorage.setItem(HIDE_KEY, hidden.value ? "1" : "0");
-	} catch {
-		// เก็บในเครื่องไม่ได้ = ใช้ได้เฉพาะรอบนี้
-	}
-}
-const amount = (value, short = false) => (hidden.value ? "•••••" : money(value, { short }));
-const change_text = (diff) => {
-	const pct = data.value?.current?.base ? (diff / (data.value.current.base - diff)) * 100 : 0;
-	return `${diff >= 0 ? "+" : "−"}${money(Math.abs(diff))}${pct ? ` (${Math.abs(pct).toFixed(1)}%)` : ""}`;
-};
-const loading = ref(false);
-const slip = ref(null);
-const printer = ref(null);
-
-// งวดเต็มเดือน = "พฤศจิกายน 2569" ไม่เต็มเดือน = ช่วงวันที่
-function period(row) {
-	const [y, m, d] = String(row.start_date).split("-").map(Number);
-	const end = new Date(y, m, 0).getDate();
-	if (d === 1 && row.end_date === `${y}-${String(m).padStart(2, "0")}-${end}`)
-		return `${MONTHS[m - 1]} ${y + 543}`;
-	return `${thai_date(row.start_date)} – ${thai_date(row.end_date, { year: true })}`;
-}
-
-async function load() {
-	loading.value = true;
-	try {
-		data.value = await call("consbiz.self_home.get_pay");
-	} catch (error) {
-		show_error(error);
-		data.value ??= { current: null, previous: null, upcoming: [], ytd: {}, last_year: {}, slips: [], year: new Date().getFullYear() };
-	} finally {
-		loading.value = false;
-	}
-}
-load();
-
-async function open(row) {
-	slip.value = { ...row };
-	try {
-		const detail = await call(`${API}get_slip`, { name: row.name });
-		if (slip.value?.name === row.name) slip.value = detail;
-	} catch (error) {
-		show_error(error);
-		slip.value = null;
-	}
-}
+const { data, hidden, toggle_hidden, amount, change_text, loading, slip, period, load, open } = use_pay();
 </script>

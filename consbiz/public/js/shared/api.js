@@ -403,9 +403,9 @@ export function parse_path(pathname = location.pathname) {
 		view = app.sections[section].home;
 		offset = 0;
 	}
-	// เมนูที่ไม่มีสิทธิ์ (tab.when) เปิดจาก URL ตรงไม่ได้
+	// เมนูที่ไม่มีสิทธิ์ (tab.when) เปิดจาก URL ตรงไม่ได้ (tab.menu_only = when แค่ซ่อนจากเมนู หน้ายังเปิดได้)
 	const tab = app.sections[section].tabs.find((t) => t.view === view);
-	if (tab?.when && !tab.when(boot)) {
+	if (tab?.when && !tab.menu_only && !tab.when(boot)) {
 		view = app.sections[section].home;
 		offset = parts.length;
 	}

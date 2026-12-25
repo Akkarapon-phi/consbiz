@@ -100,4 +100,5 @@ export function section_for(view, params = {}) {
 	const group = group_of(state.section);
 	return ok.find((key) => group_of(key) === group) || ok[0] || route.section;
 }
-export const is_tab = (view) => app.sections[section_of(view)].tabs.some((t) => t.view === view);
+// เมนูที่ซ่อนอยู่ตอนนี้ (menu_only เช่น ลา/เบิกเงิน ในมือถือแบบใหม่) = หน้าย่อย: ไม่มีเมนูล่าง ไม่จำเป็นเมนูล่าสุด
+export const is_tab = (view) => app.sections[section_of(view)].tabs.some((t) => t.view === view && !(t.menu_only && !t.when()));
