@@ -31,8 +31,8 @@ def suggest_document_no(document_no, company, name=None):
 
 class LetterIn(Document):
 	def before_insert(self):
-		# ฉบับแก้ไข/สำเนาของหนังสือที่ปิดเรื่องแล้ว = เริ่มเรื่องใหม่
-		if self.status == "เสร็จสิ้น":
+		# ฉบับแก้ไข/สำเนาของหนังสือที่ปิดเรื่องแล้ว (มีวันที่เสร็จสิ้นติดมา) = เริ่มเรื่องใหม่
+		if self.status == "เสร็จสิ้น" and (self.complete_date or self.amended_from):
 			self.status = "รอเสนอ"
 			self.complete_date = None
 
