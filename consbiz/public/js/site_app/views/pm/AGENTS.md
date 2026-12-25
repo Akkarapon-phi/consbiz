@@ -14,6 +14,9 @@ Domain rules (schedule, baselines, structure, resources): `consbiz/consbiz/docty
   the choice is remembered per CM in `consbiz.planner.settings`; if the remembered set no longer exists, `active_baseline` is used.
 - Detail panel open state is separate from the selected task; open with the button in "แผนงาน", double-click, or Enter on the focused row.
   Narrow screens use a Sheet that still allows picking other tasks.
+- Phones (both looks, page and editor): portrait shows one task-name column (2 lines, no WBS), landscape WBS + name; never hide the task column.
+  No names on bars, monthly scale by default, tapping a group folds it, tapping a task turns the status bar into that task + "รายละเอียด".
+  Height up to 480px: collapsed tools, status bar and bottom menu are hidden so the Gantt gets the space.
 - State/edits/Undo/autosave = `planner/planner.js` (computed with `construction_management/schedule.js`, APIs `get_schedule_data` / `save_tasks` like desk Gantt).
   Logic changes in desk `App.vue` must be mirrored in `planner.js`.
 - Table + Gantt = `planner/PlanSheet.vue` (one scroll box, table sticky left, drag bars with mouse, touch taps select a task).

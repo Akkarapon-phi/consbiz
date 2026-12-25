@@ -167,7 +167,7 @@ export const ROUTES = {
 	// แผนงาน
 	pm: { section: "pm", params: [] },
 	"pm-info": { section: "pm", params: [] },
-	// mode = gantt: มือถือแบบใหม่เปิดตาราง Gantt (ปกติเป็นรายการงาน) จอใหญ่ไม่ใช้
+	// mode = list: มือถือแบบใหม่เปิดเป็นรายการงาน (ปกติเป็น Gantt) จอใหญ่ไม่ใช้
 	plan: { section: "pm", params: ["mode"] },
 	// แก้แผนงาน (Gantt ของระบบเต็มใน iframe) cm = ชื่อ Construction Management (ว่าง = ของโครงการที่เลือก)
 	"plan-edit": { section: "pm", params: ["cm"] },

@@ -92,11 +92,6 @@ a.ss-btn--soft {
 .ss-planner > .ss-project-bar {
 	flex: none;
 }
-/* มือถือแนวตั้ง: Gantt เต็มจอ ไม่มีตาราง */
-.pl-scroll.no-grid .pl-head-cells,
-.pl-scroll.no-grid .pl-cells {
-	display: none;
-}
 .ss-planner,
 .pl-board-host {
 	--pl-plan: var(--ss-brand);
@@ -1579,11 +1574,6 @@ a.ss-btn--soft {
 	font-weight: 600;
 	white-space: nowrap;
 }
-.no-grid .pl-foot-label {
-	align-self: flex-start;
-	justify-content: flex-start;
-	min-width: 130px;
-}
 /* Baseline (ตัวเทียบหลัก) = สีหมวด จริง = เขียว แผนปัจจุบัน = สีรอง รายช่วงพื้นอ่อน สะสมพื้นเข้มกว่าและป้ายสีเต็ม */
 .pl-foot-label.is-baseline,
 .pl-foot-row.is-baseline {
@@ -2145,6 +2135,54 @@ a.ss-btn--soft {
 	}
 	.pl-statusbar {
 		gap: 12px;
+	}
+	/* ชื่องาน 2 บรรทัด */
+	.pl-scroll.is-compact .pl-cell.col-item_name {
+		padding-right: 6px;
+	}
+	.pl-scroll.is-compact .pl-name {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		line-height: 1.4;
+	}
+	.pl-scroll.is-compact .pl-dot {
+		margin: 0 6px 0 4px;
+	}
+	.pl-scroll.is-compact .pl-caret {
+		margin-right: 0;
+	}
+	.pl-scroll.is-compact .pl-marks {
+		display: none;
+	}
+	.pl-picked {
+		gap: 8px;
+	}
+	.pl-picked > span {
+		flex: 1;
+		min-width: 0;
+	}
+	.pl-picked :is(b, small) {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+}
+/* มือถือแนวนอน: ที่สูงมีน้อย ให้ Gantt ก่อน (แถบเครื่องมือกางได้จากปุ่มลูกศร) */
+@media (max-height: 480px) {
+	.pl-tools.is-collapsed,
+	.pl-statusbar:not(.pl-picked) {
+		display: none;
+	}
+}
+@media (max-height: 480px) and (max-width: 767px) {
+	.ss-app:has(> .ss-stage > .ss-view.ss-planner) .ss-nav {
+		display: none;
+	}
+	.ss-app.has-nav .ss-stage > .ss-view.ss-planner {
+		padding-bottom: var(--pl-gap);
 	}
 }
 /* เมนูคอลัมน์: ที่จับลากย้าย + ช่องติ๊กเปิด-ปิด */

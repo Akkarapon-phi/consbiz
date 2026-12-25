@@ -8,11 +8,12 @@
 		<TopBar
 			:title="readonly ? 'แผนงาน' : 'แก้ไขแผนงาน'"
 			:subtitle="p.data?.project_name || state.project?.project_name"
-			:back_to="readonly ? back_to : 'plan'"
+			:back_to="readonly ? undefined : 'plan'"
 			:no_project="!readonly"
 		>
 			<template #actions>
 				<template v-if="readonly">
+					<slot name="actions" />
 					<!-- มีแถวแท็บ = ปุ่มอยู่ขวาของแท็บ ไม่มีแผนงาน (ไม่มีแถวแท็บ) ยังต้องโหลดใหม่ได้ -->
 					<button
 						v-if="error"
@@ -320,7 +321,7 @@
 							/>
 						</div>
 						<div class="pl-group" role="group" aria-label="แสดงบนแถบ">
-							<template v-for="toggle in TOGGLES" :key="toggle.key">
+							<template v-for="toggle in toggles" :key="toggle.key">
 								<SplitButton
 									v-if="toggle.key === 'baseline'"
 									:label="toggle.label"
@@ -385,7 +386,13 @@
 				</Transition>
 			</div>
 
-			<footer v-if="p.data" class="pl-statusbar">
+			<!-- มือถือ: เลือกงานแล้วแถบล่างบอกงานนั้น พร้อมปุ่มเปิดรายละเอียด -->
+			<footer v-if="picked" class="pl-statusbar pl-picked">
+				<span><b>{{ picked.item_name }}</b><small>{{ picked.wbs }} · จริง {{ pct_of(picked, "actual_pct") }}% แผน {{ pct_of(picked, "plan_pct") }}%</small></span>
+				<button type="button" class="ss-btn ss-btn--primary" @click="open_task(picked)">รายละเอียด</button>
+				<button type="button" class="ss-icon-btn" aria-label="เลิกเลือกงาน" @click="selected = null"><Icon name="x" :size="18" /></button>
+			</footer>
+			<footer v-else-if="p.data" class="pl-statusbar">
 				<span><b>{{ s.tasks }}</b> งาน</span>
 				<span v-if="settings.show.critical" class="is-rose"><b>{{ s.critical }}</b> วิกฤต</span>
 				<span :class="{ 'is-amber': s.late }"><b>{{ s.late }}</b> ช้ากว่าแผน</span>
@@ -507,8 +514,6 @@ import { from_day, today } from "../../../construction_management/schedule.js";
 const props = defineProps({
 	params: { type: Object, default: () => ({}) },
 	readonly: Boolean,
-	// มือถือแบบใหม่: Gantt เป็นหน้าย่อยของรายการงาน (mobile/PmPlan.vue)
-	back_to: String,
 });
 
 const STORAGE = "consbiz.planner.settings";
@@ -537,6 +542,8 @@ const TOGGLES = [
 	{ key: "split", label: "% แผนที่แบ่ง", icon: "hash" },
 	{ key: "progress", label: "% แผน/จริงท้ายแถบ", icon: "pin" },
 ];
+// มือถือมีคอลัมน์ชื่องานแล้ว ไม่มีชื่อบนแถบ
+const toggles = computed(() => (sheet.value?.compact ? TOGGLES.filter((t) => t.key !== "labels") : TOGGLES));
 const OPTIONAL_COLUMNS = ["boq_wbs", "start_date", "end_date", "duration", "predecessors", "plan_pct", "actual_pct", "diff", "status", "total_float"];
 
 const filter = ref("all");
@@ -565,7 +572,8 @@ function saved_visibility(key, selections) {
 }
 const settings = reactive({
 	tab: "plan",
-	scale: "week",
+	// มือถือเห็นรายเดือนก่อน ช่องรายสัปดาห์กว้างจนเห็นได้แค่ 2 สัปดาห์
+	scale: window.innerWidth < 768 ? "month" : "week",
 	zoom: 1,
 	level: null,
 	columns: [...DEFAULT_COLUMNS],
@@ -626,6 +634,8 @@ const on_wide = () => (wide.value = wide_query.matches);
 
 const selected_task = computed(() => (selected.value && p.by_name.get(selected.value)) || null);
 const inspector_task = computed(() => (inspector_open.value && settings.tab !== "print" ? selected_task.value : null));
+const picked = computed(() => (sheet.value?.compact && settings.tab !== "print" && !inspector_open.value ? selected_task.value : null));
+const pct_of = (task, key) => (p.metrics.get(task.name)?.[key] || 0).toFixed(1);
 const side_task = computed(() => (wide.value ? inspector_task.value : null));
 watch(selected_task, (task) => {
 	if (!task) close_inspector();

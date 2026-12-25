@@ -1,8 +1,8 @@
-<!-- แผนงานบนมือถือ: รายการงานตามหมวด พร้อมจริงเทียบแผน แตะดูรายละเอียด ตาราง Gantt เต็มอยู่ที่ /pm/plan/gantt (ปุ่มขวาบน) -->
+<!-- แผนงานบนมือถือ: เปิดมาเป็น Gantt พร้อมคอลัมน์งาน (PlanEdit แบบดูอย่างเดียว) รายการงานตามหมวดอยู่ที่ /pm/plan/list (ปุ่มขวาบน) -->
 <template>
-	<PlanEdit v-if="gantt" readonly :params="{}" back_to="plan" />
+	<PlanEdit v-if="!list" readonly :params="{}"><template #actions><button type="button" class="ss-icon-btn" aria-label="ดูแบบรายการ" title="ดูแบบรายการ" @click="go('plan', { mode: 'list' })"><Icon name="list" :size="21" /></button></template></PlanEdit>
 	<div v-else>
-		<TopBar title="แผนงาน"><template #actions><button type="button" class="ss-icon-btn" aria-label="ดูแบบ Gantt" title="ดูแบบ Gantt" @click="go('plan', { mode: 'gantt' })"><Icon name="gantt" :size="21" /></button></template></TopBar>
+		<TopBar title="รายการงาน" back_to="plan"><template #actions><button type="button" class="ss-icon-btn" aria-label="ดูแบบ Gantt" title="ดูแบบ Gantt" @click="go('plan')"><Icon name="gantt" :size="21" /></button></template></TopBar>
 		<div class="m-page">
 			<div class="m-body st-tight"><FindBox v-model="txt" label="ชื่องาน หรือ WBS" /></div>
 			<div v-if="data" class="m-tabrow"><div class="m-tabs" role="tablist" aria-label="กรองงาน"><button v-for="f in FILTERS" :key="f.value" type="button" role="tab" :aria-selected="filter === f.value" :class="{ 'is-active': filter === f.value }" @click="filter = f.value">{{ f.label }}<span>{{ num(tasks.filter(f.test).length) }}</span></button></div></div>
@@ -38,7 +38,7 @@ import { call, go, num, show_error, state, thai_date, today } from "../../shared
 import { matches } from "../../shared/table.js";
 import { TASK_TONE, pct } from "./work.js";
 
-const gantt = state.route.params.mode === "gantt";
+const list = state.route.params.mode === "list";
 const LATE = ["behind", "not_started", "overdue"];
 const now = today();
 const FILTERS = [
@@ -104,5 +104,5 @@ async function load() {
 		loading.value = false;
 	}
 }
-if (!gantt) load();
+if (list) load();
 </script>

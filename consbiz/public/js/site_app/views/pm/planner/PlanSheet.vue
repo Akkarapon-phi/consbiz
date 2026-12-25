@@ -7,7 +7,7 @@
 	<div
 		ref="scroller"
 		class="pl-scroll"
-		:class="{ 'is-dragging': drag.task, 'is-compact': compact, 'is-resizing': resizing, 'no-grid': hide_grid }"
+		:class="{ 'is-dragging': drag.task, 'is-compact': compact, 'is-resizing': resizing }"
 		:style="{ '--grid-w': `${grid_w}px`, '--grid-x': `${grid_x}px`, '--row-h': `${ROW_H}px` }"
 	>
 		<div class="pl-sheet" :style="{ width: `${grid_w + timeline_w}px` }">
@@ -160,7 +160,7 @@
 							@click="start_edit(task, col, $event)"
 						>
 							<template v-if="col.key === 'item_name'">
-								<span class="pl-indent" :style="{ width: `${(task.indent || 0) * 16}px` }"></span>
+								<span class="pl-indent" :style="{ width: `${(task.indent || 0) * (compact ? 6 : 16)}px` }"></span>
 								<button
 									v-if="task.is_group"
 									type="button"
@@ -275,14 +275,14 @@
 								</template>
 							</div>
 							<span
-								v-if="show.labels || show.progress || drag.task === task"
+								v-if="(show.labels && !compact) || show.progress || drag.task === task"
 								class="pl-label"
 								:class="{ 'is-group': task.is_group }"
 								:style="{ left: `${x(bar(task).end + 1) + 6}px` }"
 							>
 								<template v-if="drag.task === task">{{ drag_hint }}</template>
 								<template v-else>
-									<span v-if="show.labels">{{ task.item_name }}</span>
+									<span v-if="show.labels && !compact">{{ task.item_name }}</span>
 									<span v-if="show.progress" class="pl-pill" :class="`tone-${metric(task).status.tone}`">
 										<span class="is-plan">แผน {{ metric(task).plan_pct.toFixed(3) }}%</span>
 										<span class="is-actual">จริง {{ metric(task).actual_pct.toFixed(3) }}%</span>
@@ -401,16 +401,15 @@ const scroller = ref(null);
 const editor = ref(null);
 const today_day = today();
 
-// มือถือ: เหลือ WBS + ชื่องาน (แก้ในแผงงาน)
+// มือถือ: เหลือ WBS + ชื่องาน (แก้ในแผงงาน) แนวตั้งเหลือชื่องานคอลัมน์เดียว 2 บรรทัด ให้ Gantt ได้ที่มากกว่าครึ่งจอ
 const narrow = window.matchMedia("(max-width: 767px)");
 const compact = ref(narrow.matches);
 const on_narrow = () => (compact.value = narrow.matches);
 const curve_visible = computed(() => show.value.curve ?? !compact.value);
 const summary_visible = computed(() => show.value.summary ?? !compact.value);
-// มือถือแนวตั้ง: ไม่มีตาราง Gantt เต็มจอ (ชื่องานอยู่ท้ายแถบ) แตะแถว = เลือกงาน / ย่อ-ขยายกลุ่ม
 const portrait = window.matchMedia("(max-width: 767px) and (orientation: portrait)");
-const hide_grid = ref(portrait.matches);
-const on_portrait = () => (hide_grid.value = portrait.matches);
+const upright = ref(portrait.matches);
+const on_portrait = () => (upright.value = portrait.matches);
 
 // คอลัมน์ WBS พอดีเลขที่ยาวที่สุด (เลข 6.8px จุด 3px ที่ตัวอักษร 11px) ลากเองแล้วใช้ค่าที่ลาก
 const wbs_w = computed(() => {
@@ -425,8 +424,7 @@ const wbs_w = computed(() => {
 	return Math.max(42, Math.ceil(longest) + 18);
 });
 const base_columns = computed(() => {
-	if (hide_grid.value) return [];
-	const keys = compact.value ? ["wbs", "item_name"] : props.settings.columns;
+	const keys = upright.value ? ["item_name"] : compact.value ? ["wbs", "item_name"] : props.settings.columns;
 	return keys
 		.filter((key) => ALL_COLUMNS[key])
 		.map((key) => {
@@ -831,7 +829,7 @@ function select_row(task, event) {
 }
 
 function on_track_click(task, event) {
-	if (hide_grid.value && task.is_group && !event.shiftKey) toggle(task);
+	if (compact.value && task.is_group && !event.shiftKey) toggle(task);
 	select_row(task, event);
 }
 
@@ -846,6 +844,7 @@ function on_row_click(task, event) {
 		return;
 	}
 	if (event.target.closest(".pl-cell.is-editable, button, input")) return;
+	if (compact.value && task.is_group) toggle(task);
 	select_row(task, event);
 	// เลือกจากตาราง: เลื่อน Gantt ไปที่แถบของงาน (ถ้ายังไม่เห็น)
 	reveal_bar(task);
@@ -950,5 +949,5 @@ onBeforeUnmount(() => {
 
 const is_collapsed = (task) => collapsed.has(task.name);
 
-defineExpose({ filtered_names, set_level, collapse_done, scroll_to_day, scroll_to_task, toggle, is_collapsed, curve_visible, summary_visible });
+defineExpose({ filtered_names, set_level, collapse_done, scroll_to_day, scroll_to_task, toggle, is_collapsed, curve_visible, summary_visible, compact });
 </script>

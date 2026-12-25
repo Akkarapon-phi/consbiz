@@ -49,7 +49,7 @@ Plan editor: `views/pm/AGENTS.md`. Store/stock: `views/store/AGENTS.md`. Purchas
   only for users who can see the cost budget (`site_app.can_view_finance` = CM permlevel 1).
 - The `pm` summary is `lazy`: loaded only when the section opens.
 
-- New phone look (2026-12-25, `site_app/mobile/Pm*.vue`): `plan` = task list per top-level group (`site_app.get_plan`), the Gantt table is `/conserp/pm/plan/gantt`. `PmDocs.vue`, `Lookahead.vue` and the
+- New phone look (2026-12-25, `site_app/mobile/Pm*.vue`): `plan` = the Gantt with a task-name column (user's choice 2026-12-25), the task list per top-level group (`site_app.get_plan`) is `/conserp/pm/plan/list`, icon top right. `PmDocs.vue`, `Lookahead.vue` and the
   resource tables render phone parts with one `m` object or `PmStuff.vue` rows on `lab_on`. Finance, project info and the resource Gantt/monthly tables keep the old layout with CSS only.
   `tab.phone_last` moves a menu into "อื่นๆ", `tab.phone_label` is a short name for the bottom bar (both only in the new look).
 
