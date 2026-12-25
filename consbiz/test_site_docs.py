@@ -105,6 +105,23 @@ class IntegrationTestSiteDocs(IntegrationTestCase):
 		self.assertEqual(board["late"]["count"], 0)
 		self.assertEqual(len(board["months"]), site_docs.TREND_MONTHS)
 
+	def test_sales_dashboard(self):
+		today = frappe.utils.getdate()
+
+		def invoice(name, due_in, total, left):
+			due = frappe.utils.add_days(today, due_in)
+			return frappe._dict(name=name, party="A", project=None, grand_total=total, amount=left, due=due)
+
+		unpaid = [invoice("late", -1, 100, 100), invoice("today", 0, 200, 50), invoice("next", 7, 100, 50)]
+		months = [frappe._dict(date=today, grand_total=300), frappe._dict(date=today, grand_total=-100)]
+		with patch.object(site_docs.frappe, "get_list", side_effect=[unpaid, months]):
+			board = site_docs.get_sales_dashboard(scope="all")
+		# 7 วันนับรวมวันนี้: ใบที่เลยกำหนดและครบกำหนดอีก 7 วันไม่อยู่ในการ์ด
+		self.assertEqual([r.name for r in board["collections"]], ["today"])
+		self.assertEqual(board["received"], 50)
+		self.assertEqual(len(board["months"]), site_docs.TREND_MONTHS)
+		self.assertEqual(board["months"][-1], {"month": str(today)[:7], "amount": 200})
+
 	def test_view_items_have_quantity_and_price(self):
 		# เดิมใบขอซื้อ/แจ้งหนี้/เอกสารขายได้ช่องของ Item master แทน จำนวนกับราคาจึงหาย
 		from erpnext.buying.doctype.purchase_order.purchase_order import make_purchase_invoice

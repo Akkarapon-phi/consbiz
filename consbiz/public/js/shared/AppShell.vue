@@ -480,8 +480,8 @@ const tabs = computed(() => {
 const group_members = (group) => all_tabs.value.filter((t) => t.group === group);
 const group_label = (group) => section.value?.groups?.[group]?.label || "";
 const group_sheet = ref(null);
-// แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰)
-const nav_look = (tab) => (lab_on.value && !home_nav.value && state.section !== "self" && tab.view === section.value.home ? { label: "Dashboard", icon: "chart", ...section.value.phone_home } : lab_on.value && tab.phone_label ? { ...tab, label: tab.phone_label } : tab);
+// แบบใหม่: หน้าแรกของโมดูล = Dashboard (Home ของแอปอยู่ใน ☰) หมวดที่เปิดมาเป็นรายการคงชื่อเมนูเดิม
+const nav_look = (tab) => (lab_on.value && !home_nav.value && state.section !== "self" && tab.view === section.value.home && (tab.icon === "home" || section.value.phone_home) ? { label: "Dashboard", icon: "chart", ...section.value.phone_home } : lab_on.value && tab.phone_label ? { ...tab, label: tab.phone_label } : tab);
 function tap_nav(tab) {
 	if (tab.run) tab.run();
 	else if (tab.view === MORE) more_open.value = true;

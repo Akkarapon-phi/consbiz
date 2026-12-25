@@ -26,6 +26,7 @@ PAGE = 30
 SOON_DAYS = 7
 
 PO_RECEIVE = {"docstatus": 1, "status": ("in", ("To Receive and Bill", "To Receive"))}
+SO_DELIVER = {"docstatus": 1, "status": ("in", ("To Deliver and Bill", "To Deliver"))}
 
 # kind → ค่าของเอกสาร (todo = รอดำเนินการ ต่อจากเอกสารนี้)
 # tabs = แท็บเพิ่มของรายการแบบมือถือใหม่ (late = เพิ่มเงื่อนไขเลยกำหนดให้เอง ใน list_filters)
@@ -89,6 +90,7 @@ DOCS = {
 		"amount": "grand_total",
 		"progress": ("per_delivered", "per_billed"),
 		"todo": {"docstatus": 1, "status": ("in", ("To Deliver and Bill", "To Deliver", "To Bill"))},
+		"tabs": {"late": SO_DELIVER},
 	},
 	"si": {
 		"doctype": "Sales Invoice",
@@ -100,6 +102,7 @@ DOCS = {
 		"amount": "grand_total",
 		"outstanding": "outstanding_amount",
 		"todo": {"docstatus": 1, "outstanding_amount": (">", 0)},
+		"tabs": {"late": {"docstatus": 1, "outstanding_amount": (">", 0)}},
 	},
 }
 KIND_OF = {config["doctype"]: kind for kind, config in DOCS.items()}
@@ -701,11 +704,79 @@ DELIVERY_DAYS = 7
 TREND_MONTHS = 6
 
 
+def add_project_names(rows):
+	projects = {r.project for r in rows if r.project}
+	names = (
+		dict(
+			frappe.get_all(
+				"Project",
+				filters={"name": ("in", list(projects))},
+				fields=["name", "project_name"],
+				as_list=True,
+			)
+		)
+		if projects
+		else {}
+	)
+	for row in rows:
+		row.project_name = names.get(row.project)
+	return rows
+
+
+def monthly_amounts(kind, scoped):
+	"""ยอดรวมของเอกสารที่ยืนยันแล้ว รายเดือนย้อนหลัง TREND_MONTHS เดือน (ใบลดหนี้เป็นยอดลบ)"""
+	from frappe.utils import add_months, get_first_day
+
+	config = DOCS[kind]
+	first = getdate(get_first_day(add_months(getdate(nowdate()), 1 - TREND_MONTHS)))
+	months = {str(getdate(add_months(first, i)))[:7]: 0 for i in range(TREND_MONTHS)}
+	for row in frappe.get_list(
+		config["doctype"],
+		filters={**scoped, "docstatus": 1, config["date"]: (">=", first)},
+		fields=[f"{config['date']} as date", "grand_total"],
+		limit_page_length=0,
+	):
+		key = str(row.date)[:7]
+		if key in months:
+			months[key] += flt(row.grand_total)
+	return [{"month": k, "amount": v} for k, v in months.items()]
+
+
+@frappe.whitelist()
+def get_sales_dashboard(project=None, scope="project", company=None):
+	"""Dashboard ขายแบบมือถือใหม่: เงินที่ครบกำหนดรับใน 7 วัน + % ที่รับแล้วของใบที่ยังค้าง + ยอดแจ้งหนี้รายเดือน"""
+	config = DOCS["si"]
+	frappe.has_permission(config["doctype"], "read", throw=True)
+	today = getdate(nowdate())
+	scoped = scope_filters(config, project, scope, company)
+	unpaid = frappe.get_list(
+		config["doctype"],
+		filters={**scoped, **config["todo"]},
+		fields=[
+			"name",
+			"customer_name as party",
+			"project",
+			"grand_total",
+			"outstanding_amount as amount",
+			"due_date as due",
+		],
+		order_by="due_date asc, creation asc",
+		limit_page_length=0,
+	)
+	billed = sum(flt(r.grand_total) for r in unpaid)
+	left = sum(flt(r.amount) for r in unpaid)
+	last = getdate(add_days(today, DELIVERY_DAYS - 1))
+	return {
+		"today": str(today),
+		"collections": add_project_names([r for r in unpaid if r.due and today <= getdate(r.due) <= last]),
+		"received": flt((billed - left) / billed * 100, 1) if billed else 0,
+		"months": monthly_amounts("si", scoped),
+	}
+
+
 @frappe.whitelist()
 def get_purchase_dashboard(project=None, scope="project", company=None):
 	"""Dashboard จัดซื้อแบบมือถือใหม่: ของที่จะส่งใน 7 วัน + ยอดเลยกำหนด/รอวางบิล + ยอดสั่งซื้อรายเดือน (เอกสารที่ยืนยันแล้ว)"""
-	from frappe.utils import add_months, get_first_day
-
 	config = DOCS["po"]
 	frappe.has_permission(config["doctype"], "read", throw=True)
 	today = getdate(nowdate())
@@ -721,37 +792,12 @@ def get_purchase_dashboard(project=None, scope="project", company=None):
 		["name", "supplier_name as party", "project", "grand_total as amount", "schedule_date as due"],
 		order_by="schedule_date asc, creation asc",
 	)
-	projects = {r.project for r in deliveries if r.project}
-	names = (
-		dict(
-			frappe.get_all(
-				"Project",
-				filters={"name": ("in", list(projects))},
-				fields=["name", "project_name"],
-				as_list=True,
-			)
-		)
-		if projects
-		else {}
-	)
-	for row in deliveries:
-		row.project_name = names.get(row.project)
-
-	first = getdate(get_first_day(add_months(today, 1 - TREND_MONTHS)))
-	months = {str(getdate(add_months(first, i)))[:7]: 0 for i in range(TREND_MONTHS)}
-	for row in rows(
-		{"docstatus": 1, "transaction_date": (">=", first)}, ["transaction_date", "grand_total"]
-	):
-		key = str(row.transaction_date)[:7]
-		if key in months:
-			months[key] += flt(row.grand_total)
-
 	return {
 		"today": str(today),
-		"deliveries": deliveries,
+		"deliveries": add_project_names(deliveries),
 		"late": count_and_sum("po", {**scoped, **PO_RECEIVE, "schedule_date": ("<", today)}, "grand_total"),
 		"bill": count_and_sum("po", {**scoped, **config["tabs"]["bill"]}, "grand_total"),
-		"months": [{"month": k, "amount": v} for k, v in months.items()],
+		"months": monthly_amounts("po", scoped),
 	}
 
 

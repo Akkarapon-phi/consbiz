@@ -8,6 +8,7 @@ const done = (r) => r.docstatus === 1;
 
 export const HR_DOC_KINDS = {
 	"hr-contracts": {
+		title_first: true,
 		api: API,
 		boot: "hr_docs",
 		label: "สัญญาจ้าง",
@@ -48,6 +49,7 @@ export const HR_DOC_KINDS = {
 	},
 	// ใบเตือน (Employee Warning, ตกลง 2026-11-17)
 	"hr-warnings": {
+		title_first: true,
 		api: API,
 		boot: "hr_docs",
 		label: "ใบเตือน",
@@ -76,6 +78,7 @@ export const HR_DOC_KINDS = {
 		create: () => ["hr-doc", { kind: "hr-warnings", name: "new" }],
 	},
 	"hr-wht": {
+		title_first: true,
 		api: API,
 		boot: "hr_docs",
 		label: "หนังสือรับรองหัก ณ ที่จ่าย",

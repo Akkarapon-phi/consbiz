@@ -1,14 +1,14 @@
 <!-- รายละเอียดเอกสารจัดซื้อ/ขาย: หัวเอกสาร, ความคืบหน้า, รายการ, ยอดรวม, เอกสารต้นทาง/ปลายทาง, PDF, ส่งเอกสาร -->
 <template>
 <div :class="{ 'ss-purchase-page': sheet_view }">
-		<TopBar :title="config.label" :breadcrumb="sheet_view ? 'จัดซื้อ' : undefined" :subtitle="params.name" :back_to="list_view">
+		<TopBar :title="config.label" :breadcrumb="sheet_view ? 'จัดซื้อ' : mobile_view ? 'ขาย' : undefined" :subtitle="params.name" :back_to="list_view">
 			<template #status>
 				<span v-if="doc && !mobile_view" class="ss-tag" :class="`tone-${doc.status_tone}`">{{ doc.status_label }}</span>
 			</template>
 			<template #actions>
 				<!-- เปิด/ปิด sidebar ขวา (มอบหมาย ไฟล์แนบ ความคิดเห็น ความเคลื่อนไหว) -->
 				<button
-					v-if="doc && !sheet_view"
+					v-if="doc && !sheet_view && !mobile_view"
 					type="button"
 					class="ss-icon-btn"
 					:class="{ 'is-on': side_open }"
@@ -26,7 +26,7 @@
 			<div v-if="!doc" class="ss-content"><Skeleton :rows="3" /></div>
 			<template v-else>
 				<DocViewMobile :m="mobile" @rail="mobile_rail = $event" />
-				<DocSumBar stacked :summary="doc.summary" :outstanding="doc.totals.outstanding_amount" :actions="mobile_bar.actions" :menu="mobile_bar.menu" :busy="busy" />
+				<DocSumBar stacked :summary="doc.summary" :outstanding="doc.totals.outstanding_amount" :due_word="due_word" :actions="mobile_bar.actions" :menu="mobile_bar.menu" :busy="busy" />
 			</template>
 		</div>
 		<div v-else class="ss-content ss-docview" :class="{ 'ss-purchase-view ss-purchase-content': sheet_view }">
@@ -496,7 +496,7 @@
 				@count="activity_count = $event"
 			>
 				<template #approval>
-					<section v-if="approval_banner || approval_summary" class="ss-act-block">
+					<section v-if="config.pending && (approval_banner || approval_summary)" class="ss-act-block">
 						<h3>การอนุมัติ/ลงนาม</h3>
 						<div v-if="approval_banner" class="ss-purchase-approval ss-notice" :class="`tone-${approval_banner.tone}`">
 							<Icon :name="approval_banner.icon" :size="18" />
@@ -514,7 +514,7 @@
 		</Teleport>
 
 		<!-- sidebar ขวาแยกจากเนื้อหา: จอ ≥1480 กางค้างและดันเนื้อหา (html[data-rside]) จอเล็กกว่าเลื่อนทับพร้อมพื้นหลังมืด -->
-		<Teleport v-if="!sheet_view" to="#ss-layer">
+		<Teleport v-if="!sheet_view && !mobile_view" to="#ss-layer">
 			<Transition name="ss-rside-fade">
 				<div v-if="side_open && !xl" class="ss-rside-backdrop" @click="side_open = false"></div>
 			</Transition>
@@ -795,7 +795,7 @@ const form_target = doc_target(DOC_KINDS[params.kind] ? params.kind : "po", "for
 const config = DOC_KINDS[params.kind] || DOC_KINDS.po;
 const sheet_view = !!config.sheet_view;
 const view = state.route.view;
-const mobile_view = computed(() => sheet_view && lab_on.value);
+const mobile_view = computed(() => lab_on.value);
 
 const doc = ref(null);
 const { doc_stick, purchase_stuck } = use_purchase_sticky(sheet_view);
@@ -867,6 +867,11 @@ const extra_fields = computed(() => (after.value?.fields || []).filter(
 		![due_field.value, remarks_field.value].includes(f.fieldname) &&
 		!(f.fieldname === "title" && !config.party)
 ));
+// เอกสารขายบนมือถือแบบใหม่: ช่องที่แก้หลังส่งได้ + เลขที่ใบสั่งซื้อลูกค้าของร่าง
+const sale_fields = computed(() => [
+	...(doc.value?.po_no && !edit.value.po_no ? [{ fieldname: "po_no", label: "เลขที่ใบสั่งซื้อลูกค้า", value: doc.value.po_no }] : []),
+	...extra_fields.value.map(({ fieldname, label, value, fieldtype }) => ({ fieldname, label, value, fieldtype })),
+]);
 const purchase = computed(() => doc.value?.purchase_view || {});
 // หน้าดู: ช่องที่ว่างและแก้ไม่ได้ไม่ต้องแสดง
 const has_value = (f) => (f.value != null && f.value !== "") || !!edit.value[f.fieldname];
@@ -1385,7 +1390,11 @@ const mobile = reactive({
 	edit,
 	due_field,
 	party_label: config.party,
-	due_label: params.kind === "pi" ? config.due || "ครบกำหนด" : "วันที่ต้องการ", // ชื่อเดียวกับช่องในฟอร์ม
+	// ชื่อเดียวกับช่องในฟอร์ม
+	due_label: ["mr", "po"].includes(params.kind) ? "วันที่ต้องการ" : config.due || "ครบกำหนด",
+	due_word,
+	detail_title,
+	detail_icon: config.section === "buy" ? "cart" : "briefcase",
 	remarks_field,
 	item_date_field,
 	item_date_label,
@@ -1394,7 +1403,7 @@ const mobile = reactive({
 	has_cost_center: computed(() => Object.hasOwn(purchase.value, "cost_center")),
 	cost_center: computed(() => purchase.value.cost_center),
 	signer_name,
-	fields: computed(() => purchase_header_fields(purchase.value)),
+	fields: computed(() => (config.section === "buy" ? purchase_header_fields(purchase.value) : sale_fields.value)),
 	accounting: accounting_fields,
 	more_fields: additional_fields,
 	tab_content,

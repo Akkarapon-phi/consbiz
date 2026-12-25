@@ -14,6 +14,7 @@ const PARTY_TYPES = {
 const base = (kind, label, icon) => ({
 	api: API,
 	boot: "master",
+	title_first: true,
 	label,
 	icon,
 	open: (r) => ["md-doc", { kind, name: r.name }],

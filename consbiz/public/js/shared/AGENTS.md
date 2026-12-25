@@ -179,7 +179,11 @@ One Frappe app `consbiz`, screens split by user group/device. Screens wrap ERPNe
   no dark variant). Without it the bar uses the device's own light/dark colour, which matches
   `--ss-surface`, not the page background (seen on the user's phone), and a page cannot set it. So the bottom menu is docked in `--ss-surface` to blend with it.
   The value is baked in at install, so test by reinstalling. Bump the manifest `?v=` after editing it.
-- Generic lists: `KindList.vue` renders `mobile/KindListMobile.vue` on `lab_on`; optional per kind: `summary(rows)` (top card), `alert_tab`, `fab_label`.
+- Generic lists: `KindList.vue` renders `mobile/KindListMobile.vue` on `lab_on`; optional per kind: `summary(rows)` (top card), `alert_tab`, `fab_label`,
+  `title_first` (title in bold on top, party under it: master data, letters, employees).
+- Sales (2026-12-26) uses the same phone view, form and list as purchase although its kinds have no `sheet_view` (that flag is only the large-screen paper layout; `paper` in `DocForm.vue` = either).
+  Dashboards: `PurchaseDashboard.vue` / `SalesDashboard.vue` (`site_docs.get_sales_dashboard`), shared 7-day card `WeekCard.vue`.
+- First bottom-bar slot is called "Dashboard" only when the section really opens on an overview (tab icon `home`) or has `phone_home`; sections that open on a list keep the menu's own name.
 - Home (section `desktop`): `Desktop.vue` renders `mobile/HomeMobile.vue` on `lab_on`. Only the main bundle has the data, so Home opened from the Self Service
   bundle reloads `/conserp/desktop`. "รอคุณทำ" rows are the `TODO` table in `mobile/home.js`: counts come from `state.summaries` (already loaded for menu badges),
   `self` is fetched by `HomeMobile.vue` (other bundle). New kind of waiting work = one row there. Failed summaries show a retry strip, never "ไม่มีงานค้าง".

@@ -71,6 +71,7 @@ const draft = (row) => row.docstatus === 0;
 // date / party / title: ช่องที่แสดงในรายการ
 export const SARABAN_KINDS = {
 	"letters-in": {
+		title_first: true,
 		doctype: "Letter In",
 		label: "หนังสือเข้า",
 		icon: "inbox",
@@ -108,6 +109,7 @@ export const SARABAN_KINDS = {
 		],
 	},
 	"letters-out": {
+		title_first: true,
 		doctype: "Letter Out",
 		label: "หนังสือออก",
 		icon: "send",
@@ -145,6 +147,7 @@ export const SARABAN_KINDS = {
 		],
 	},
 	transmittals: {
+		title_first: true,
 		doctype: "Transmittal",
 		label: "ใบนำส่งเอกสาร",
 		icon: "layers",

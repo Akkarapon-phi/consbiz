@@ -1,14 +1,14 @@
 <!-- สร้าง/แก้ไขร่างเอกสารจัดซื้อ/ขาย (ชุดเดียวทั้ง 6 ชนิด) ข้อมูล/บันทึกผ่าน site_docs.get_form / preview_doc / save_doc
      ยอดเงินและภาษีคำนวณที่ server (ERPNext) ทุกครั้งที่แก้ (หน่วงเล็กน้อย) ฟอร์มใหม่เก็บร่างใน localStorage -->
 <template>
-	<div :class="{ 'ss-purchase-page': sheet_view }">
+	<div :class="{ 'ss-purchase-page': paper }">
 		<TopBar :title="title" :subtitle="subtitle" :back_to="back_view" :back_params="back_params">
 			<template #status>
 				<span v-if="form" class="ss-tag">{{ is_new ? "ใหม่" : "ร่าง" }}</span>
 			</template>
 		</TopBar>
 
-		<div class="ss-content ss-docform" :class="{ 'ss-purchase-content': sheet_view }">
+		<div class="ss-content ss-docform" :class="{ 'ss-purchase-content': paper }">
 			<!-- แท็บ (ติดบนจอ) + การ์ดเนื้อหาเป็นชิ้นเดียวกัน (ตกลง 2026-11-18) -->
 			<div class="ss-doc-frame">
 			<!-- ติดบนจอ: กล่องเหลี่ยมพื้นหน้ารองแถวแท็บ มุมโค้งจึงไม่เห็นเนื้อหาที่เลื่อนผ่าน -->
@@ -16,7 +16,7 @@
 				<FormHead
 					v-if="form"
 					model-value="main"
-					:tabs="wide ? [{ value: 'main', label: sheet_view ? 'รายละเอียด' : config.label }] : []"
+					:tabs="wide ? [{ value: 'main', label: paper ? 'รายละเอียด' : config.label }] : []"
 					:actions="form_actions"
 					:menu="form_menu"
 					:on-print="form.pdf_url ? print : undefined"
@@ -24,11 +24,11 @@
 				/>
 			</div>
 			<Skeleton v-if="!form" :rows="3" />
-			<div v-else class="ss-doc-sheet" :class="{ 'ss-purchase-paper ss-po-layout': sheet_view }">
-			<header v-if="sheet_view && !mobile_form" class="ss-purchase-head">
+			<div v-else class="ss-doc-sheet" :class="{ 'ss-purchase-paper ss-po-layout': paper }">
+			<header v-if="paper && !mobile_form" class="ss-purchase-head">
 				<MiniSteps :steps="form.steps" show-progress />
 			</header>
-			<MiniSteps v-else-if="!sheet_view" :steps="form.steps" />
+			<MiniSteps v-else-if="!paper" :steps="form.steps" />
 			<div class="ss-docform-body" :class="{ 'has-insight': xl }">
 				<div class="ss-docform-main">
 					<div v-if="from_plan" class="ss-notice tone-blue">
@@ -79,7 +79,7 @@
 										<span class="ss-field-label">{{ f.label === "วันที่" ? "วันที่เอกสาร" : f.label }}<em v-if="f.required">*</em></span>
 										<DateInput
 											v-model="form[f.field]"
-											:label="sheet_view && f.label === 'วันที่' ? 'วันที่เอกสาร' : f.label"
+											:label="paper && f.label === 'วันที่' ? 'วันที่เอกสาร' : f.label"
 											:clearable="!f.required"
 											:invalid="!!field_error(f)"
 											@change="(v) => f.rows && fill_rows(f.rows, v)"
@@ -102,7 +102,7 @@
 										@update:model-value="change_company"
 									/>
 								</div>
-								<div v-else-if="sheet_view" class="ss-field">
+								<div v-else-if="paper" class="ss-field">
 									<span class="ss-field-label">บริษัท</span>
 									<span class="ss-doc-person">{{ form.company }}</span>
 								</div>
@@ -119,7 +119,7 @@
 								/>
 								<div v-else class="ss-field is-wide">
 									<span class="ss-field-label">โครงการ</span>
-									<span :class="[sheet_view ? 'ss-doc-person' : 'ss-doc-value', { 'is-empty': !form.project }]" :title="form.project_name"
+									<span :class="[paper ? 'ss-doc-person' : 'ss-doc-value', { 'is-empty': !form.project }]" :title="form.project_name"
 										><template v-if="form.project"
 											>{{ form.project_name || form.project }} <small>({{ form.project }})</small></template
 										><template v-else>–</template></span
@@ -133,7 +133,7 @@
 									:clearable="!!form.cost_center"
 									@update:model-value="form.cost_center = $event"
 								/>
-								<div v-if="sheet_view" class="ss-field">
+								<div v-if="paper && form.owner_name" class="ss-field">
 									<span class="ss-field-label">ผู้จัดทำ</span>
 									<span class="ss-doc-person"><Icon name="user" :size="15" />{{ form.owner_name }}</span>
 								</div>
@@ -306,7 +306,7 @@
 						</div>
 					</section>
 
-					<section v-if="sheet_view && (has_tax || deductions.length || has_mr_vat)" class="ss-doc-card">
+					<section v-if="paper && (has_tax || deductions.length || has_mr_vat)" class="ss-doc-card">
 						<h2 class="ss-doc-card-title"><Icon name="calculator" :size="18" /> บัญชี</h2>
 						<div v-if="has_tax || deductions.length" class="ss-doc-fields is-edit ss-purchase-accounting">
 							<div v-if="has_tax" class="ss-field">
@@ -327,7 +327,7 @@
 							</div>
 					</section>
 
-					<div v-if="sheet_view" class="ss-doc-foot">
+					<div v-if="paper" class="ss-doc-foot">
 						<div class="ss-doc-foot-notes">
 							<section v-if="remarks_field" class="ss-doc-card ss-doc-notes">
 								<h2 class="ss-doc-card-title"><Icon name="message" :size="18" /> หมายเหตุ</h2>
@@ -398,7 +398,7 @@
 						</PurchaseTotals>
 					</div>
 
-					<section v-if="sheet_view && (has_discount || additional_fields.length)" ref="more_card" class="ss-doc-card ss-purchase-more">
+					<section v-if="paper && (has_discount || additional_fields.length)" ref="more_card" class="ss-doc-card ss-purchase-more">
 						<h2 class="ss-doc-card-title">
 							<button type="button" class="ss-purchase-more-toggle" :aria-expanded="show_more" aria-controls="purchase-form-more-fields" @click="show_more = !show_more">
 								เพิ่มเติม
@@ -435,7 +435,7 @@
 					</section>
 
 					<!-- ท้ายเอกสาร: ตัวเลือกภาษี/หัก + หมายเหตุ (ซ้าย) / สรุปยอด (ขวา) -->
-					<section v-if="!sheet_view" class="ss-doc-foot">
+					<section v-if="!paper" class="ss-doc-foot">
 						<div class="ss-doc-notes">
 							<div v-if="form.tax_templates.length || has_discount" class="ss-doc-fields is-edit ss-doc-tax-fields">
 								<div v-if="form.tax_templates.length" class="ss-field">
@@ -767,7 +767,9 @@ const sheet_view = !!config.sheet_view;
 const { doc_stick, purchase_stuck } = use_purchase_sticky(sheet_view);
 const show_more = ref(false);
 // มือถือแบบใหม่: ช่องและลำดับเดิมทุกอย่าง ต่างที่แถบล่าง (DocSumBar) และหน้าตาการ์ด
-const mobile_form = computed(() => sheet_view && lab_on.value);
+const mobile_form = computed(() => lab_on.value);
+// หน้าตาแบบการ์ด: เอกสารจัดซื้อทุกจอ + เอกสารขายบนมือถือแบบใหม่
+const paper = computed(() => sheet_view || mobile_form.value);
 const mobile_menu = computed(() => [
 	form.value?.pdf_url && { key: "print", label: "พิมพ์", icon: "printer", onClick: print },
 	...form_menu.value,

@@ -24,22 +24,7 @@
 				</button>
 			</div>
 
-			<section v-if="data" class="m-card">
-				<h2>ของเข้าไซต์ 7 วันนี้ <small v-if="data.deliveries.length">{{ data.deliveries.length }} ใบ · {{ money(delivery_total, { short: true }) }} บาท</small></h2>
-				<div class="m-days">
-					<button v-for="d in days" :key="d.date" type="button" :disabled="!d.rows.length" :class="{ 'is-active': d.date === picked?.date }" :aria-pressed="d.date === picked?.date" :aria-label="`${thai_date(d.date)} ${d.rows.length} ใบ`" @click="day = d.date">
-						{{ d.label }}<b>{{ d.day }}</b><i></i>
-					</button>
-				</div>
-				<div v-if="picked" class="m-steps">
-					<button v-for="r in picked.rows.slice(0, 4)" :key="r.name" type="button" @click="go_doc('po', 'doc', { name: r.name })">
-						<span class="m-line"><b>{{ r.party }}</b><b>{{ money(r.amount) }}</b></span>
-						<span class="m-line is-sub"><span>{{ [r.name, r.project_name || r.project].filter(Boolean).join(" · ") }}</span></span>
-					</button>
-					<button v-if="picked.rows.length > 4" type="button" class="is-more" @click="go('po', { filter: 'recv' })">ดูทั้งหมด {{ picked.rows.length }} ใบ</button>
-				</div>
-				<p v-else class="m-none">ยังไม่มีใบที่กำหนดส่งในช่วงนี้</p>
-			</section>
+			<WeekCard v-if="data" title="ของเข้าไซต์ 7 วันนี้" kind="po" :today="data.today" :rows="data.deliveries" empty="ยังไม่มีใบที่กำหนดส่งในช่วงนี้" @all="go('po', { filter: 'recv' })" />
 
 			<section v-if="data" class="m-card">
 				<h2>ยอดสั่งซื้อ <small>{{ thai_month(month.month) }} (บาท)</small></h2>
@@ -68,17 +53,16 @@ import BarFill from "../components/BarFill.vue";
 import Icon from "../components/Icon.vue";
 import CountUp from "./CountUp.vue";
 import AreaChart from "./AreaChart.vue";
+import WeekCard from "./WeekCard.vue";
 import { can_doc, go_doc } from "../docs/kinds.js";
 import { call, go, money, scope_args, scope_key, show_error, state, thai_date } from "../api.js";
 import { first_play } from "./lab.js";
 
-const WEEK = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const reload_summary = inject("reload_summary");
 const first = first_play("dash:purchase");
 const can_po = can_doc("po");
 const data = ref(null);
 const failed = ref(false);
-const day = ref(null);
 const bar = ref(0);
 
 let request = 0;
@@ -92,7 +76,6 @@ async function load() {
 		if (id !== request) return;
 		data.value = result;
 		bar.value = result.months.length - 1;
-		day.value = null;
 	} catch (error) {
 		if (id !== request) return;
 		failed.value = true;
@@ -102,29 +85,8 @@ async function load() {
 onMounted(load);
 watch(scope_key, load);
 
-// วันที่แบบไม่ผ่านเขตเวลา (YYYY-MM-DD)
-const add_day = (date, n) => {
-	const [y, m, d] = date.split("-").map(Number);
-	return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
-};
-const days = computed(() =>
-	Array.from({ length: 7 }, (_, n) => {
-		const date = add_day(data.value.today, n);
-		return {
-			date,
-			day: Number(date.slice(8)),
-			label: n ? WEEK[new Date(`${date}T00:00Z`).getUTCDay()] : "วันนี้",
-			rows: data.value.deliveries.filter((r) => String(r.due).slice(0, 10) === date),
-		};
-	})
-);
-const picked = computed(() => {
-	const busy = days.value.filter((d) => d.rows.length);
-	return busy.find((d) => d.date === day.value) || busy[0];
-});
 const waiting = computed(() => state.summaries.purchase?.po_receive || {});
 const received = computed(() => Math.round(waiting.value.progress || 0));
-const delivery_total = computed(() => data.value.deliveries.reduce((sum, r) => sum + Number(r.amount || 0), 0));
 const month = computed(() => data.value.months[bar.value]);
 const thai_month = (value) => thai_date(`${value}-01`).replace(/^1 /, "");
 

@@ -1,4 +1,4 @@
-<!-- หน้าดูเอกสารจัดซื้อบนมือถือแบบใหม่ (ตกลง 2026-12-23): หัวเอกสาร (ไม่มีการ์ด ยอดเงินอยู่แถบล่าง DocSumBar) + ขั้นตอน → แถบเรื่องที่ค้าง → แท็บ รายการ/ข้อมูล/เงื่อนไข/ไฟล์
+<!-- หน้าดูเอกสารจัดซื้อ/ขายบนมือถือแบบใหม่ (ตกลง 2026-12-23 ขาย 2026-12-26): หัวเอกสาร (ไม่มีการ์ด ยอดเงินอยู่แถบล่าง DocSumBar) + ขั้นตอน → แถบเรื่องที่ค้าง → แท็บ รายการ/ข้อมูล/เงื่อนไข/ไฟล์
      ข้อมูล การบันทึก และปุ่มทั้งหมดเป็นของ DocView.vue (m = ค่าที่ส่งมาเป็นก้อนเดียว) หน้านี้แสดงผลอย่างเดียว -->
 <template>
 	<div class="m-page m-doc">
@@ -68,7 +68,7 @@
 				</p>
 			</section>
 			<section class="m-card">
-				<h2><Icon name="cart" :size="18" /> รายละเอียดการจัดซื้อ</h2>
+				<h2><Icon :name="m.detail_icon" :size="18" /> {{ m.detail_title }}</h2>
 				<dl class="m-fields">
 					<PurchaseField v-if="doc.purpose" class="is-wide" label="วัตถุประสงค์" :value="doc.purpose" />
 					<div>
@@ -89,7 +89,7 @@
 							<template v-else>{{ thai_date(doc.due, { year: "full" }) || "—" }}</template>
 						</dd>
 					</div>
-					<PurchaseField v-for="f in m.fields" :key="f.fieldname" v-bind="f" :editable="!!m.edit[f.fieldname]" :save="(v) => m.save_field(f.fieldname, v)" />
+					<PurchaseField v-for="f in m.fields" :key="f.fieldname" v-bind="f" :editable="!!m.edit[f.fieldname] && !m.edit[f.fieldname].read_only" :save="(v) => m.save_field(f.fieldname, v)" />
 					<PurchaseField v-if="doc.approval" :label="doc.approval.words.who" :value="m.signer_name" />
 					<PurchaseField v-if="m.is_mr" label="ผู้ขอซื้อ" :value="doc.request_by" />
 				</dl>
@@ -142,7 +142,7 @@
 							<template v-else>{{ thai_date(item.schedule_date || item.delivery_date, { year: "full" }) }}</template>
 						</dd>
 					</div>
-					<div v-if="item.warehouse"><dt>ส่งเข้าคลัง</dt><dd>{{ item.warehouse }}</dd></div>
+					<div v-if="item.warehouse"><dt>{{ ["so", "si"].includes(kind) ? "จากคลัง" : "ส่งเข้าคลัง" }}</dt><dd>{{ item.warehouse }}</dd></div>
 					<div v-if="item.custom_wbs"><dt>งาน (WBS)</dt><dd>{{ item.custom_wbs }}</dd></div>
 					<div v-if="item.material_request"><dt>จากใบขอซื้อ</dt><dd>{{ item.material_request }}</dd></div>
 					<div v-if="item.custom_vat_nocal"><dt>ภาษี</dt><dd>ไม่คิดภาษี</dd></div>
@@ -176,7 +176,7 @@ const steps = computed(() => (doc.value.steps.length > 2 ? doc.value.steps.slice
 const fill = (s) => (s.state === "todo" ? 0 : s.state === "current" && s.pct != null ? Math.min(s.pct, 100) : 100);
 
 // ---------------------------------------------------------------- รายการ
-const DONE = { po: ["received_qty", "รับแล้ว"], mr: ["ordered_qty", "สั่งแล้ว"] };
+const DONE = { po: ["received_qty", "รับแล้ว"], mr: ["ordered_qty", "สั่งแล้ว"], so: ["delivered_qty", "ส่งมอบแล้ว"] };
 function done_of(it) {
 	let [field, label] = DONE[kind] || [];
 	if (kind === "mr" && it.ordered_qty == null) [field, label] = ["received_qty", "รับแล้ว"];
@@ -221,16 +221,16 @@ const alerts = computed(() => {
 		out.push({
 			tone: "rose",
 			icon: "clock",
-			title: `เลย${props.m.due_label}มา ${late} วัน`,
-			text: d.totals.outstanding_amount ? `ค้างจ่าย ${money(d.totals.outstanding_amount)} บาท` : "",
+			title: kind === "qtn" ? `หมดกำหนดยืนราคามา ${late} วัน` : `เลย${props.m.due_label}มา ${late} วัน`,
+			text: d.totals.outstanding_amount ? `ค้าง${props.m.due_word} ${money(d.totals.outstanding_amount)} บาท` : "",
 		});
 	}
 	return out;
 });
 
 // ---------------------------------------------------------------- ข้อมูล
-const LINKS = { รับของ: ["Purchase Receipt", "Stock Entry"], วางบิล: ["Purchase Invoice"], สั่งซื้อ: ["Purchase Order"], ชำระเงิน: ["Payment Entry"] };
-const ICONS = { รับของ: "truck", วางบิล: "file", สั่งซื้อ: "cart", ชำระเงิน: "wallet" };
+const LINKS = { รับของ: ["Purchase Receipt", "Stock Entry"], วางบิล: ["Purchase Invoice", "Sales Invoice"], สั่งซื้อ: ["Purchase Order"], ชำระเงิน: ["Payment Entry"], ลูกค้าสั่งซื้อ: ["Sales Order"], ส่งมอบ: ["Delivery Note"], รับชำระ: ["Payment Entry"] };
+const ICONS = { รับของ: "truck", วางบิล: "file", สั่งซื้อ: "cart", ชำระเงิน: "wallet", ลูกค้าสั่งซื้อ: "clipboard-check", ส่งมอบ: "truck", รับชำระ: "wallet" };
 const events = computed(() =>
 	steps.value.map((s, i) => {
 		const d = doc.value;

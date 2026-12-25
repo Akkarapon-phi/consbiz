@@ -2,6 +2,7 @@
      หมวดของออฟฟิศ (purchase/sales) ใช้ชุดเอกสารตาม sections[].docs -->
 <template>
 	<PurchaseDashboard v-if="lab_on && family === 'buy'" />
+	<SalesDashboard v-else-if="lab_on" />
 	<div v-else>
 		<Hero />
 
@@ -65,6 +66,7 @@ import Hero from "../components/Hero.vue";
 import LoadError from "../components/LoadError.vue";
 import DocCard from "./DocCard.vue";
 import PurchaseDashboard from "../mobile/PurchaseDashboard.vue";
+import SalesDashboard from "../mobile/SalesDashboard.vue";
 import { lab_on } from "../mobile/lab.js";
 import { app } from "../app.js";
 import { DOC_KINDS, can_doc, in_app } from "./kinds.js";

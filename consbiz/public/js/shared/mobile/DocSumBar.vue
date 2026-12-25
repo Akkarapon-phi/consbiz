@@ -18,7 +18,7 @@
 							<div v-for="r in summary.deductions" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ money(r.value) }}</dd></div>
 						</template>
 						<div v-if="has_net" class="is-grand"><dt>{{ summary.net_label }}</dt><dd>{{ money(summary.net) }}</dd></div>
-						<div v-if="outstanding" class="is-due"><dt>ค้างจ่าย</dt><dd>{{ money(outstanding) }}</dd></div>
+						<div v-if="outstanding" class="is-due"><dt>ค้าง{{ due_word }}</dt><dd>{{ money(outstanding) }}</dd></div>
 					</dl>
 					<p v-if="stacked && summary.in_words" class="m-words">{{ summary.in_words }}</p>
 				</div>
@@ -54,6 +54,7 @@ const props = defineProps({
 	actions: { type: Array, required: true }, // จาก step_actions ปุ่มหลักอยู่ท้ายสุด
 	stacked: Boolean, // ยอดอยู่แถวของตัวเองเหนือปุ่ม
 	outstanding: Number,
+	due_word: { type: String, default: "จ่าย" },
 	menu: { type: Array, default: () => [] },
 	previewing: Boolean,
 	busy: Boolean,

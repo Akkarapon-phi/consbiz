@@ -29,10 +29,10 @@
 			</div>
 			<div v-else class="m-rows" :class="{ 'is-first': first }">
 				<button v-for="row in shown" :key="row.name" type="button" class="m-row" @click="$emit('open', row)">
-					<span class="m-line"><b>{{ kind.party(row) || kind.title(row) || row.name }}</b><b v-if="kind.amount">{{ money(row[kind.amount]) }}</b></span>
-					<span class="m-line is-sub"><span>{{ kind.title(row) }}</span></span>
+					<span class="m-line"><b>{{ lines(row)[0] || row.name }}</b><b v-if="kind.amount">{{ money(row[kind.amount]) }}</b></span>
+					<span v-if="lines(row)[1]" class="m-line is-sub"><span>{{ lines(row)[1] }}</span></span>
 					<span class="m-line is-sub">
-						<span>{{ [row[kind.date] && `${kind.date_short || kind.date_label} ${thai_date(row[kind.date], { year: true })}`, row.name, kind.note?.(row)].filter(Boolean).join(" · ") }}</span>
+						<span>{{ [row[kind.date] && `${kind.date_short || kind.date_label} ${thai_date(row[kind.date], { year: true })}`, row.name !== lines(row)[0] && row.name, kind.note?.(row)].filter(Boolean).join(" · ") }}</span>
 						<em class="m-status" :class="`is-${row.status_tone}`">{{ row.status_label }}</em>
 					</span>
 				</button>
@@ -64,6 +64,12 @@ const props = defineProps({
 });
 defineEmits(["update:modelValue", "update:search", "close-search", "open", "reload"]);
 const first = first_play(`kind:${props.view}`);
+// title_first = ชื่อ/เรื่องขึ้นก่อนคู่ค้า (ข้อมูลหลัก หนังสือ พนักงาน)
+const lines = (row) => {
+	const [a, b] = [props.kind.party(row), props.kind.title(row)];
+	const [main, sub] = props.kind.title_first ? [b, a] : [a, b];
+	return main ? [main, sub] : [sub, ""];
+};
 const summary = computed(() => props.kind.summary?.(props.rows || []));
 
 const input = ref(null);

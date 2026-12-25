@@ -545,6 +545,8 @@ const LAB_TABS = {
 	po: [["late", "เกินกำหนด"], ["recv", "รอรับของ"], ["bill", "รอวางบิล"]],
 	pi: [["late", "เกินกำหนด"], ["todo", config.todo]],
 	mr: [["todo", config.todo]],
+	so: [["late", "เลยกำหนดส่ง"], ["todo", config.todo]],
+	si: [["late", "เกินกำหนด"], ["todo", config.todo]],
 }[kind] || [["todo", config.todo]];
 const LAB_ONLY = ["late", "recv", "bill"];
 const RANGES = [
