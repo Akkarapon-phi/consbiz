@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "",
  "creation": "2026-11-11 12:00:00.000000",
- "description": "วันหยุดประจำสัปดาห์ของพนักงาน (หยุดเสาร์หรืออาทิตย์ 1 วันต่อสัปดาห์) พนักงานเลือกเองในแอป Self Service ใครลงก่อนได้ก่อนตามโควตาของโครงการ HR แก้ได้ทุกเวลา",
+ "description": "วันหยุดประจำสัปดาห์ของพนักงาน (หยุดเสาร์หรืออาทิตย์ 1 วันต่อสัปดาห์) พนักงานเลือกเองในแอปไม่จำกัดจำนวน หัวหน้าอนุมัติเป็นรายทีมต่อสัปดาห์ (หน้าอนุมัติ) ยังไม่อนุมัติ = ใช้วันที่ขอไปก่อน HR แก้ได้ทุกเวลา",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -13,7 +13,14 @@
   "project",
   "week_start",
   "day_off",
-  "off_date"
+  "off_date",
+  "section_review",
+  "approval_status",
+  "requested_on",
+  "requested_day",
+  "column_break_review",
+  "reviewed_by",
+  "reviewed_on"
  ],
  "fields": [
   {
@@ -53,7 +60,7 @@
    "label": "โครงการ",
    "in_standard_filter": 1,
    "search_index": 1,
-   "description": "โครงการที่ประจำตอนลงวันหยุด (ใช้นับโควตาเสาร์/อาทิตย์)"
+   "description": "โครงการที่ประจำตอนลงวันหยุด (การนับทีมและผู้อนุมัติใช้โครงการปัจจุบันของพนักงาน)"
   },
   {
    "fieldname": "week_start",
@@ -80,11 +87,57 @@
    "read_only": 1,
    "in_list_view": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "section_review",
+   "fieldtype": "Section Break",
+   "label": "การขอและอนุมัติ"
+  },
+  {
+   "default": "Approved",
+   "fieldname": "approval_status",
+   "fieldtype": "Select",
+   "options": "Pending\nApproved",
+   "label": "สถานะอนุมัติ",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "requested_on",
+   "fieldtype": "Datetime",
+   "label": "เวลาที่กดขอ",
+   "read_only": 1,
+   "description": "ใช้พิจารณาคนขอก่อน เปลี่ยนวันแล้วขอใหม่ = นับเวลาใหม่"
+  },
+  {
+   "fieldname": "requested_day",
+   "fieldtype": "Select",
+   "options": "\nSaturday\nSunday",
+   "label": "วันหยุดที่ขอ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_review",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "ผู้อนุมัติ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_on",
+   "fieldtype": "Datetime",
+   "label": "อนุมัติเมื่อ",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-11-11 12:00:00.000000",
+ "modified": "2026-12-26 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "ConsBiz",
  "name": "Weekly Day Off",

@@ -154,6 +154,7 @@ a.m-row { text-decoration: none; }
 .sf-shift [role="radio"][aria-checked="true"] { color: var(--m-on-ink); background: var(--m-ink); }
 .sf-shift [aria-checked="true"] small { color: inherit; }
 .sf-shift [role="radio"]:disabled:not([aria-checked="true"]) { opacity: 0.55; }
+.sf-asked { margin: 8px 0 0; text-align: center; }
 .sf-undo { display: block; width: 100%; min-height: 44px; margin: 6px 0 -8px; color: var(--ss-text-2); font-size: 14px; font-weight: 600; text-align: center !important; }
 .sf-page .sf-weeknav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 6px; text-align: center; }
 .sf-weeknav .ss-icon-btn { width: 44px; height: 44px; background: none; }

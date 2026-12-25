@@ -1,5 +1,5 @@
 <!-- จองกะ (ตกลง 2026-11-17, เดิม "วันหยุด"): ข้อมูลเดิม Weekly Day Off หยุด 1 วันต่อสัปดาห์ หน้าจอให้เลือกวันเสาร์หรืออาทิตย์ที่ "มาทำงาน"
-     อีกวันจึงเป็นวันหยุด (เลือกทำงานเสาร์ = book_day_off Sunday) ที่ว่างของวันทำงาน = โควตาวันหยุดของอีกวัน ใครจองก่อนได้ก่อน มีผลทันที
+     อีกวันจึงเป็นวันหยุด (เลือกทำงานเสาร์ = book_day_off Sunday) ไม่จำกัดจำนวน หัวหน้าอนุมัติเป็นรายทีม (consbiz/day_off.py)
      tab ของฉัน = 8 สัปดาห์ (สัปดาห์นี้ก่อน) แตะวันเพื่อเลือก/เปลี่ยน ได้ถึงวันหยุดนั้น
      tab ทีม = ใครหยุดวันไหนในสัปดาห์ที่เลือก (พนักงานในโครงการเดียวกัน) API self_service.get_day_off / book_day_off / get_team_day_off -->
 <template>
@@ -45,12 +45,8 @@
 				<Skeleton v-if="mine === null" :rows="3" />
 				<template v-else>
 					<p class="ss-note">
-						จันทร์–ศุกร์ทำงานปกติ เลือกว่าจะมาทำงานวันเสาร์หรืออาทิตย์ อีกวันเป็นวันหยุด ใครจองก่อนได้ก่อน
-						เปลี่ยนได้จนถึงวันหยุดนั้น
-						<template v-if="mine.project">
-							· {{ mine.project.project_name || mine.project.name }} ทีม {{ mine.team_size }} คน (ทำงานเสาร์
-							{{ mine.capacity.Sunday }} / ทำงานอาทิตย์ {{ mine.capacity.Saturday }} คน)
-						</template>
+						จันทร์–ศุกร์ทำงานปกติ เลือกว่าจะมาทำงานวันเสาร์หรืออาทิตย์ อีกวันเป็นวันหยุด แล้วรอหัวหน้าอนุมัติ
+						<template v-if="mine.project"> · {{ mine.project.project_name || mine.project.name }} ทีม {{ mine.team_size }} คน</template>
 					</p>
 					<div class="ss-dayoff-weeks">
 						<section
@@ -62,7 +58,8 @@
 							<div class="ss-dayoff-head">
 								<b>{{ week_label(w.week_start) }}</b>
 								<span v-if="i === 0" class="ss-tag tone-green">สัปดาห์นี้</span>
-								<span v-if="!w.mine && !w.locked && any_open(w)" class="ss-tag tone-amber">ยังไม่ได้จอง</span>
+								<span v-if="week_status(w)" class="ss-tag" :class="`tone-${week_status(w).tone}`">{{ week_status(w).label }}</span>
+								<span v-else-if="!w.locked && any_open(w)" class="ss-tag tone-gray">ยังไม่ได้จอง</span>
 							</div>
 							<div class="ss-dayoff-days">
 								<button
@@ -72,13 +69,11 @@
 									class="ss-dayoff-day"
 									:class="{
 										'is-mine': w.mine === OFF[day],
-										'is-full': w.days[OFF[day]].full && w.mine !== OFF[day],
 									}"
 									:disabled="
 										busy === w.week_start ||
 										w.locked ||
-										!w.days[OFF[day]].open ||
-										(w.days[OFF[day]].full && w.mine !== OFF[day])
+										!w.days[OFF[day]].open
 									"
 									@click="pick(w, OFF[day])"
 								>
@@ -89,14 +84,15 @@
 									<small>{{ slot_text(w, day) }}</small>
 								</button>
 							</div>
+							<p v-if="week_status(w)?.note" class="ss-note">{{ week_status(w).note }}</p>
 							<button
-								v-if="w.mine && !w.locked && w.days[w.mine].open"
+								v-if="w.mine && w.pending && !w.locked && w.days[w.mine].open"
 								type="button"
 								class="ss-link ss-dayoff-clear"
 								:disabled="busy === w.week_start"
 								@click="pick(w, null)"
 							>
-								ยกเลิกการจอง
+								ยกเลิกคำขอ
 							</button>
 						</section>
 					</div>
@@ -135,7 +131,7 @@
 							</span>
 							<span class="ss-card-main">
 								<span class="ss-card-title">{{ p.employee_name }}<template v-if="p.me"> (ฉัน)</template></span>
-								<span v-if="p.designation" class="ss-card-meta">{{ p.designation }}</span>
+								<span v-if="asked_text(p)" class="ss-card-meta">{{ asked_text(p) }}</span>
 							</span>
 						</div>
 					</section>
@@ -153,8 +149,8 @@ import Empty from "../../shared/components/Empty.vue";
 import ListHead from "../../shared/components/ListHead.vue";
 import { use_wide } from "../../shared/table.js";
 import { initials, thai_date, tone } from "../../shared/api.js";
-import { DAYS, LABEL, OFF, TABS, use_day_off } from "../dayoff.js";
+import { asked_text, DAYS, LABEL, OFF, TABS, use_day_off } from "../dayoff.js";
 
 const wide = use_wide();
-const { tab, mine, team, loading, busy, week_label, any_open, slot_text, pick, team_week, move, team_groups, reload } = use_day_off();
+const { tab, mine, team, loading, busy, week_label, any_open, slot_text, week_status, pick, team_week, move, team_groups, reload } = use_day_off();
 </script>

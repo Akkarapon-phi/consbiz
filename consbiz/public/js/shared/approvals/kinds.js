@@ -2,6 +2,7 @@
 // โมดูลอนุมัติ (/conserp/approve) เป็นแค่ที่รวม: แต่ละโมดูลอนุมัติในหน้าของตัวเองได้ด้วย ApprovalSheet.vue ชุดเดียวกัน
 // ชนิดใหม่: เพิ่มที่ KINDS (+ module) และ to_item / ReviewBody ถ้าแสดงต่างจากเดิม
 import { go, thai_date, today } from "../api.js";
+import { week_text } from "./dayoff.js";
 import { open_doc } from "../docs/kinds.js";
 import { advance_status, claim_status, TYPE } from "./status.js";
 
@@ -13,6 +14,8 @@ export const KINDS = {
 	leave: { label: "ใบลา", tone: "teal", icon: "calendar", module: "hr", method: "consbiz.approvals.review_leave", reason: "reason" },
 	checkin: { label: "ลงเวลา", tone: "amber", icon: "clock", module: "hr", method: "consbiz.self_service.review_checkin", reason: "note" },
 	attendance: { label: "แจ้งมาทำงาน", tone: "blue", icon: "user", module: "hr", method: "consbiz.self_home.review_attendance_request", reason: "reason" },
+	// จองกะ (consbiz/day_off.py): 1 แถว = ทั้งทีมของ 1 สัปดาห์ ไม่มีปุ่มไม่อนุมัติ (เปลี่ยนวันให้แทน)
+	dayoff: { label: "จองกะ", tone: "teal", icon: "sun", module: "hr", method: "consbiz.day_off.review", no_reject: true },
 	advance: { label: "ใบเบิก", tone: "green", icon: "calculator", module: "hr", method: "consbiz.self_advance.review_advance", reason: "reason" },
 	claim: { label: "เคลียร์/สำรองจ่าย", tone: "violet", icon: "wallet", module: "hr", method: "consbiz.self_advance.review_claim", reason: "reason" },
 	// เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py) อนุมัติ = ส่งให้บัญชีจ่าย ไม่มีปุ่มจ่ายในกล่องอนุมัติ
@@ -60,13 +63,14 @@ export const age_text = (age) => (age ? `รอ ${age} วัน` : "วัน�
 // head = เรื่องอะไร who = ใครส่ง age = รอมากี่วัน title/sub = แบบเดิม (รายการบนมือถือแบบเดิม, ApprovalSheet)
 export function to_item(kind, row, history = false) {
 	const item = base_item(kind, row, history);
-	item.who = row.employee_name || row.party || "";
+	item.who = row.employee_name || row.party || (kind === "dayoff" ? row.project_name : "");
 	item.head ??= row.summary || item.title;
 	item.age = days_since({ checkin: row.time, attendance: row.creation, labour_advance: row.requested_on }[kind] || row.sent_on || row.posting_date || item.date);
 	return item;
 }
 function base_item(kind, row, history) {
-	const item = { kind, row, key: `${kind}:${row.name}`, amount: null, status: null };
+	// ref = เลขที่เอกสารที่แสดง
+	const item = { kind, row, key: `${kind}:${row.name}`, ref: row.name, amount: null, status: null };
 	if (kind === "leave") {
 		const type = /^ลา/.test(row.leave_type) ? row.leave_type : `ลา${row.leave_type}`;
 		Object.assign(item, { title: type, head: `${type} ${days(row.total_leave_days)} วัน`, sub: `${leave_range(row)} · ${days(row.total_leave_days)} วัน`, date: row.from_date });
@@ -81,6 +85,9 @@ function base_item(kind, row, history) {
 	} else if (kind === "attendance") {
 		Object.assign(item, { title: REQUEST_REASON[row.reason] || "แจ้งมาทำงาน", sub: leave_range(row), date: row.from_date });
 		if (history) item.status = DONE[row.approval];
+	} else if (kind === "dayoff") {
+		Object.assign(item, { title: "จองกะ", head: week_text(row), sub: `${week_text(row)} · ${row.project_name}`, date: history ? row.reviewed_on : row.sent_on, ref: "" });
+		if (history) item.status = DONE.Approved;
 	} else if (kind === "advance") {
 		Object.assign(item, { title: TYPE[row.advance_type], head: row.purpose, sub: row.purpose, amount: row.advance_amount, date: row.posting_date });
 		item.status = history ? advance_status(row) : row.over_limit ? { label: "เกินวงเงิน", tone: "violet" } : null;

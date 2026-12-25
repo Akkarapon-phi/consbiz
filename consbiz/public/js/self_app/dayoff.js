@@ -13,6 +13,9 @@ export const TABS = [
 	{ value: "team", label: "ทีม" },
 ];
 
+// บรรทัดใต้ชื่อในตารางทีม: ใครกดขอก่อน
+export const asked_text = (p) => (p.requested_on ? `ขอ ${thai_date(p.requested_on)} ${String(p.requested_on).slice(11, 16)} น.${p.pending ? " · รออนุมัติ" : ""}` : p.designation || "");
+
 export function use_day_off() {
 	const tab = ref("mine");
 	const mine = ref(null);
@@ -32,16 +35,18 @@ export function use_day_off() {
 	const week_label = (start) => `${thai_date(start)} – ${thai_date(add_days(start, 6), { year: true })}`;
 	const any_open = (w) => DAYS.some((d) => w.days[d].open);
 
-	// ที่ว่างของวันทำงาน = โควตาวันหยุดของอีกวัน (ทำงานเสาร์ = หยุดอาทิตย์)
+	// คนในทีมที่มาทำงานวันนั้น = คนที่หยุดอีกวัน (ไม่จำกัดจำนวน หัวหน้าอนุมัติ)
 	function slot_text(w, day) {
-		const off = OFF[day];
-		const info = w.days[off];
-		const rest = `หยุด${LABEL[off]} ${thai_date(info.date)}`;
-		if (!info.open) return "ผ่านไปแล้ว";
-		if (info.limit == null) return w.mine === off ? `กะของฉัน · ${rest}` : rest;
-		const used = info.taken + (w.mine === off ? 1 : 0);
-		if (w.mine === off) return `กะของฉัน · ${used}/${info.limit} · ${rest}`;
-		return info.full ? `เต็ม ${info.limit}/${info.limit}` : `ว่าง ${info.limit - info.taken} จาก ${info.limit} · ${rest}`;
+		const off = w.days[OFF[day]];
+		if (!off.open) return "ผ่านไปแล้ว";
+		return off.taken ? `ทีมมา ${off.taken} คน` : "ยังไม่มีใครลง";
+	}
+	// สถานะของสัปดาห์ {label, tone, note} ยังไม่ลง = null
+	function week_status(w) {
+		if (!w.mine) return null;
+		const asked = w.requested_on ? `ขอเมื่อ ${thai_date(w.requested_on)} ${String(w.requested_on).slice(11, 16)} น.` : "";
+		if (w.pending) return { label: "รออนุมัติ", tone: "amber", note: asked };
+		return { label: "อนุมัติแล้ว", tone: "green", note: w.changed ? "หัวหน้าเปลี่ยนวันให้" : asked };
 	}
 
 	async function load_mine() {
@@ -50,7 +55,7 @@ export function use_day_off() {
 			mine.value = await call(`${API}get_day_off`);
 		} catch (error) {
 			show_error(error);
-			mine.value ??= { weeks: [], capacity: {} };
+			mine.value ??= { weeks: [] };
 		} finally {
 			loading.value = false;
 		}
@@ -64,12 +69,12 @@ export function use_day_off() {
 			const at = mine.value.weeks.findIndex((x) => x.week_start === w.week_start);
 			if (at >= 0) mine.value.weeks[at] = result;
 			toast(
-				day ? `จองกะทำงาน${LABEL[OFF[day]]} ${thai_date(result.days[OFF[day]].date)} หยุด${LABEL[day]}` : "ยกเลิกการจองแล้ว",
+				day ? `ส่งขอมาทำงาน${LABEL[OFF[day]]} ${thai_date(result.days[OFF[day]].date)} แล้ว รอหัวหน้าอนุมัติ` : "ยกเลิกคำขอแล้ว",
 				"success"
 			);
 		} catch (error) {
 			show_error(error);
-			// อาจมีคนลงไปก่อน: โหลดที่ว่างล่าสุด
+			// หัวหน้าอาจอนุมัติไประหว่างนั้น: โหลดของล่าสุด
 			load_mine();
 		} finally {
 			busy.value = "";
@@ -96,11 +101,10 @@ export function use_day_off() {
 	}
 	const team_groups = computed(() => {
 		const t = team.value || {};
-		const cap = t.capacity || {};
 		return [
 			// ทำงานเสาร์ = คนที่หยุดอาทิตย์ (และกลับกัน)
-			{ key: "Saturday", label: `ทำงานเสาร์ ${thai_date(add_days(team_week.value, 5))}`, tone: "green", people: t.Sunday || [], count: `${(t.Sunday || []).length}/${cap.Sunday ?? "-"}` },
-			{ key: "Sunday", label: `ทำงานอาทิตย์ ${thai_date(add_days(team_week.value, 6))}`, tone: "teal", people: t.Saturday || [], count: `${(t.Saturday || []).length}/${cap.Saturday ?? "-"}` },
+			{ key: "Saturday", label: `ทำงานเสาร์ ${thai_date(add_days(team_week.value, 5))}`, tone: "green", people: t.Sunday || [], count: (t.Sunday || []).length },
+			{ key: "Sunday", label: `ทำงานอาทิตย์ ${thai_date(add_days(team_week.value, 6))}`, tone: "teal", people: t.Saturday || [], count: (t.Saturday || []).length },
 			{ key: "none", label: "ยังไม่ได้จอง", tone: "amber", people: t.none || [], count: (t.none || []).length },
 		];
 	});
@@ -112,5 +116,5 @@ export function use_day_off() {
 	watch(tab, reload);
 	watch(team_week, load_team);
 	load_mine();
-	return { tab, mine, team, loading, busy, week_label, any_open, slot_text, pick, team_week, move, team_groups, reload };
+	return { tab, mine, team, loading, busy, week_label, any_open, slot_text, week_status, pick, team_week, move, team_groups, reload };
 }

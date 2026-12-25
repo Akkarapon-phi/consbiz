@@ -291,7 +291,6 @@ KINDS = {
 						},
 					),
 					("custom_checkin_location", {"label": "จุดลงเวลา", "widget": "checkin_location"}),
-					("custom_day_off_saturday_percent", {"label": "สัดส่วนหยุดวันเสาร์ (%)"}),
 					("holiday_list", {"label": "ปฏิทินวันหยุด"}),
 				],
 			},

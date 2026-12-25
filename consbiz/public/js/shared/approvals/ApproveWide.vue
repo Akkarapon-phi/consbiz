@@ -28,7 +28,7 @@
 						<header class="ap-head">
 							<div>
 								<h2>{{ item.head }}</h2>
-								<p>{{ [KINDS[item.kind].label, item.row.name, item.who].filter(Boolean).join(" · ") }}<template v-if="!history"> · <span :class="{ 'is-late': item.age > LATE_DAYS }">{{ age_text(item.age) }}</span></template></p>
+								<p>{{ [KINDS[item.kind].label, item.ref, item.who].filter(Boolean).join(" · ") }}<template v-if="!history"> · <span :class="{ 'is-late': item.age > LATE_DAYS }">{{ age_text(item.age) }}</span></template></p>
 								<button v-if="KINDS[item.kind].open" type="button" class="ss-link" @click="KINDS[item.kind].open(item.row.name)">เปิดเอกสารเต็ม</button>
 							</div>
 							<strong v-if="item.amount">{{ money(item.amount) }}</strong>

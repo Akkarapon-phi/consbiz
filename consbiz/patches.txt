@@ -31,3 +31,4 @@ consbiz.patches.convert_photo_segments_to_details
 consbiz.patches.seed_resource_masters
 consbiz.patches.seed_subcontract_agreement_template
 consbiz.patches.update_subcontract_agreement_template_v2
+consbiz.patches.weekly_day_off_requests

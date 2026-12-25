@@ -1,7 +1,7 @@
 <!-- แผงรายละเอียด + อนุมัติ/ไม่อนุมัติ 1 ใบ ใช้ในหน้าของแต่ละหมวด (เช่น หมวดบุคคล) และหน้าอนุมัติบนมือถือแบบเดิม
      item = to_item(kind, row ของ get_inbox) history = ดูอย่างเดียว emit done หลังอนุมัติ/ไม่อนุมัติ -->
 <template>
-	<Sheet :open="!!item" :title="item?.who" :subtitle="item && `${item.title} · ${item.row.name}`" @close="review.busy || $emit('close')">
+	<Sheet :open="!!item" :title="item?.who" :subtitle="item && [item.title, item.ref || item.head].join(' · ')" @close="review.busy || $emit('close')">
 		<ReviewBody v-if="item" :item="item" :review="review" :history="history" :can_review="review_allowed">
 			<button v-if="KINDS[item.kind].open" type="button" class="ss-btn ss-btn--soft ss-btn--block" @click="KINDS[item.kind].open(item.row.name)">เปิดเอกสารเต็ม</button>
 		</ReviewBody>

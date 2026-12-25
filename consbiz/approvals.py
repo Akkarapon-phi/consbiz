@@ -8,6 +8,7 @@
 - checkin ลงเวลานอกพื้นที่ / แจ้งลืมลงเวลาออก Role Leave Approver หรือ HR
 - attendance แจ้งมาทำงาน (Attendance Request, self_home) Role Leave Approver หรือ HR
   (ผู้อนุมัติที่ประจำโครงการเห็นเฉพาะพนักงานโครงการเดียวกัน: self_service.scope_employees)
+- dayoff  จองกะ (consbiz/day_off.py) 1 แถว = ทีม + สัปดาห์ Role Leave Approver หรือ HR
 - advance ใบเบิกเงินเดือนล่วงหน้า / เงินทดรองจ่าย (self_advance: Role Expense Approver, เกินวงเงิน Executive Approver)
 - claim   ใบเคลียร์ / เบิกสำรองจ่าย (self_advance: Role Expense Approver)
 - labour_advance เบิกล่วงหน้าคนงานรายวัน (consbiz/labour.py: Projects Manager ในขอบเขตโครงการ ไม่ใช่ผู้ขอ) อนุมัติ = ส่งให้บัญชีจ่าย
@@ -22,14 +23,14 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, nowdate
 
-from consbiz import doc_approval, labour, saraban, self_advance, self_home, self_service
+from consbiz import day_off, doc_approval, labour, saraban, self_advance, self_home, self_service
 
 HR_ROLES = self_service.HR_ROLES
 HISTORY_DAYS = 31
 # โมดูลเจ้าของเอกสาร (ตรงกับ MODULES / KINDS[].module ใน public/js/shared/approvals/kinds.js)
 # โมดูลอนุมัติเป็นแค่ที่รวม แต่ละโมดูลอนุมัติในหน้าของตัวเองได้ (API อนุมัติชุดเดียวกัน)
 MODULES = {
-	"hr": ("leave", "checkin", "attendance", "advance", "claim"),
+	"hr": ("leave", "checkin", "attendance", "dayoff", "advance", "claim"),
 	"labour": ("labour_advance",),
 	"purchase": ("mr", "po", "pi"),
 	"subcontract": ("sc_claim", "sc_variation"),
@@ -235,6 +236,7 @@ def can_approve_any():
 		"leave": can_approve_leave(),
 		"checkin": self_service.can_review(),
 		"attendance": self_service.is_approver(),
+		"dayoff": self_service.is_approver(),
 		"advance": self_advance.can_approve(),
 		"claim": self_advance.APPROVER_ROLE in self_advance.roles(),
 		"labour_advance": labour.can_inbox(),
@@ -263,6 +265,7 @@ def get_inbox(module=None, quiet=0):
 		"leave": leave_rows() if can.get("leave") else [],
 		"checkin": self_service.get_reviews() if can.get("checkin") else [],
 		"attendance": self_home.approval_rows() if can.get("attendance") else [],
+		"dayoff": day_off.inbox_rows() if can.get("dayoff") else [],
 		"advance": money["advances"],
 		"claim": add_claim_summary(money["claims"]) if can.get("claim") else [],
 		"letter": letter_rows() if can.get("letter") else [],
@@ -282,6 +285,7 @@ def get_history(module=None):
 	out = {"leave": leave_rows(pending=False) if can["leave"] else []}
 	out["checkin"] = self_service.get_reviews(status="Done") if can["checkin"] else []
 	out["attendance"] = self_home.approval_rows(pending=False) if can["attendance"] else []
+	out["dayoff"] = day_off.inbox_rows(pending=False, since=since) if can["dayoff"] else []
 	advances = []
 	if can["advance"]:
 		filters = {
@@ -336,6 +340,7 @@ def get_summary(project=None):
 		"attendance": frappe.db.count("Attendance Request", self_home.request_filters())
 		if can["attendance"]
 		else 0,
+		"dayoff": len(day_off.inbox_rows()) if can["dayoff"] else 0,
 		"advance": 0,
 		"claim": 0,
 		"letter": len(letter_rows()) if can["letter"] else 0,

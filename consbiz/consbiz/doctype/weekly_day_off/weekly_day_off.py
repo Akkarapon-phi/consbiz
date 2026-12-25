@@ -4,23 +4,21 @@
 """วันหยุดประจำสัปดาห์: บริษัทให้หยุด 1 วันต่อสัปดาห์ เลือกเสาร์หรืออาทิตย์ (ตกลง 2026-11-11)
 
 - 1 เอกสารต่อพนักงานต่อสัปดาห์ (ชื่อ = WDO-<พนักงาน>-<วันจันทร์>) สัปดาห์เริ่มวันจันทร์
-- โควตาต่อโครงการที่ประจำ: เสาร์ = ceil(ทีม x Project.custom_day_off_saturday_percent%), อาทิตย์ = ceil(ทีม x ส่วนที่เหลือ)
-  ปัดขึ้นทั้งสองวัน ทุกคนจึงได้ที่เสมอ ทีม = พนักงาน Active ที่ Employee.custom_project = โครงการนั้น
-- พนักงานลง/เปลี่ยนผ่านแอปได้ถึงวันหยุดนั้น ใครลงก่อนได้ก่อน (self_service.book_day_off ตรวจโควตา ล็อกแถว Project กันแย่งพร้อมกัน)
-- HR แก้ในระบบได้ทุกเวลา (รวมย้อนหลัง) เกินโควตาแค่เตือน
+- ไม่จำกัดจำนวนคนต่อวัน (ตกลง 2026-12-26) หัวหน้าอนุมัติเป็นรายทีมต่อสัปดาห์ และเปลี่ยนวันให้ได้ (consbiz/day_off.py)
+  ทีม = พนักงาน Active ที่ Employee.custom_project ปัจจุบันเป็นโครงการนั้น (ไม่ใช่โครงการตอนจอง)
+- approval_status Pending = ใช้วันที่พนักงานขอไปก่อน (hr_attendance ไม่ดูสถานะ) พนักงานจึงไม่กลายเป็นขาดงานเพราะยังไม่มีคนกด
+- requested_on = เวลาที่กดขอวันนั้น (ใช้พิจารณาคนขอก่อน) หัวหน้าเปลี่ยนวันให้ เวลาและ requested_day ยังเป็นของคำขอเดิม
+- พนักงานลง/เปลี่ยนผ่านแอปได้ถึงวันหยุดนั้น (self_service.book_day_off) HR แก้ในระบบได้ทุกเวลา รวมย้อนหลัง
 """
-
-import math
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, cint, getdate
+from frappe.utils import add_days, getdate, now_datetime
 
 HR_ROLES = ("HR User", "HR Manager", "System Manager")
 DAY_OFFSET = {"Saturday": 5, "Sunday": 6}
 DAY_LABEL = {"Saturday": "เสาร์", "Sunday": "อาทิตย์"}
-DEFAULT_SATURDAY_PERCENT = 50
 
 
 def week_start_of(date):
@@ -36,31 +34,18 @@ def team_size(project):
 	return frappe.db.count("Employee", {"custom_project": project, "status": "Active"}) if project else 0
 
 
-def capacity(project):
-	"""{Saturday: n, Sunday: n} ไม่มีโครงการ = ไม่จำกัด (None)"""
-	if not project:
-		return {"Saturday": None, "Sunday": None}
-	size = team_size(project)
-	percent = frappe.db.get_value("Project", project, "custom_day_off_saturday_percent")
-	percent = DEFAULT_SATURDAY_PERCENT if percent is None else min(100, max(0, cint(percent)))
-	return {
-		"Saturday": math.ceil(size * percent / 100),
-		"Sunday": math.ceil(size * (100 - percent) / 100),
-	}
-
-
-def booked(project, week_start, exclude_employee=None):
-	"""จำนวนที่ลงแล้วของสัปดาห์ {Saturday: n, Sunday: n}"""
-	counts = {"Saturday": 0, "Sunday": 0}
-	if not project:
-		return counts
-	filters = {"project": project, "week_start": week_start}
-	if exclude_employee:
-		filters["employee"] = ("!=", exclude_employee)
-	for row in frappe.get_all(
-		"Weekly Day Off", filters=filters, fields=["day_off", {"COUNT": "name", "as": "n"}], group_by="day_off"
-	):
-		counts[row.day_off] = row.n
+def booked(project, weeks):
+	"""จำนวนคนในทีมที่ลงหยุดแต่ละวัน {week_start: {Saturday: n, Sunday: n}}"""
+	counts = {getdate(w): {"Saturday": 0, "Sunday": 0} for w in weeks}
+	team = frappe.get_all("Employee", filters={"custom_project": project, "status": "Active"}, pluck="name") if project else []
+	if team:
+		for row in frappe.get_all(
+			"Weekly Day Off",
+			filters={"employee": ("in", team), "week_start": ("in", list(counts))},
+			fields=["week_start", "day_off"],
+			limit_page_length=0,
+		):
+			counts[getdate(row.week_start)][row.day_off] += 1
 	return counts
 
 
@@ -87,22 +72,17 @@ class WeeklyDayOff(Document):
 		self.off_date = off_date_of(self.week_start, self.day_off)
 		if not self.project and self.is_new():
 			self.project = frappe.db.get_value("Employee", self.employee, "custom_project")
-		if not self.flags.from_self_service:
-			self.warn_over_quota()
+		self.set_request()
 
-	def over_quota(self):
-		limit = capacity(self.project)[self.day_off]
-		if limit is None:
-			return False
-		return booked(self.project, self.week_start, self.employee)[self.day_off] >= limit
-
-	def warn_over_quota(self):
-		if self.project and self.over_quota():
-			frappe.msgprint(
-				_("วัน{0}ของสัปดาห์นี้ในโครงการ {1} เกินโควตาแล้ว").format(DAY_LABEL[self.day_off], self.project),
-				indicator="orange",
-				alert=True,
-			)
+	def set_request(self):
+		"""ลงในระบบโดย HR = อนุมัติแล้ว / HR เปลี่ยนวันของใบที่รออยู่ = ตัดสินให้แล้ว"""
+		by_hr = not self.flags.from_self_service
+		if by_hr and (self.is_new() or self.has_value_changed("day_off")):
+			self.approval_status = "Approved"
+			self.reviewed_by = frappe.session.user
+			self.reviewed_on = now_datetime()
+		self.requested_on = self.requested_on or now_datetime()
+		self.requested_day = self.requested_day or self.day_off
 
 	def on_trash(self):
 		if not (self.flags.from_self_service or frappe.session.user == "Administrator" or is_hr()):

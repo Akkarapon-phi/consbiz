@@ -30,6 +30,8 @@
 				</div>
 			</template>
 
+			<DayOffReview v-else-if="item.kind === 'dayoff'" :row="item.row" :picks="review.picks" :history="history || !can_review" />
+
 			<!-- ลงเวลา -->
 			<template v-else-if="item.kind === 'checkin'">
 				<div v-if="!item.row.manual" class="ss-selfie">
@@ -202,6 +204,7 @@ import ImageViewer from "../components/ImageViewer.vue";
 import LoadError from "../components/LoadError.vue";
 import SelectBox from "../components/SelectBox.vue";
 import Skeleton from "../components/Skeleton.vue";
+import DayOffReview from "./DayOffReview.vue";
 import LimitBreakdown from "./LimitBreakdown.vue";
 import { money, num, thai_date } from "../api.js";
 import { load_detail } from "./inbox.js";

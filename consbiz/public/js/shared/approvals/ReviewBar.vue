@@ -2,7 +2,7 @@
      ไม่อนุมัติ และอนุมัติเกินวงเงิน ต้องใส่เหตุผลก่อน ใบขอซื้อเลือกได้ว่าส่งกลับแก้ไขหรือปิดเลย -->
 <template>
 	<button v-if="skip" type="button" class="ss-btn ss-btn--soft ss-btn--lg" :disabled="review.busy" @click="$emit('skip')">ข้าม</button>
-	<button type="button" class="ss-btn ss-btn--soft ss-btn--lg" :disabled="review.busy" @click="open('reject')"><Icon :name="review.config.flow ? 'undo' : 'x'" :size="18" /><span>{{ review.words.reject }}</span></button>
+	<button v-if="!review.config.no_reject" type="button" class="ss-btn ss-btn--soft ss-btn--lg" :disabled="review.busy" @click="open('reject')"><Icon :name="review.config.flow ? 'undo' : 'x'" :size="18" /><span>{{ review.words.reject }}</span></button>
 	<button type="button" class="ss-btn ss-btn--primary ss-btn--lg ss-grow" :disabled="review.busy" @click="approve">
 		<span v-if="review.busy" class="ss-spinner"></span><Icon v-else name="check" :size="18" /><span>{{ review.words.approve }}</span>
 	</button>

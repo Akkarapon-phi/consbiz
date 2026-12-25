@@ -99,6 +99,10 @@ const APP_PAGES = {
 		{ section: "approve", view: "approve", args: {} },
 		{ section: "self", view: "leave", args: {}, name_as: "action" },
 	],
+	"Weekly Day Off": [
+		{ section: "approve", view: "approve", args: {} },
+		{ section: "self", view: "dayoff", args: {}, no_name: true },
+	],
 	// แจ้งมาทำงาน (self_home): เจ้าของเปิดภาพรวม (ปฏิทิน)
 	"Attendance Request": [
 		{ section: "approve", view: "approve", args: {} },

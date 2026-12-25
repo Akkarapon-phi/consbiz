@@ -961,30 +961,30 @@ def day_off_api():
 	return weekly_day_off
 
 
-def week_info(employee, week_start, mine):
+def week_info(week_start, mine, taken):
+	"""mine = แถว Weekly Day Off ของฉัน (หรือ None) taken = จำนวนคนในทีมที่หยุดแต่ละวัน (รวมฉัน)"""
 	wdo = day_off_api()
 	today = getdate()
-	cap = wdo.capacity(employee.custom_project)
-	taken = wdo.booked(employee.custom_project, week_start, employee.name)
 	days = {}
-	for day in ("Saturday", "Sunday"):
-		limit = cap[day]
+	for day in wdo.DAY_OFFSET:
 		date = wdo.off_date_of(week_start, day)
-		days[day] = {
-			"date": date,
-			"taken": taken[day],
-			"limit": limit,
-			"full": limit is not None and taken[day] >= limit,
-			# เลือก/เปลี่ยนได้ถึงวันหยุดนั้น (ของเดิมที่ผ่านไปแล้วก็ห้ามเปลี่ยน)
-			"open": date >= today,
-		}
-	locked = bool(mine and mine.off_date < today)
-	return {"week_start": week_start, "mine": mine and mine.day_off, "locked": locked, "days": days}
+		# เลือก/เปลี่ยนได้ถึงวันหยุดนั้น (ของเดิมที่ผ่านไปแล้วก็ห้ามเปลี่ยน)
+		days[day] = {"date": date, "taken": taken[day], "open": date >= today}
+	return {
+		"week_start": week_start,
+		"mine": mine and mine.day_off,
+		"pending": bool(mine and mine.approval_status == "Pending"),
+		"requested_on": mine and mine.requested_on,
+		# หัวหน้าเปลี่ยนวันให้ = วันที่ขอไม่ตรงกับวันที่ได้
+		"changed": bool(mine and mine.requested_day and mine.requested_day != mine.day_off),
+		"locked": bool(mine and mine.off_date < today),
+		"days": days,
+	}
 
 
 @frappe.whitelist()
 def get_day_off():
-	"""วันหยุดของฉัน DAY_OFF_WEEKS สัปดาห์ (สัปดาห์นี้ก่อน) พร้อมที่ว่างของแต่ละวัน"""
+	"""วันหยุดของฉัน DAY_OFF_WEEKS สัปดาห์ (สัปดาห์นี้ก่อน) พร้อมจำนวนคนในทีมที่ลงแต่ละวัน"""
 	wdo = day_off_api()
 	employee = my_employee()
 	first = wdo.week_start_of(nowdate())
@@ -994,21 +994,23 @@ def get_day_off():
 		for r in frappe.get_all(
 			"Weekly Day Off",
 			filters={"employee": employee.name, "week_start": ("between", [weeks[0], weeks[-1]])},
-			fields=["week_start", "day_off", "off_date"],
+			fields=["week_start", "day_off", "off_date", "approval_status", "requested_on", "requested_day"],
 		)
 	}
-	cap = wdo.capacity(employee.custom_project)
+	taken = wdo.booked(employee.custom_project, weeks)
 	return {
 		"project": project_info(employee.custom_project),
 		"team_size": wdo.team_size(employee.custom_project),
-		"capacity": cap,
-		"weeks": [week_info(employee, week, mine.get(week)) for week in weeks],
+		"weeks": [week_info(week, mine.get(week), taken[week]) for week in weeks],
 	}
 
 
 @frappe.whitelist(methods=["POST"])
 def book_day_off(week_start, day_off=None):
-	"""ลง/เปลี่ยน/ยกเลิก (day_off ว่าง) วันหยุดของสัปดาห์ ใครลงก่อนได้ก่อนตามโควตาของโครงการ มีผลทันที"""
+	"""ขอ/เปลี่ยน/ยกเลิก (day_off ว่าง) วันหยุดของสัปดาห์ ไม่จำกัดจำนวน หัวหน้าอนุมัติ (consbiz/day_off.py)
+	เปลี่ยนวัน = ขอใหม่ (รออนุมัติอีกครั้ง นับเวลาขอใหม่) ใบที่อนุมัติแล้วเปลี่ยนได้แต่ยกเลิกเองไม่ได้"""
+	from consbiz import day_off as day_off_review
+
 	wdo = day_off_api()
 	employee = my_employee()
 	week = wdo.week_start_of(week_start)
@@ -1018,30 +1020,42 @@ def book_day_off(week_start, day_off=None):
 		frappe.throw(_("ลงวันหยุดได้ตั้งแต่สัปดาห์นี้ถึงอีก {0} สัปดาห์").format(DAY_OFF_WEEKS - 1))
 	if day_off and day_off not in wdo.DAY_OFFSET:
 		frappe.throw(_("วันหยุดต้องเป็นเสาร์หรืออาทิตย์"))
-	# ล็อกแถวโครงการ: คนในทีมเดียวกันลงพร้อมกันต้องรอกันทีละคน (กันได้เกินโควตา)
-	if employee.custom_project:
-		frappe.db.get_value("Project", employee.custom_project, "name", for_update=True)
 	name = frappe.db.get_value("Weekly Day Off", {"employee": employee.name, "week_start": week})
 	current = name and frappe.get_doc("Weekly Day Off", name)
 	if current and current.off_date < today:
 		frappe.throw(_("วันหยุดของสัปดาห์นี้ผ่านไปแล้ว เปลี่ยนไม่ได้ ติดต่อฝ่ายบุคคล"))
+	info = lambda mine: week_info(getdate(week), mine, wdo.booked(employee.custom_project, [week])[getdate(week)])  # noqa: E731
 	if not day_off:
 		if current:
+			if current.approval_status == "Approved":
+				frappe.throw(_("หัวหน้าอนุมัติแล้ว ยกเลิกเองไม่ได้ เลือกอีกวันเพื่อขอเปลี่ยน"))
 			current.flags.from_self_service = True
 			current.delete(ignore_permissions=True)
-		return week_info(employee, week, None)
+		return info(None)
+	if current and current.day_off == day_off:
+		return info(current)
 	if wdo.off_date_of(week, day_off) < today:
 		frappe.throw(_("วัน{0}ของสัปดาห์นี้ผ่านไปแล้ว").format(wdo.DAY_LABEL[day_off]))
-	limit = wdo.capacity(employee.custom_project)[day_off]
-	if limit is not None and wdo.booked(employee.custom_project, week, employee.name)[day_off] >= limit:
-		frappe.throw(_("วัน{0}ของสัปดาห์นี้เต็มแล้ว ({1} คน) เลือกอีกวัน").format(wdo.DAY_LABEL[day_off], limit))
+	first_waiting = not day_off_review.team_waiting(employee)
 	doc = current or frappe.new_doc("Weekly Day Off")
-	doc.update({"employee": employee.name, "week_start": week, "day_off": day_off})
-	if doc.is_new():
-		doc.project = employee.custom_project
+	doc.update(
+		{
+			"employee": employee.name,
+			"week_start": week,
+			"day_off": day_off,
+			"project": employee.custom_project,
+			"approval_status": "Pending",
+			"requested_on": now_datetime(),
+			"requested_day": day_off,
+			"reviewed_by": None,
+			"reviewed_on": None,
+		}
+	)
 	doc.flags.from_self_service = True
 	doc.save(ignore_permissions=True)
-	return week_info(employee, week, doc)
+	if first_waiting:
+		day_off_review.notify_approvers(employee, doc)
+	return info(doc)
 
 
 @frappe.whitelist()
@@ -1058,17 +1072,22 @@ def get_team_day_off(week_start=None):
 		fields=["name", "employee_name", "designation", "image"],
 		order_by="employee_name asc",
 	)
-	picks = dict(
-		frappe.get_all(
+	picks = {
+		r.employee: r
+		for r in frappe.get_all(
 			"Weekly Day Off",
-			filters={"project": employee.custom_project, "week_start": week},
-			fields=["employee", "day_off"],
-			as_list=True,
+			filters={"employee": ("in", [p.name for p in team]), "week_start": week},
+			fields=["employee", "day_off", "requested_on", "approval_status"],
 		)
-	)
+	}
 	out = {"week_start": week, "project": project_info(employee.custom_project), "Saturday": [], "Sunday": [], "none": []}
 	for person in team:
+		pick = picks.get(person.name)
 		person.me = person.name == employee.name
-		out[picks.get(person.name, "none")].append(person)
-	out["capacity"] = wdo.capacity(employee.custom_project)
+		person.requested_on = pick and pick.requested_on
+		person.pending = bool(pick and pick.approval_status == "Pending")
+		out[pick.day_off if pick else "none"].append(person)
+	# คนขอก่อนอยู่บน
+	for day in wdo.DAY_OFFSET:
+		out[day].sort(key=lambda p: str(p.requested_on or ""))
 	return out

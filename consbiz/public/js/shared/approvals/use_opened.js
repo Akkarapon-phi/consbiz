@@ -10,7 +10,7 @@ export function use_opened(name, found) {
 		(ready) => {
 			if (!ready) return;
 			stop();
-			const item = items_of("pending").find((i) => i.row.name === name);
+			const item = items_of("pending").find((i) => i.row.name === name || i.row.people?.some((p) => p.name === name));
 			if (item) found(item);
 			else if (state.route.params.name === name) toast("ใบนี้พิจารณาไปแล้ว หรือไม่ได้รอคุณอนุมัติ", "warning");
 		},

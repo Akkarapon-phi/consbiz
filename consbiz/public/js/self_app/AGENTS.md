@@ -76,11 +76,13 @@ APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py
 
 ## Weekly day off / "จองกะ" (2026-11-11, named 2026-11-17)
 
-- DocType `Weekly Day Off` (name `WDO-<employee>-<Monday>`, one per person per week). Off on Saturday or Sunday, first come first served, effective immediately.
+- DocType `Weekly Day Off` (name `WDO-<employee>-<Monday>`, one per person per week). Off on Saturday or Sunday.
 - Screen "จองกะ": pick the Saturday or Sunday you work; the other is the day off (work Saturday = day_off Sunday). Same rules/data, not a full shift system.
-- Quota per project: Saturday = ceil(team x `Project.custom_day_off_saturday_percent`% (default 50)), Sunday = ceil(remainder). Team = Active Employees with the same `custom_project`.
-- `book_day_off` locks the Project row (for_update) against races. Bookable: this week + `DAY_OFF_WEEKS` weeks; change/cancel until that day off.
-  HR can edit in the system anytime (over quota only warns); others cannot edit outside the app.
+- No quota (removed 2026-12-26). A request is `Pending` until the supervisor approves, but the requested day already counts (`hr_attendance` ignores the status), so nobody turns absent because an approval was forgotten.
+- `requested_on` = when the employee pressed (shown to the supervisor, first request on top; changing the day = new time). `requested_day` keeps the asked day when the supervisor changes it.
+- Approval (`consbiz/day_off.py`, inbox kind `dayoff`): one card = one team (current `Employee.custom_project`) + one week; approve all at once, may change days, no reject.
+  The client sends the day it saw (`was`); if someone changed meanwhile nothing is saved. Approvers = same as leave. They get a notification only for the team's first waiting request.
+- Bookable: this week + `DAY_OFF_WEEKS` weeks, until that day off. Approved = change (pending again) but no cancel. HR can edit in the system anytime (= approved).
 - Not tied to Holiday List: `hr_attendance.py` reads Weekly Day Off itself.
 
 ## Advances and expenses (`self_advance.py`, page `advances`, 2026-11-11)

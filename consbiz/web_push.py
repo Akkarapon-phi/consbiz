@@ -201,7 +201,7 @@ def send_notification_log(name):
 # หน้าแรกของแต่ละแอป (PWA แยกกัน ผู้ใช้คนเดียวติดตั้งได้ทั้งสอง)
 HOMES = {"conserp": ("ConsERP", "/conserp/desktop"), "staff": ("ConsERP พนักงาน", "/staff/self")}
 # เอกสารของพนักงานเอง → ช่องที่บอกว่าเป็นของใคร
-OWN_DOCS = ("Leave Application", "Employee Checkin", "Attendance Request", "Employee Advance", "Expense Claim", "Salary Slip")
+OWN_DOCS = ("Leave Application", "Employee Checkin", "Attendance Request", "Employee Advance", "Expense Claim", "Salary Slip", "Weekly Day Off")
 
 
 def app_for(log):
