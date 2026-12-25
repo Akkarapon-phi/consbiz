@@ -87,7 +87,7 @@ APIs `consbiz/self_service.py`, `self_home.py`, `self_advance.py`, `approvals.py
 - Stays a tab in ConsERP, not a separate app (user, 2026-12-25). No tabs per document kind and no module menus: the user found them too many. Kinds are piles, oldest waiting first.
 - `ApproveInbox.vue` picks the layout: `ApproveWide.vue` (≥768: piles left, whole document right, arrow keys, next one opens by itself), `mobile/ApproveMobile.vue` (new look: summary card + piles) →
   `mobile/ApproveFlow.vue` (`approve-pile/<kind|all>`, one document at a time, skip = to the end), `ApproveList.vue` (old phone look). `approve-done` = reviewed in the last 31 days.
-- Shared parts: `inbox.js` (data kept across pages, piles, details cache, flow state), `review.js` (`use_review`: all approve/reject calls, confirm for documents, 0.7 s guard so a double tap never hits the next one),
+- Shared parts: `inbox.js` (data kept across pages, piles, details cache, flow state), `review.js` (`use_review`: all approve/reject calls, confirm before every approval, 0.7 s guard so a double tap never hits the next one),
   `ReviewBody.vue` (details), `ReviewBar.vue` (buttons + reason), `ApprovalSheet.vue` (body + bar in a sheet, used by the HR pages too).
 - `approvals.MODULES` / `KINDS` must match `shared/approvals/kinds.js`. New kind = both + rows in `get_inbox` / `get_history` / `get_summary`; kinds with `open` also need a builder in `consbiz/approval_detail.py`.
 - Kinds: leave (`review_leave`) / check-in (`self_service.review_checkin`) / attendance request (`self_home.review_attendance_request`) / advances + clearances (`self_advance.review_*`) / labour advances /

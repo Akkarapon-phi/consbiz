@@ -45,8 +45,8 @@ export function use_review(item, done) {
 		const { kind, row, key } = item.value;
 		const c = config.value;
 		const approve = mode === "approve";
-		// เอกสารที่มีผลต่อเนื่อง (ออกใบสั่งซื้อ แก้สัญญา): ถามก่อนเหมือนในหน้าเอกสาร
-		if (approve && c.flow && !(await ask(item.value.head || row.name, { title: `${c.do}${c.label}?`, note: item.value.amount ? `${money(item.value.amount)} บาท` : "", ok: c.do }))) return false;
+		// ถามยืนยันทุกชนิดก่อนอนุมัติ (ผู้ใช้ขอ 2026-12-25) ไม่อนุมัติ/ส่งกลับ = หน้าต่างใส่เหตุผลเป็นการยืนยันอยู่แล้ว
+		if (approve && !reason && !(await ask([item.value.who, item.value.head || row.name].filter(Boolean).join(" · "), { title: `${c.do || "อนุมัติ"}${c.label}?`, note: [item.value.amount && `${money(item.value.amount)} บาท`, row.needs_executive && "แล้วส่งต่อให้ผู้บริหารอนุมัติ"].filter(Boolean).join(" · "), ok: c.do || "อนุมัติ" }))) return false;
 		busy.value = true;
 		try {
 			let result;
